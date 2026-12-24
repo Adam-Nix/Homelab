@@ -13,6 +13,7 @@ import styles from './auth.module.css';
 import { describeError } from './describe-error';
 import { fieldValue, isEmail } from './field-value';
 import { messages } from './messages';
+import { signInMessages } from './sign-in-messages';
 import { passkeysSupported } from './passkey';
 import { PracticeMode } from './PracticeMode';
 import { safePath } from './safe-path';
@@ -20,10 +21,11 @@ import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
+import { signInLead } from './sign-in-reasons';
 import { useWaitingWarning } from './use-waiting-warning';
 
 const EmailSent = lazyPart(() => import('./EmailSent'), SentPlain);
-const text = messages.signIn;
+const text = signInMessages;
 
 export function SignInPage() {
   const [search] = useSearchParams();
@@ -58,7 +60,7 @@ export function SignInPage() {
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>{text.title}</h1>
-        <p className={styles.lead}>{text.lead}</p>
+        <p className={styles.lead}>{signInLead(search.get('why'))}</p>
       </header>
       <div className={styles.column}>
         {send.sent ? (

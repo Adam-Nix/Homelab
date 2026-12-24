@@ -165,7 +165,7 @@ function Row({ want, installing, removing, onInstall, onRemove }: RowProps) {
         <p className={styles.source}>
           {from ? (
             <span>
-              {text.from} <Link to={`/@${from.handle}`}>{text.fromRack(from.displayName)}</Link>
+              {text.from} <Link to={`/@${from.handle}`}>{from.displayName}</Link>
             </span>
           ) : (
             <span>{text.noSource}</span>

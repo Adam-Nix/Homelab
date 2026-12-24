@@ -3,7 +3,6 @@ import { ApiError } from '~/api/errors';
 import { messages as appMessages } from '~/app/messages';
 import { signInPath } from '~/app/session';
 import { Hint } from '~/components/Notice';
-import { signedOutMessage } from './signed-out-messages';
 
 /** The session has ended, so "try again" alone would be no help. */
 export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
@@ -15,7 +14,7 @@ export function SignedOutHint({ error }: { error: unknown }) {
   return (
     <div role="alert">
       <Hint tone="error">
-        {signedOutMessage}{' '}
+        {appMessages.signedOut}{' '}
         {/* A fresh page, so that it asks the service who is here and does not go by what was true before. */}
         <Link reloadDocument to={signInPath(pathname + search)}>
           {appMessages.nav.signIn}

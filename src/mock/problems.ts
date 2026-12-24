@@ -24,6 +24,7 @@ export class MockProblem extends Error {
     const headers = new Headers({
       'Content-Type': 'application/problem+json',
       'Cache-Control': 'private, no-cache',
+      Vary: 'Cookie',
     });
     if (retryAfterSeconds !== undefined) headers.set('Retry-After', String(retryAfterSeconds));
     const body = {

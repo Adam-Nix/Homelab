@@ -6,10 +6,10 @@ import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
 import styles from './auth.module.css';
 import { describeError } from './describe-error';
-import { messages, samplePeople } from './messages';
+import { practiceMessages, samplePeople } from './practice-messages';
 import { useEnter } from './session-change';
 
-const text = messages.practice;
+const text = practiceMessages;
 
 /** What the sample service offers in place of a real inbox. Only shown while it is answering. */
 export function PracticeMode({ link, next }: { link?: string | null; next?: string | null }) {

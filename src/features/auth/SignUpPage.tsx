@@ -6,7 +6,7 @@ import { SummarisedErrors, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { lazyPart } from '~/components/lazy-part';
 import { Hint } from '~/components/Notice';
-import { AlreadyIn } from './AlreadyIn';
+import { AlreadyInPlain } from './AlreadyInPlain';
 import { SentPlain } from './SentPlain';
 import styles from './auth.module.css';
 import { registerPasskey } from './ceremonies';
@@ -24,6 +24,16 @@ import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
 const EmailSent = lazyPart(() => import('./EmailSent'), SentPlain);
+// Without it the page is only short of a line about the practice rack.
+const DraftNote = lazyPart(
+  () => import('./DraftNote'),
+  () => null,
+);
+// Hardly anyone arrives here signed in.
+const AlreadyIn = lazyPart<{ name: string; next: string }>(
+  () => import('./AlreadyIn').then((found) => ({ default: found.AlreadyIn })),
+  AlreadyInPlain,
+);
 const text = messages.signUp;
 
 export function SignUpPage() {
@@ -47,7 +57,11 @@ export function SignUpPage() {
   const [way, setWay] = useState<'passkey' | 'email'>('email');
 
   if (session.person && !send.sent && !busy) {
-    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
+    return (
+      <Suspense>
+        <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />
+      </Suspense>
+    );
   }
 
   const errorFor = (name: string) => errors.find((one) => one.name === name)?.message ?? null;
@@ -136,6 +150,8 @@ export function SignUpPage() {
         <h1>{text.title}</h1>
         <p className={styles.lead}>{text.lead}</p>
         {inviteCode && <p className={styles.strong}>{text.invited}</p>}
+        {/* Only the browser knows about it. */}
+        <Suspense>{hydrated && <DraftNote />}</Suspense>
       </header>
       <div className={styles.column}>
         {send.sent ? (

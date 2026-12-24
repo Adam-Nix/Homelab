@@ -73,6 +73,12 @@ describe('ComposeImport', () => {
     expect(onConfirm.mock.calls[0]?.[0]).toMatchObject([{ id: 'jellyfin' }, { id: 'kavita' }]);
   });
 
+  it('does not ask for ticks when everything found is already in the rack', async () => {
+    await paste(file, ['jellyfin', 'kavita']);
+    expect(await screen.findByRole('heading', { name: 'Nothing new to add' })).toHaveFocus();
+    expect(screen.queryByText(/Tick the ones to add/)).not.toBeInTheDocument();
+  });
+
   it('says which apps are already in the rack', async () => {
     await paste(file, ['jellyfin']);
     expect(await screen.findByText(/1 app is already there/)).toBeInTheDocument();

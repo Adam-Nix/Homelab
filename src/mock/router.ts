@@ -140,7 +140,7 @@ export function on<K extends OperationId, A extends Access>(
         if (match !== etagOf(me)) throw rackChanged();
       }
 
-      const headers = new Headers({ 'Cache-Control': 'private, no-cache' });
+      const headers = new Headers({ 'Cache-Control': 'private, no-cache', Vary: 'Cookie' });
       let status = 200;
       const output = answer({
         request,

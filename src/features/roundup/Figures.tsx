@@ -46,7 +46,13 @@ export function Trend({ words, trend, mine }: TrendProps) {
   );
 }
 
-export function FollowedApps({ apps }: { apps: Roundup['followedApps'] }) {
+interface FollowedProps {
+  apps: Roundup['followedApps'];
+  /** IDs of the apps in your own rack. */
+  mine: Set<string>;
+}
+
+export function FollowedApps({ apps, mine }: FollowedProps) {
   const counted = apps.flatMap(({ app, addedBy }) => (addedBy.status === 'ok' ? [{ app, addedBy }] : []));
   if (counted.length === 0) return null;
   return (
@@ -57,7 +63,7 @@ export function FollowedApps({ apps }: { apps: Roundup['followedApps'] }) {
             <strong>
               <AppName app={app} />
             </strong>
-            {messages.followed.line(addedBy.value, addedBy.basis)}
+            {messages.followed.line(addedBy.value, addedBy.basis, mine.has(app.id))}
           </li>
         ))}
       </ul>

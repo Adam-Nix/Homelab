@@ -42,7 +42,7 @@ beforeEach(() => {
 describe('want to try', () => {
   it('says where each idea came from', async () => {
     renderScreen(<WantsPage />);
-    expect(await screen.findByRole('link', { name: 'Mara’s rack' })).toHaveAttribute('href', '/@mara');
+    expect(await screen.findByRole('link', { name: 'Mara' })).toHaveAttribute('href', '/@mara');
     expect(screen.getByText('No rack to credit')).toBeVisible();
   });
 

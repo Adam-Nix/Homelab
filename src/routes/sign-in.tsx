@@ -1,10 +1,10 @@
 import { RouteError } from '~/app/RouteError';
 import { appConfig } from '~/app.config';
 import { SignInPage } from '~/features/auth/SignInPage';
-import { messages } from '~/features/auth/messages';
+import { signInMessages } from '~/features/auth/sign-in-messages';
 
 export const meta = () => [
-  { title: `${messages.signIn.title} · ${appConfig.name}` },
+  { title: `${signInMessages.title} · ${appConfig.name}` },
   { name: 'robots', content: 'noindex' },
 ];
 

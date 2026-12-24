@@ -10,6 +10,7 @@ export const failures: Forced['status'][] = [
   404,
   409,
   412,
+  422,
   429,
   500,
   'malformed',

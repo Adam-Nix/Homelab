@@ -52,7 +52,7 @@ export const messages = {
     inCommon: (count: number) =>
       count === 0 ? 'Nothing in common with you yet' : `${apps(count)} in common with you`,
     more: (count: number) => `and ${count} more`,
-    topApps: (name: string) => `Top of ${name}’s rack`,
+    topApps: (name: string) => `Some of what ${name} runs`,
     noApps: 'No apps in this rack yet.',
     sample: 'Made-up person',
     memory: (gb: number) => `${gb} GB memory`,

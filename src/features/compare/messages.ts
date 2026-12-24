@@ -1,11 +1,10 @@
-import { possessive } from '../rack/messages';
 import { apps } from '~/messages/plural';
 
 export const messages = {
   title: (a: string, b: string) => `${a} and ${b}`,
   metaTitle: (a: string, b: string) => `${a} and ${b} compared`,
   metaDescription: (a: string, b: string, shared: number) =>
-    `${apps(shared)} in common between ${possessive(a)} rack and ${possessive(b)}.`,
+    `${apps(shared)} in common between ${a} and ${b}.`,
   summary: (shared: number) => (shared === 0 ? 'No apps in common yet.' : `${apps(shared)} in common.`),
   appCount: apps,
   shared: 'In common',
@@ -16,8 +15,8 @@ export const messages = {
   noneOnlyThanYou: (name: string) => `${name} runs nothing that you don’t.`,
   noneOnlyYou: (other: string) => `You run nothing that ${other} doesn’t.`,
   suggestions: 'Worth a try',
-  forName: (to: string, from: string) => `For ${to}, from ${possessive(from)} rack`,
-  forYou: (from: string) => `For you, from ${possessive(from)} rack`,
+  forName: (to: string, from: string) => `For ${to}, from ${from}`,
+  forYou: (from: string) => `For you, from ${from}`,
   noSuggestions: 'Nothing to suggest from this side.',
   self: {
     title: 'That’s the same rack twice',

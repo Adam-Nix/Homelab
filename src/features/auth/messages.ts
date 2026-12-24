@@ -1,18 +1,6 @@
 import { appConfig } from '~/app.config';
 
 export const messages = {
-  signIn: {
-    title: 'Sign in',
-    lead: 'Use the passkey on this device, or have a sign-in link sent to you.',
-    passkey: 'Sign in with a passkey',
-    cancelled: 'Nothing happened. You can try the passkey again or use email.',
-    or: 'Or get a link by email',
-    email: 'Email address',
-    send: 'Email me a sign-in link',
-    newHere: 'New here?',
-    create: 'Make your rack',
-    aside: 'No passwords to remember and no puzzles to solve.',
-  },
   signUp: {
     title: 'Make your rack',
     lead: `Two details, then a passkey or an email link. That’s all ${appConfig.name} asks for.`,
@@ -55,13 +43,6 @@ export const messages = {
     resent: 'Sent again. Only the newest link works.',
     change: 'Use a different address',
   },
-  practice: {
-    title: 'Practice mode: no email is really sent',
-    open: 'Open the sign-in link',
-    none: 'No account uses that address, so no link was made. Try a sample person or make a rack.',
-    people: 'Or sign in as a sample person',
-    as: (name: string) => `Sign in as ${name}`,
-  },
   already: {
     title: (name: string) => `You’re signed in as ${name}`,
     text: 'Sign out in Settings to use another account.',
@@ -73,9 +54,3 @@ export const messages = {
     'Changes may be waiting on this device. Signing in to a different account, or making a new one, deletes them.',
   needsScript: 'Signing in needs JavaScript. It is off, or this page has not finished loading.',
 } as const;
-
-export const samplePeople = [
-  { handle: 'ada', name: 'Ada' },
-  { handle: 'mara', name: 'Mara' },
-  { handle: 'rowan', name: 'Rowan, the moderator' },
-] as const;

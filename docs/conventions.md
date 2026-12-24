@@ -33,7 +33,7 @@ How this repository is put together. Read this before adding to it.
 - Styles are CSS Modules inside `@layer components`, using tokens only: no hex colours, logical properties only.
 - No `style` attributes: the content security policy blocks them. Use a `data-` attribute and a CSS rule.
 - Prefer container queries. Every named container is on the shell's main area (`main`) or on a component.
-- Dialogs and sheets use `Dialog` (a native `<dialog>`). Comboboxes, menus and tabs use React Aria Components, loaded only on screens that need them, never on public pages at first load.
+- Dialogs and sheets use `Dialog` (a native `<dialog>`). Small menus use the `popover` attribute. The app search is a React Aria combobox: load such widgets only on screens that need them, never on public pages at first load.
 - Every control that changes something shows a busy state, reports failure in words, and offers undo where it can.
 - Touch targets are at least `var(--target)` (44px) in their smaller direction.
 

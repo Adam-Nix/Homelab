@@ -3,7 +3,7 @@ import { ApiError } from '~/api/errors';
 import type { Output } from '~/api/contract/endpoints';
 import { signInWithPasskey } from './ceremonies';
 import { describeError } from './describe-error';
-import { messages } from './messages';
+import { signInMessages } from './sign-in-messages';
 import { autofillSupported, wasCancelled } from './passkey';
 
 /**
@@ -52,7 +52,7 @@ export function usePasskeySignIn(
     } catch (error) {
       setNote(
         wasCancelled(error)
-          ? { text: messages.signIn.cancelled, failed: false }
+          ? { text: signInMessages.cancelled, failed: false }
           : { text: describeError(error), failed: true },
       );
       setBusy(false);

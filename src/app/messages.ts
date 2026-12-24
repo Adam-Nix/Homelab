@@ -38,6 +38,8 @@ export const messages = {
     changelog: 'Changelog',
     source: 'Source code',
   },
+  /** Beside a button, when the session has ended under it. */
+  signedOut: 'You’ve been signed out. Sign in again, then try once more.',
   errors: {
     missing: {
       title: 'There’s nothing at this address',
