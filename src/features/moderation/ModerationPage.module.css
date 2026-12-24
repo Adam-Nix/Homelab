@@ -1,0 +1,123 @@
+@layer components {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    max-inline-size: 80rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .list {
+    display: grid;
+    gap: var(--s5);
+  }
+
+  .report {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    align-content: start;
+    padding: var(--s4) var(--s5);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .about h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .about a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  .facts {
+    display: grid;
+    gap: 0 var(--s4);
+  }
+
+  .facts dt {
+    font-weight: var(--weight-strong);
+  }
+
+  .facts dd {
+    margin-block-end: var(--s2);
+  }
+
+  .text {
+    display: grid;
+    gap: var(--s1);
+    align-content: start;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--edge);
+    border-radius: var(--corner-metal);
+    background: var(--panel-sunk);
+  }
+
+  .text figcaption {
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+  }
+
+  .text blockquote {
+    font-size: var(--text-l);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .choices {
+    display: grid;
+    gap: var(--s3);
+    padding-block-start: var(--s4);
+    border-block-start: 2px solid var(--line);
+  }
+
+  .choices li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+    align-items: center;
+  }
+
+  .choices p {
+    flex: 1 1 14rem;
+    font-size: var(--text-s);
+  }
+
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    justify-content: flex-end;
+  }
+
+  @container main (inline-size >= 34rem) {
+    .facts {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .choices li {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+  }
+
+  /* Wide: what was reported sits beside why, and the text gets the room. */
+  @container main (inline-size >= 64rem) {
+    .report {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s6);
+    }
+
+    .about,
+    .choices {
+      grid-column: 1 / -1;
+    }
+  }
+}
