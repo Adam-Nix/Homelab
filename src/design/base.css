@@ -65,8 +65,9 @@
     border: 0;
   }
 
+  /* A set width, because Safari keeps an earlier one when only the space around it changes. */
   legend {
-    max-inline-size: 100%;
+    inline-size: 100%;
     padding: 0;
   }
 

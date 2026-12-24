@@ -22,6 +22,7 @@ Last updated 24 December 2026.
 - The review queue can miss a report that arrives while it is open, until the next decision or a reload.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.
+- A rack a moderator has hidden can't be shown again from the site.
 - A sign-in link can't say which address it is for until it is used.
 - ESLint is held at version 9 and TypeScript at 6.0 by their plugins (decisions 4 and 5).
 

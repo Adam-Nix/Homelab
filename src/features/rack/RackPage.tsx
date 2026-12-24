@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, Suspense, lazy } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
@@ -18,11 +18,9 @@ import { RackActions } from './RackActions';
 import { ChangeList, Panel, StoppedList } from './RackLists';
 import styles from './RackPage.module.css';
 import { Drawer, UnitDetails } from './UnitDetails';
+import { HiddenNotice } from './HiddenNotice';
 import { messages } from './messages';
 import { itemKey } from './rack-item';
-
-// Very few people ever read it, so its words are fetched only for them.
-const HiddenWords = lazy(() => import('./HiddenWords'));
 
 const parameter = 'app';
 
@@ -181,13 +179,9 @@ function Who({ rack, linkKey }: WhoProps) {
           {messages.stats.since} <Time iso={owner.joinedAt} format="month" />
         </span>
       </p>
-      {viewer.isOwner && visibility === 'private' && <p>{messages.yoursPrivate}</p>}
-      {viewer.isOwner && visibility === 'link' && <p>{messages.yoursLink}</p>}
-      {rack.hidden && (
-        <Suspense>
-          <HiddenWords />
-        </Suspense>
-      )}
+      {viewer.isOwner && !rack.hidden && visibility === 'private' && <p>{messages.yoursPrivate}</p>}
+      {viewer.isOwner && !rack.hidden && visibility === 'link' && <p>{messages.yoursLink}</p>}
+      <HiddenNotice hidden={rack.hidden} />
       <RackActions rack={rack} linkKey={linkKey} />
     </>
   );
