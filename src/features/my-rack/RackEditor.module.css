@@ -5,9 +5,26 @@
     gap: var(--s2);
   }
 
+  /* The sync message shares the button's row, so the line kept for it costs no height. */
   .tools {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+    align-items: center;
     justify-content: flex-end;
+    min-block-size: var(--target);
+  }
+
+  /* Two lines of the small size fit beside the button without moving anything. */
+  .tools > :first-child {
+    flex: 1 1 0;
+    min-inline-size: 6rem;
+    font-size: var(--text-s);
+  }
+
+  /* Anything more than the line, such as a question to answer, needs the whole width. */
+  .tools > :first-child:has(> :not([role='status'], [aria-live]), > [data-saved-copy], > [aria-live] > *) {
+    flex-basis: 100%;
   }
 
   .row {
@@ -65,6 +82,7 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     color: var(--unit-ink);
   }
@@ -100,13 +118,6 @@
     }
   }
 
-  /* A narrow rack keeps its room for names; the front panels are only decoration. */
-  @container rack (inline-size < 24rem) {
-    .editor .face {
-      display: none;
-    }
-  }
-
   /* The name needs the room that the front panel would take. */
   @container rack (inline-size < 30rem) {
     .editor[data-order] .face,
@@ -124,27 +135,6 @@
     color: var(--ink);
   }
 
-  /* Beside the controls, the name needs the room that the front panel would take. */
-  @container rack (inline-size >= 28rem) {
-    .editor .unit {
-      flex: 1 1 0;
-      gap: var(--s2);
-    }
-
-    .editor .face {
-      display: none;
-    }
-
-    .controls {
-      flex: none;
-      align-items: center;
-    }
-
-    .controls .grip {
-      inline-size: 1.75rem;
-    }
-  }
-
   @media (forced-colors: active) {
     .row[data-drag='before'],
     .row[data-drag='after'] {
@@ -153,7 +143,7 @@
   }
 
   @media print {
-    .tools,
+    .tools button,
     .grip,
     .controls,
     .gap {

@@ -10,22 +10,22 @@ export function EditorHeader({ rack }: { rack: MyRack }) {
   const [sharing, setSharing] = useState(false);
   return (
     <header className={styles.head}>
-      <div>
+      <div className={styles.title}>
         <h1 tabIndex={-1}>{messages.title}</h1>
         <p className={styles.count}>{messages.count(rack.items.length)}</p>
+        <ButtonLink look="plain" to="/my-rack/preview">
+          {messages.preview}
+        </ButtonLink>
       </div>
       <div className={styles.actions}>
         <ButtonLink look="main" to="/my-rack/add" icon="add">
           {messages.add}
         </ButtonLink>
-        <ButtonLink to="/my-rack/import" icon="documents">
-          {messages.import}
-        </ButtonLink>
         <Button icon="share" onClick={() => setSharing(true)} data-needs-script>
           {messages.share}
         </Button>
-        <ButtonLink look="plain" to="/my-rack/preview">
-          {messages.preview}
+        <ButtonLink to="/my-rack/import" icon="documents">
+          {messages.import}
         </ButtonLink>
       </div>
       <Suspense>{sharing && <ShareDialog rack={rack} onClose={() => setSharing(false)} />}</Suspense>

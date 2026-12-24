@@ -31,11 +31,13 @@ interface RackEditorProps {
   onReorder: (itemIds: string[]) => void;
   /** Shown in the slot an app was just taken from. */
   gap?: { index: number; content: ReactNode } | null;
+  /** Whether changes have reached the service, shown on the row above the rack. */
+  status: ReactNode;
 }
 
 /** Your own rack: the same drawing, with the means to change it on every unit. */
 export function RackEditor(props: RackEditorProps) {
-  const { label, items, hardware, finish, openKey, detailsId, now, gap } = props;
+  const { label, items, hardware, finish, openKey, detailsId, now, gap, status } = props;
   // Move buttons take room, so they only show while someone is changing the order.
   const [ordering, setOrdering] = useState(false);
   const [said, setSaid] = useState('');
@@ -137,13 +139,14 @@ export function RackEditor(props: RackEditorProps) {
 
   return (
     <div className={styles.whole}>
-      {items.length > 1 && (
-        <div className={styles.tools}>
+      <div className={styles.tools}>
+        {status}
+        {items.length > 1 && (
           <Button icon={ordering ? 'check' : 'grip'} onClick={() => setOrdering(!ordering)} data-needs-script>
             {ordering ? text.done : text.order}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       <div
         className={`${rack.rack} ${styles.editor}`}
         data-finish={finish}
