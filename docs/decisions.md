@@ -54,3 +54,5 @@ Newest last. Each says what was chosen, why, and what it costs.
 39. **Fonts come from the saved copy first, with no check behind it.** The brief suggests using the copy while asking for a newer one. A font's file never changes under the same name here, so asking would only cost data. The catalogue does work that way.
 40. **A person’s page is headed with their name and handle, not “Ada’s rack”.** The owner asked for it. Elsewhere it is “what Ada runs”, or just the name. “Your rack” and “My rack” stay.
 41. **Undoing a block brings back your follow, not theirs.** A block ends both, and only your own can be made again for you.
+42. **A change the service fails on three times can be discarded.** It is otherwise sent again later. Only answers that say the service was reached count, so a poor connection never offers it.
+43. **One extra feature so far: "What differs".** When two devices changed the same rack, the question lists the differences in words above the two versions.
