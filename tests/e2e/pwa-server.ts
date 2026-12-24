@@ -153,7 +153,12 @@ export const savedPaths = async (page: Page) =>
 export async function holdingProxy(target: string) {
   let held: { path: string; release: () => void; arrived: () => void } | null = null;
   const delays = new Map<string, number>();
+  let cut = false;
   const proxy = createProxy((incoming, outgoing) => {
+    if (cut) {
+      incoming.socket.destroy();
+      return;
+    }
     const upstream = request(
       new URL(incoming.url ?? '/', target),
       { method: incoming.method, headers: incoming.headers },
@@ -181,6 +186,11 @@ export async function holdingProxy(target: string) {
         const entry = { path, release: () => undefined, arrived: () => resolve(() => entry.release()) };
         held = entry;
       });
+    },
+    /** Drops every request, or stops doing so. The server behind keeps what it knows. */
+    cut: (on: boolean) => {
+      cut = on;
+      if (on) proxy.closeAllConnections();
     },
     /** Every later reply for `path` is this late. */
     slow: (path: string, ms: number) => delays.set(path, ms),

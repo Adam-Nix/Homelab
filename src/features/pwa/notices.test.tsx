@@ -66,7 +66,7 @@ describe('update notice', () => {
 });
 
 describe('unsaved typing', () => {
-  it('is forgotten only once a save has worked', async () => {
+  it('is kept when something else saves, and dropped when the field is emptied', async () => {
     const stop = watchTyping();
     render(
       <form onSubmit={(event) => event.preventDefault()}>
@@ -74,10 +74,13 @@ describe('unsaved typing', () => {
         <button type="submit">Save</button>
       </form>,
     );
-    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Ada');
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    await userEvent.type(field, 'Ada');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(hasUnsavedTyping()).toBe(true);
+    // That save failed. Another request then worked.
     window.dispatchEvent(new Event('app:saved'));
+    expect(hasUnsavedTyping()).toBe(true);
+    await userEvent.clear(field);
     expect(hasUnsavedTyping()).toBe(false);
     stop();
   });

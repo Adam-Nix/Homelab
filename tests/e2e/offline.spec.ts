@@ -85,6 +85,58 @@ test('the offline page knows you are signed in', async ({ page, context, own }) 
   ).toBeVisible();
 });
 
+test('the offline page is not taken as signing out, and a waiting edit is still sent', async ({
+  page,
+  context,
+  own,
+}) => {
+  const proxy = await holdingProxy(own.url);
+  const away = () => page.evaluate(() => localStorage.getItem('homelab:signed-out'));
+  await openControlled(page, `${proxy.url}/help`);
+  await signIn(page, 'mara');
+  await page.goto(`${proxy.url}/my-rack`);
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:account'))).toBe('mara');
+
+  proxy.cut(true);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: /Immich/ }).click();
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('Written with no signal');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('It will be sent when you’re back online.')).toBeVisible();
+
+  await page.goto(`${proxy.url}/never-opened`);
+  await expect(page).toHaveURL(/\/offline/);
+  // The saved session answers, so the page has had its say about who is here.
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+  ).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(await away()).toBeNull();
+  expect(await savedPaths(page)).toEqual(
+    expect.arrayContaining(['private-pages /my-rack', 'private-data /v1/me/rack']),
+  );
+  await page.goto(`${proxy.url}/my-rack`);
+  await expect(page.getByRole('button', { name: /Immich/ })).toBeVisible();
+  await expect(page.getByText('1 change waiting to be sent')).toBeVisible();
+
+  // Back online while on the offline page, where nothing else would send it.
+  await page.goto(`${proxy.url}/never-opened`);
+  await expect(page).toHaveURL(/\/offline/);
+  proxy.cut(false);
+  await context.setOffline(false);
+  const onServer = () => page.evaluate(async () => (await fetch('/v1/me/rack')).text());
+  await expect.poll(onServer).toContain('Written with no signal');
+
+  // A real sign-out still clears it.
+  await signOut(page);
+  await page.goto(`${proxy.url}/help`);
+  await expect.poll(away).toBe('yes');
+  expect(await privateOnes(page)).toEqual([]);
+  proxy.close();
+});
+
 test('an unknown page offline opens the offline page, which leads to saved racks', async ({
   page,
   context,

@@ -1,7 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { keys } from '~/api/queries';
 import { useSite } from '~/app/site';
 import { ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
@@ -32,19 +30,7 @@ function useBackOnline() {
   return online;
 }
 
-/**
- * The page was saved without cookies, so it starts as a visitor's. Asking again
- * lets the saved session answer, and the navigation becomes your own.
- */
-function useOwnSession() {
-  const client = useQueryClient();
-  useEffect(() => {
-    void client.refetchQueries({ queryKey: keys.session });
-  }, [client]);
-}
-
 export function OfflinePage() {
-  useOwnSession();
   const saved = useSaved();
   const back = useBackOnline();
   const [search] = useSearchParams();

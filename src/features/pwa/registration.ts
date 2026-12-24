@@ -80,7 +80,11 @@ export async function askToCheckAccount() {
  */
 export async function askToForget(): Promise<boolean> {
   if (!('serviceWorker' in navigator)) return true;
-  const worker = (await navigator.serviceWorker.getRegistration())?.active;
+  // Where the browser refuses workers altogether, this throws: there is none to tell.
+  const registration = await Promise.resolve()
+    .then(() => navigator.serviceWorker.getRegistration())
+    .catch(() => undefined);
+  const worker = registration?.active;
   if (!worker) return true;
   const { port1, port2 } = new MessageChannel();
   return new Promise((resolve) => {
