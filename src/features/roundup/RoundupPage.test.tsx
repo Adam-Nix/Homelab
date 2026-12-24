@@ -67,6 +67,16 @@ describe('weekly roundup', () => {
     expect(screen.getByRole('link', { name: 'Find someone to follow' })).toHaveAttribute('href', '/explore');
   });
 
+  it('says “other racks” for an app the reader runs, who is not one of those counted', async () => {
+    open(plenty, [], ['Immich']);
+    expect(await screen.findByText(/1 other rack added it this week. 23 other racks run it./)).toBeVisible();
+  });
+
+  it('says “other racks” where too few of them run an app of the reader’s', async () => {
+    open(little, [], ['Frigate']);
+    expect(await screen.findByText('Too few other racks run Frigate.')).toBeVisible();
+  });
+
   it('leaves muted people out of those with nothing new', async () => {
     open(plenty, ['Mara', 'Tomek', 'Priya'], [], ['Priya']);
     expect(await screen.findByText('Nothing new from Tomek.')).toBeVisible();

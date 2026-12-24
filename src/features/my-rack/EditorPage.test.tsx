@@ -8,10 +8,12 @@ import { ToastProvider } from '~/components/Toasts';
 import { EditorPage } from './EditorPage';
 import { apply, edits, item, rack, show } from './test-rack';
 
+const listApps = vi.hoisted(() => vi.fn());
+listApps.mockResolvedValue({ data: { items: [], nextCursor: null } });
 vi.mock('~/api/browser-client', () => ({
   browserApi: () =>
     Promise.resolve({
-      listApps: () => Promise.resolve({ data: { items: [], nextCursor: null } }),
+      listApps,
       getInvite: () => Promise.reject(new Error('not needed')),
     }),
 }));
@@ -189,10 +191,23 @@ describe('the rack editor', () => {
     expect(note()).toHaveValue('Mine');
   });
 
-  it('points an empty rack to adding and importing', () => {
+  it('offers adding and importing once on an empty rack, without a second picture of one', () => {
     open({ start: { ...rack, items: [] } });
     expect(screen.getByRole('heading', { name: 'Nothing in your rack yet' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Add an app' })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Add an app' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'Import from Compose' })).toHaveLength(1);
+  });
+
+  it('warns about a password manager once one is added, not while it is only suggested', async () => {
+    const { app } = item('Vaultwarden');
+    listApps.mockResolvedValueOnce({
+      data: { items: [{ ...app, caution: 'password-manager', images: [] }], nextCursor: null },
+    });
+    const { user } = open({ start: { ...rack, items: [] } });
+    const suggestion = await screen.findByRole('button', { name: 'Add Vaultwarden' });
+    expect(screen.queryByText(/password manager/)).not.toBeInTheDocument();
+    await user.click(suggestion);
+    expect(await screen.findByText(/password manager/)).toBeInTheDocument();
   });
 
   it('starts each button in the stopped list with the words on it', () => {

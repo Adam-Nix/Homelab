@@ -40,7 +40,7 @@ export function FollowApp({ slug, name, following }: FollowAppProps) {
 
   if (!person) {
     return (
-      <ButtonLink to={signInPath(pathname)} icon="add">
+      <ButtonLink to={signInPath(pathname, 'follow')} icon="add">
         {messages.follow}
       </ButtonLink>
     );

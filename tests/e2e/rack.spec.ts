@@ -162,6 +162,21 @@ test.describe('beside the rack', () => {
     await expect(page.getByRole('link', { name: 'Want to try' }).last()).toHaveAttribute('href', /sign-in/);
   });
 
+  test('a visitor is told what the site is, after the rack', async ({ page }) => {
+    await open(page, '/@ada');
+    const make = page.getByRole('main').getByRole('link', { name: 'Make your rack' });
+    await expect(page.getByText('is where people show what they run')).toBeVisible();
+    await expect(make).toHaveAttribute('href', '/');
+    const rack = await page.getByRole('list', { name: /Ada’s rack/ }).boundingBox();
+    expect((await make.boundingBox())?.y).toBeGreaterThan((rack?.y ?? 0) + (rack?.height ?? 0));
+  });
+
+  test('someone signed in is not told what the site is', async ({ page, context }) => {
+    await signIn(context, 'ada');
+    await open(page, '/@mara');
+    await expect(page.getByRole('link', { name: 'Make your rack' })).toHaveCount(0);
+  });
+
   test('follow changes its name, never gains a pressed state, and can be stopped', async ({
     page,
     context,

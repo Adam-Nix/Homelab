@@ -10,4 +10,6 @@ export function useSession(): Session {
   return useQuery(queries.session(browserApi)).data?.data ?? visitor;
 }
 
-export const signInPath = (next: string) => `/sign-in?next=${encodeURIComponent(next)}`;
+/** `why` picks one of the sign-in page's own sentences. Nothing else in the address is shown. */
+export const signInPath = (next: string, why?: 'follow' | 'compare') =>
+  `/sign-in?next=${encodeURIComponent(next)}${why ? `&why=${why}` : ''}`;

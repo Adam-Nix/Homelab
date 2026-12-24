@@ -166,6 +166,20 @@ test('an unknown page offline opens the offline page, which leads to saved racks
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
 });
 
+test('the saved offline page takes on an address without a fault', async ({ page, context, own }) => {
+  const faults: string[] = [];
+  page.on('pageerror', (error) => faults.push(error.message));
+  await openControlled(page, '/help');
+  await goOffline(context, own);
+  await page.goto('/apps/immich');
+  // Only there once the page is live, so any mismatch has been reported by now.
+  await expect(page.getByRole('link', { name: 'Try that page again' })).toHaveAttribute(
+    'href',
+    '/apps/immich',
+  );
+  expect(faults).toEqual([]);
+});
+
 test('your own rack is saved once you are signed in, before you open it', async ({ page }) => {
   await openControlled(page, '/help');
   await signIn(page, 'mara');

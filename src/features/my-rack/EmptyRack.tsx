@@ -1,9 +1,7 @@
-import { Button, ButtonLink } from '~/components/Button';
-import { State } from '~/components/Notice';
+import { Button } from '~/components/Button';
 import { useToasts } from '~/components/Toasts';
 import { appRefOf, useCatalogue } from '~/features/add-app/catalogue';
 import { addInputFor } from '~/features/add-app/custom-app';
-import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './EditorPage.module.css';
 import { messages } from './messages';
@@ -21,7 +19,10 @@ const common = [
   'paperless-ngx',
 ];
 
-/** Somewhere to start: add, import, or take one of the usual first apps. */
+/**
+ * Somewhere to start: one of the usual first apps. These are only offers, so nothing is said here
+ * about what running them would show. The visibility panel does that once one is in the rack.
+ */
 export function EmptyRack({ state }: { state: MyRackState }) {
   const catalogue = useCatalogue().data ?? [];
   const offers = common.flatMap((slug) => catalogue.find((app) => app.slug === slug) ?? []);
@@ -29,23 +30,10 @@ export function EmptyRack({ state }: { state: MyRackState }) {
   const { say } = useToasts();
 
   return (
-    <div>
-      <State
-        icon="rack"
-        title={text.title}
-        actions={
-          <>
-            <ButtonLink look="main" to="/my-rack/add" icon="add">
-              {messages.add}
-            </ButtonLink>
-            <ButtonLink to="/my-rack/import" icon="documents">
-              {messages.import}
-            </ButtonLink>
-          </>
-        }
-      >
-        <p>{text.body}</p>
-      </State>
+    <div className={styles.empty}>
+      {/* The blank rack above is the picture, and the header holds Add and Import. */}
+      <h2>{text.title}</h2>
+      <p>{text.body}</p>
       {offers.length > 0 && (
         <>
           <h3>{text.common}</h3>
@@ -74,13 +62,6 @@ export function EmptyRack({ state }: { state: MyRackState }) {
               );
             })}
           </ul>
-          <PublicCaution
-            apps={offers}
-            visibility={state.rack.visibility}
-            onLinkOnly={() =>
-              void run({ kind: 'rack', input: { visibility: 'link' } }, messages.failed.setting)
-            }
-          />
         </>
       )}
     </div>

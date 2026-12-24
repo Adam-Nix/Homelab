@@ -18,6 +18,7 @@ import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
+import { signInLead } from './sign-in-reasons';
 
 const EmailSent = lazy(() => import('./EmailSent'));
 const text = messages.signIn;
@@ -52,7 +53,7 @@ export function SignInPage() {
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>{text.title}</h1>
-        <p className={styles.lead}>{text.lead}</p>
+        <p className={styles.lead}>{signInLead(search.get('why'))}</p>
       </header>
       <div className={styles.column}>
         {send.sent ? (
