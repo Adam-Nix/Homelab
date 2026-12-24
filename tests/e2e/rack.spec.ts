@@ -87,6 +87,15 @@ test.describe('beside the rack', () => {
     await expect(page).toHaveTitle('Ada’s rack · Homelab');
   });
 
+  test('a rack that takes its time still gets its title and focus', async ({ page, context }) => {
+    await open(page, '/@ada?app=immich');
+    await forceFailure(context, 'getRack', 'slow');
+    await page.getByRole('region', { name: 'Immich' }).getByRole('link', { name: 'Mara' }).click();
+    await expect(heading(page, 'Mara’s rack')).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveTitle('Mara’s rack · Homelab');
+    await expect(heading(page, 'Mara’s rack')).toBeFocused();
+  });
+
   test('moving between racks keeps the shell in place', async ({ page }) => {
     await open(page, '/@ada?app=immich');
     const header = page.getByRole('banner');

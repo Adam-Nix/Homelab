@@ -17,6 +17,8 @@ export const supportsPush = () =>
 export async function currentState(): Promise<PushState> {
   if (!supportsPush()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
+  // Without permission there is no subscription. Asking anyway also crashes the page in WebKit on Linux.
+  if (Notification.permission !== 'granted') return 'off';
   const registration = await navigator.serviceWorker.getRegistration();
   return (await registration?.pushManager.getSubscription()) ? 'on' : 'off';
 }

@@ -1,4 +1,4 @@
-import { type SubmitEvent, useRef, useState } from 'react';
+import { Suspense, lazy, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { Button } from '~/components/Button';
@@ -9,7 +9,6 @@ import { AlreadyIn } from './AlreadyIn';
 import styles from './auth.module.css';
 import { registerPasskey } from './ceremonies';
 import { describeError, isTaken } from './describe-error';
-import { EmailSent } from './EmailSent';
 import { fieldValue, isEmail } from './field-value';
 import { ErrorSummary, type FieldError } from './ErrorSummary';
 import { messages } from './messages';
@@ -21,6 +20,7 @@ import { useEnter } from './session-change';
 import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
+const EmailSent = lazy(() => import('./EmailSent'));
 const text = messages.signUp;
 
 export function SignUpPage() {
@@ -135,14 +135,16 @@ export function SignUpPage() {
       </header>
       <div className={styles.column}>
         {send.sent ? (
-          <EmailSent
-            send={send}
-            sent={send.sent}
-            onChangeAddress={() => {
-              send.reset();
-              focusNext(() => document.querySelector('input[name="email"]'));
-            }}
-          />
+          <Suspense>
+            <EmailSent
+              send={send}
+              sent={send.sent}
+              onChangeAddress={() => {
+                send.reset();
+                focusNext(() => document.querySelector('input[name="email"]'));
+              }}
+            />
+          </Suspense>
         ) : (
           <form ref={form} method="post" className={styles.panel} onSubmit={withEmail} noValidate>
             <SummarisedErrors value={summary.map((one) => one.message)}>

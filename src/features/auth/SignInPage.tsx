@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from 'react';
+import { Suspense, lazy, useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { useSite } from '~/app/site';
@@ -9,7 +9,6 @@ import { Hint } from '~/components/Notice';
 import { AlreadyIn } from './AlreadyIn';
 import styles from './auth.module.css';
 import { describeError } from './describe-error';
-import { EmailSent } from './EmailSent';
 import { fieldValue, isEmail } from './field-value';
 import { messages } from './messages';
 import { passkeysSupported } from './passkey';
@@ -20,6 +19,7 @@ import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
 
+const EmailSent = lazy(() => import('./EmailSent'));
 const text = messages.signIn;
 
 export function SignInPage() {
@@ -56,14 +56,16 @@ export function SignInPage() {
       </header>
       <div className={styles.column}>
         {send.sent ? (
-          <EmailSent
-            send={send}
-            sent={send.sent}
-            onChangeAddress={() => {
-              send.reset();
-              focusNext(() => document.querySelector('input[name="email"]'));
-            }}
-          />
+          <Suspense>
+            <EmailSent
+              send={send}
+              sent={send.sent}
+              onChangeAddress={() => {
+                send.reset();
+                focusNext(() => document.querySelector('input[name="email"]'));
+              }}
+            />
+          </Suspense>
         ) : (
           <div className={styles.panel}>
             {passkeys && (

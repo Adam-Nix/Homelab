@@ -4,6 +4,7 @@ import { browserApi } from '~/api/browser-client';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { RackSummary } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
+import { useLateTitle } from '~/app/late-title';
 import { useSession } from '~/app/session';
 import { SavedCopy } from '~/components/SavedCopy';
 import { CableTab } from '../explore/CableTab';
@@ -22,6 +23,7 @@ export function ComparePage({ a, b }: { a: string; b: string }) {
   const { shared, onlyA, onlyB, suggestions } = comparison;
   const sides = [comparison.a, comparison.b] as const;
   const [first, second] = sides;
+  useLateTitle(messages.metaTitle(first.owner.displayName, second.owner.displayName));
 
   return (
     <div className={styles.page}>

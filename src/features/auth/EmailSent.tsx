@@ -18,7 +18,8 @@ interface EmailSentProps {
   onChangeAddress: () => void;
 }
 
-export function EmailSent({ send, sent, onChangeAddress }: EmailSentProps) {
+/** Load it with `lazy()`: most people who open the form have not sent anything yet. */
+export default function EmailSent({ send, sent, onChangeAddress }: EmailSentProps) {
   const [ready, setReady] = useState(false);
   const [resent, setResent] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);

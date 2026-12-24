@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
+import { useLateTitle } from '~/app/late-title';
 import { useSite } from '~/app/site';
 import { ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
@@ -50,6 +51,7 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
   const rack = result.data;
   const { owner, items } = rack;
   const site = useSite();
+  useLateTitle(messages.title(owner.displayName));
   const now = Date.parse(site.renderedAt);
   const { openKey, show } = useOpenUnit();
   const open = items.find((item) => itemKey(item) === openKey) ?? null;

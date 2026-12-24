@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { AppPage } from '~/api/contract/catalogue';
 import { queries } from '~/api/queries';
+import { useLateTitle } from '~/app/late-title';
 import { ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import { Hint } from '~/components/Notice';
@@ -20,6 +21,7 @@ import { messages } from './messages';
 export function AppPageView({ slug }: { slug: string }) {
   const { data: result } = useSuspenseQuery(queries.app(browserApi, slug));
   const page = result.data;
+  useLateTitle(page.app.name);
   return (
     <div className={styles.page}>
       <SavedCopy savedAt={result.savedAt} />
