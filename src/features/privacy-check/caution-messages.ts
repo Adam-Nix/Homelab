@@ -12,4 +12,9 @@ export const messages = {
   named: (apps: string[]) => `${list.format(apps)}:`,
   linkOnly: 'Make my rack link-only',
   nowLinkOnly: 'Your rack is now only for people with your private link.',
+  /** Until the service has the change. */
+  stillPublic: 'Not sent yet. Your rack stays public until it is.',
+  notSent: 'Not sent yet. Others still see the old setting until it is.',
+  keepOpen: 'Keep this page open until then.',
+  signInToSend: 'Your changes are waiting on this device until you sign in again.',
 } as const;

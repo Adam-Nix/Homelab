@@ -31,6 +31,8 @@ vi.mock('~/offline/use-my-rack', () => ({
       stopped: [],
     },
     edit: vi.fn(),
+    queued: [],
+    signInNeeded: false,
   }),
 }));
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(() => new Promise(() => undefined)) }));

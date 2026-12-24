@@ -33,8 +33,8 @@ export const messages = {
     save: 'Save who can see it',
     linkLabel: 'Your private link',
     copy: 'Copy link',
-    waiting: 'Saved on this device. It will be sent later.',
-    unkept: 'Not sent yet. Keep this page open until it is.',
+    waiting: 'Saved on this device. It will be sent later. Until then others still see the old setting.',
+    unkept: 'Not sent yet, so others still see the old setting. Keep this page open until it is.',
   },
   appearance: {
     title: 'Appearance and accessibility',
