@@ -6,7 +6,9 @@
     justify-content: center;
     min-block-size: var(--target);
     min-inline-size: var(--target);
-    padding: var(--s2) var(--s4);
+
+    /* Gives way on a narrow screen with large text, so that words stay whole. */
+    padding: var(--s2) min(var(--s4), 5vw);
     border: 2px solid var(--ink);
     border-radius: var(--corner);
     background: none;

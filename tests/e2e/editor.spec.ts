@@ -178,6 +178,49 @@ for (const [device, viewport] of [
   });
 }
 
+/** The text size a reader sets for themselves, by a stylesheet the content policy allows. */
+const textSize = (page: Page, percent: number) =>
+  page.evaluate((size) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`html { font-size: ${size}% !important }`);
+    document.adoptedStyleSheets = [sheet];
+  }, percent);
+
+test('the two-versions buttons stay in view only where there is height to spare', async ({
+  page,
+  context,
+}) => {
+  allowStatus(context, 412);
+  allow(context, /net::ERR_INTERNET_DISCONNECTED/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(context, 1);
+  await open(page);
+  await units(page).first().click();
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('written here');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await noteFromElsewhere(context, 'written elsewhere');
+  await context.setOffline(false);
+  const question = page.getByRole('dialog', { name: 'Two versions of your rack' });
+  await expect(question.getByRole('region', { name: 'What differs' })).toBeVisible();
+  const keep = question.getByRole('button', { name: 'Keep this device’s' });
+
+  for (const [width, height, percent, pinned] of [
+    [390, 844, 100, true],
+    [390, 844, 200, true],
+    [320, 256, 100, false],
+    [320, 568, 200, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await textSize(page, percent);
+    await question.evaluate((node) => node.scrollTo(0, 0));
+    const size = `${width}×${height} at ${percent}%`;
+    if (pinned) await expect(keep, size).toBeInViewport({ ratio: 1 });
+    else await expect(keep, size).not.toBeInViewport();
+  }
+});
+
 test('a change the service keeps failing on can be discarded', async ({ page, context }) => {
   await signUp(context, 1);
   await open(page);
