@@ -28,6 +28,11 @@ const publicRoutes = [
   '/about',
   '/privacy',
   '/accessibility',
+  '/terms',
+  '/changelog',
+  '/sign-in',
+  '/sign-up',
+  '/offline',
 ];
 /** Opened by someone signed in. */
 const ownRoutes = [
@@ -35,6 +40,12 @@ const ownRoutes = [
   { path: '/roundup', as: 'ada' as const },
   { path: '/notifications', as: 'ada' as const },
   { path: '/moderation', as: 'rowan' as const },
+  ...['/settings', '/invite', '/welcome'].map((path) => ({ path, as: 'ada' as const })),
+  // Only looked at: nothing here is pressed, so nobody's rack changes.
+  ...['/my-rack', '/my-rack/add', '/my-rack/import', '/my-rack/preview'].map((path) => ({
+    path,
+    as: 'ada' as const,
+  })),
 ];
 const routes: { path: string; as?: Handle }[] = [...publicRoutes.map((path) => ({ path })), ...ownRoutes];
 

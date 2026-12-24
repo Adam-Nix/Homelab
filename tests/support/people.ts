@@ -31,5 +31,7 @@
  * | rowan    | rack: moderator               | hides bartek’s rack, which stays hidden    |
  * | bartek   | rack: the hidden rack         | hidden for the life of the server          |
  * | hugo     | rack: the private rack        | nothing                                    |
+ * | priya    | journeys 6: full roundup      | nothing                                    |
+ * | j1-* to j9-* | journeys: one per journey | made new by each run, so nothing is shared |
  */
 export type Handle = string;
