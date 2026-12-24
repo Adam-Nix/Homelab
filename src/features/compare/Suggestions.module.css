@@ -1,0 +1,49 @@
+@layer components {
+  .suggestions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--s4);
+    align-items: start;
+  }
+
+  .list {
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .list li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+    align-items: center;
+    padding-block: var(--s3);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .app {
+    flex: 1 1 10rem;
+    overflow-wrap: anywhere;
+  }
+
+  .app a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    font-weight: var(--weight-strong);
+  }
+
+  .app small {
+    display: block;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+}
