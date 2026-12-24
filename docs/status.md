@@ -13,7 +13,7 @@ Last updated 24 December 2026.
 
 ## Left
 
-- The improvement rounds in section 15 of the brief. Two are finished and written up in [reviews](reviews), and the third is under way.
+- The improvement rounds in section 15 of the brief. Four are finished and written up in [reviews](reviews).
 - The service itself. See [Building the service](backend-handoff.md).
 - Checks that need a person and real devices: iPhones and Android phones, screen readers, a real pushed message, real passkeys. The steps are in [Accessibility checks](accessibility-manual-tests.md).
 
