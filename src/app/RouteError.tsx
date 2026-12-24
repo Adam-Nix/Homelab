@@ -6,6 +6,7 @@ import { ApiError, OfflineError } from '~/api/errors';
 import { Button, ButtonLink } from '~/components/Button';
 import type { IconName } from '~/components/Icon';
 import { State } from '~/components/Notice';
+import { useHydrated } from '~/components/hydration';
 import { reloadPage } from '~/offline/reload';
 import { messages } from './messages';
 import type { RouteFailure } from './route-data';
@@ -41,6 +42,7 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
   const revalidator = useRevalidator();
   const client = useQueryClient();
   const [checking, setChecking] = useState(false);
+  const hydrated = useHydrated();
 
   async function retry() {
     setChecking(true);
@@ -89,7 +91,13 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
         title={text.title}
         actions={
           <>
-            {canRetry && (
+            {canRetry && !hydrated && (
+              // Works before the script has arrived, and without it.
+              <ButtonLink look="main" to={location.pathname + location.search} reloadDocument>
+                {messages.tryAgain}
+              </ButtonLink>
+            )}
+            {canRetry && hydrated && (
               <Button
                 look="main"
                 busy={checking || revalidator.state === 'loading'}

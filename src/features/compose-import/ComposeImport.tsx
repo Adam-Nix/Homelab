@@ -6,6 +6,7 @@ import { appConfig } from '~/app.config';
 import { Button } from '~/components/Button';
 import { TextArea } from '~/components/Field';
 import { Hint } from '~/components/Notice';
+import { useHydrated } from '~/components/hydration';
 import { wholeCatalogue, appRefOf } from '~/features/add-app/catalogue';
 import { focusError } from '~/features/privacy-check/focus';
 import styles from './ComposeImport.module.css';
@@ -37,6 +38,7 @@ export default function ComposeImport(props: ComposeImportProps) {
   const [error, setError] = useState<ImportError | null>(null);
   const [reading, setReading] = useState(false);
   const client = useQueryClient();
+  const hydrated = useHydrated();
   const form = useRef<HTMLDivElement>(null);
   const startedAgain = useRef(false);
 
@@ -138,6 +140,8 @@ export default function ComposeImport(props: ComposeImportProps) {
         hint={`${messages.privacy} ${messages.drop}`}
         error={error && messages.errors[error]}
         rows={10}
+        // Text pasted before the script has taken over could be lost.
+        readOnly={!hydrated}
         // A spell checker or a restored page could keep what was pasted.
         spellCheck={false}
         autoComplete="off"
