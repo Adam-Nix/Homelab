@@ -1,0 +1,188 @@
+# Building the service behind this front end
+
+The front end is finished against a mock. This is what the real service has to do. Where this file and the contract disagree, the contract is right.
+
+## The contract
+
+- `src/api/contract/` holds a Zod schema for everything that crosses the wire, and `endpoints.ts` lists every operation. TypeScript types, the browser's client, the mock and `docs/openapi.json` all come from it.
+- `npm run openapi` writes `docs/openapi.json` and the table below. Generate your server's types from that file, or import the contract directly if you use TypeScript.
+- The browser checks every answer against the contract. An answer that does not fit is shown as an error, not as half a page.
+
+### Switching from the mock
+
+Set `API_MODE=real` and `API_ORIGIN=https://your-service` and restart. Nothing else changes. The app's own server passes `/v1/*` through, so the browser only ever talks to one origin and cookies stay first-party. It sends the visitor's address in `X-Forwarded-For`. Trust that header only from this server.
+
+`src/mock/service.test.ts` describes the behaviour below as tests. Point its client at your service to use it as a checklist.
+
+## Rules every endpoint follows
+
+| Rule             | Detail                                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessions         | Cookie `hl_session`: random, opaque, `HttpOnly`, `Secure`, `SameSite=Lax`, new on every sign-in. Store only its hash.                                                                                                                                                           |
+| Changes          | Refuse anything that is not `GET` unless `Origin` is this site and `Sec-Fetch-Site` is `same-origin`. Signed-in changes also need `X-CSRF-Token` from `GET /session`. A wrong one answers 403.                                                                                  |
+| Who is asking    | Comes from the session, never from the address or the body.                                                                                                                                                                                                                     |
+| Hidden things    | A private, hidden, blocked or unknown rack answers exactly the same 404, in about the same time. The same goes for its picture, badge, comparison and follow.                                                                                                                   |
+| Errors           | `application/problem+json` with `type`, `title`, `status` and a `reference` that also appears in the server's log. The types the app reacts to are in `src/api/errors.ts`.                                                                                                      |
+| Editing the rack | `GET /me/rack` and every edit return an `ETag`. Edits need it in `If-Match`. Missing answers 428, out of date answers 412.                                                                                                                                                      |
+| Repeats          | Operations marked in OpenAPI need `Idempotency-Key`. Keep the reply for 24 hours and send it again for the same key and content. Look it up before checking `If-Match`: the repeat of a successful edit always carries an old tag. A reused key with other content answers 422. |
+| Lists            | Cursor pages: `nextCursor` is opaque, and null at the end.                                                                                                                                                                                                                      |
+| Private text     | Run `src/privacy/guard.ts` on every free-text field again. Warnings answer 422 `looks-private` unless `acceptPrivacyWarning` is true. Likely keys and passwords always answer 422 `looks-secret`. Never log the text.                                                           |
+| Personal answers | `Cache-Control: private, no-store` unless you have thought about it.                                                                                                                                                                                                            |
+
+## Who may do what
+
+The server checks this on every request. The screens hide what someone cannot do, but that is a courtesy and not a defence.
+
+<!-- access:start -->
+
+| Endpoint                                | Who       | What they may see or change                                                                                                                                                                                                  |
+| --------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /session`                          | anyone    | The caller’s own session.                                                                                                                                                                                                    |
+| `DELETE /session`                       | member    | Ends the caller’s current session only.                                                                                                                                                                                      |
+| `GET /handles/:handle`                  | anyone    | Says only yes or no. Rate limited, so that it cannot be used to list people.                                                                                                                                                 |
+| `POST /auth/passkeys/register/options`  | anyone    | Creates a single-use challenge that lasts five minutes.                                                                                                                                                                      |
+| `POST /auth/passkeys/register`          | anyone    | Creates a new account. The server verifies challenge, origin and signature.                                                                                                                                                  |
+| `POST /auth/passkeys/sign-in/options`   | anyone    | Creates a single-use challenge. Never says which accounts exist.                                                                                                                                                             |
+| `POST /auth/passkeys/sign-in`           | anyone    | Starts a session for the account the verified passkey belongs to.                                                                                                                                                            |
+| `POST /auth/email-links`                | anyone    | Answers the same whether or not the address has an account.                                                                                                                                                                  |
+| `POST /auth/email-links/use`            | anyone    | Works once, for fifteen minutes. `next` is reduced to a path on this site.                                                                                                                                                   |
+| `GET /apps`                             | anyone    | Public catalogue data.                                                                                                                                                                                                       |
+| `GET /apps/:slug`                       | anyone    | Figures count public racks only and are withheld below the minimum group size. `viewer` describes the caller.                                                                                                                |
+| `GET /racks`                            | anyone    | Public racks only, minus people the caller blocked or muted and people who blocked the caller.                                                                                                                               |
+| `GET /racks/:handle`                    | anyone    | Public racks, the caller’s own, and link-only racks when the right key is given. A private, hidden, blocked or unknown rack answers the same 404, so nobody can tell which it was.                                           |
+| `GET /racks/:handle/compare/:other`     | anyone    | Both racks must be visible to the caller. Public racks, the caller’s own, and link-only racks when the right key is given. A private, hidden, blocked or unknown rack answers the same 404, so nobody can tell which it was. |
+| `GET /me/rack`                          | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `PATCH /me/rack`                        | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. The locked finishes need an invite to have been used.                                                                       |
+| `POST /me/rack/link-key`                | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. The old link stops working at once.                                                                                         |
+| `POST /me/rack/items`                   | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. `creditedTo` must be a visible rack that has the app.                                                                       |
+| `POST /me/rack/imports`                 | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. Apps already in the rack are skipped.                                                                                       |
+| `PATCH /me/rack/items/:id`              | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me/rack/items/:id`             | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `PUT /me/rack/order`                    | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. The list must hold exactly the current items.                                                                               |
+| `PATCH /me/rack/stopped/:id`            | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `POST /me/rack/stopped/:id/restore`     | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me/rack/stopped/:id`           | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /me/wants`                         | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `POST /me/wants`                        | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. `from` must be a visible rack.                                                                                              |
+| `DELETE /me/wants/:id`                  | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `POST /me/wants/:id/install`            | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. Credits the person the idea came from and tells them.                                                                       |
+| `GET /me/following`                     | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `PUT /me/following/people/:handle`      | member    | Changes the caller’s list. The person must be visible to the caller.                                                                                                                                                         |
+| `DELETE /me/following/people/:handle`   | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `PUT /me/following/apps/:slug`          | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me/following/apps/:slug`       | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /me/roundup`                       | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. Trends count public racks only and are withheld below the minimum group size.                                               |
+| `GET /me/notifications`                 | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `POST /me/notifications/read`           | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /me/settings`                      | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. The email address is never part of any other answer.                                                                        |
+| `PATCH /me/settings`                    | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /me/hidden`                        | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. The other person is never told.                                                                                             |
+| `PUT /me/hidden/blocked/:handle`        | member    | Changes the caller’s list and removes follows in both directions.                                                                                                                                                            |
+| `DELETE /me/hidden/blocked/:handle`     | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `PUT /me/hidden/muted/:handle`          | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me/hidden/muted/:handle`       | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /me/export`                        | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me`                            | member    | Only the signed-in person’s own data. The person comes from the session, never from the request. `confirmHandle` must match. Removes the person everywhere.                                                                  |
+| `GET /me/invite`                        | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `GET /invites/:code`                    | anyone    | Name and handle of the sender, nothing else.                                                                                                                                                                                 |
+| `GET /push/key`                         | anyone    | Public by design.                                                                                                                                                                                                            |
+| `POST /me/push-subscriptions`           | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `DELETE /me/push-subscriptions/:id`     | member    | Only the signed-in person’s own data. The person comes from the session, never from the request.                                                                                                                             |
+| `POST /reports`                         | member    | Any rack the caller can see. The person reported is never told who did it.                                                                                                                                                   |
+| `GET /moderation/reports`               | moderator | All reports, without the name of whoever sent them.                                                                                                                                                                          |
+| `POST /moderation/reports/:id/decision` | moderator | Dismiss it, clear the text, or hide the rack. Every decision is written to an audit log.                                                                                                                                     |
+
+<!-- access:end -->
+
+Any endpoint can also answer 400, 422, 429 and 500.
+
+## Data
+
+[`backend-schema.sql`](backend-schema.sql) is a proposed PostgreSQL schema with its indexes and constraints. It loads into an empty PostgreSQL 16 database without errors. Points worth knowing:
+
+- `racks.version` is the ETag. Raise it in the same transaction as the edit: `update racks set version = version + 1 where person_id = $1 and version = $2`. No row back means 412.
+- Reordering rewrites positions in one transaction, which the deferred unique constraint allows.
+- `listed_racks` is the only place that says which racks others may see or count. Use it for explore, figures, comparisons, pictures and badges.
+- A link-only rack opens with its key and nothing more: it is never listed, counted, followed or compared.
+- Adding an app removes it from "stopped using", and taking one out remembers its position, note and credit for undo.
+
+## Figures
+
+One rule covers every number made from many racks:
+
+1. Count only `listed_racks`, and count each person once.
+2. The basis is how many racks, or people, the figure is about.
+3. If the basis is below **20** (`minimumRacksForFigures`), send `{ "status": "not-enough-data", "minimum": 20 }` and no number at all. Not a rounded one, not "fewer than 20".
+4. Otherwise send the number with its basis, and the screen shows both.
+
+| Figure                     | Basis                                        | Value                                                   |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+| Racks running an app       | All listed racks                             | Racks with the app                                      |
+| Often run with             | Racks with the app                           | Of those, racks with the other app                      |
+| Moved from, moved to       | People who said what they moved from or to   | People per app                                          |
+| Why people stop            | People who stopped, with or without a reason | People per reason                                       |
+| Similar setups             | The number itself                            | At least two apps in common, and at most one size apart |
+| Added or leaving this week | Similar setups                               | Of those, how many added or stopped it                  |
+
+Two more protections for a small community. Work the figures out once a night instead of live, so nobody can watch a number move and connect it to one person. And when a list has passed the minimum, still leave out entries with fewer than three people behind them if the basis is under 50. The mock does not do this second one, so it is yours to add.
+
+`src/mock/figures.ts` holds the rule in code.
+
+## Background jobs
+
+| Job            | When                     | What                                                                                                             |
+| -------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Figures        | Nightly                  | Rebuild `app_figures` in one transaction                                                                         |
+| Weekly roundup | Monday, 06:00 local time | One row per person in `roundups`, made from their own rack. Then the e-mail, only for those who asked for it     |
+| Push           | On a notification        | Only the kinds the person left on. Send the kind and a path, never a note. Delete the subscription on 404 or 410 |
+| Grouping       | When reading             | Same kind and app within a week become one entry: the newest three people, and a count for the rest              |
+| Cleaning       | Hourly                   | Expired sessions, challenges, and replies older than 24 hours                                                    |
+| Rack pictures  | On request, by this app  | `/og` and `/badge` read `GET /racks/:handle` without a session. Nothing to build                                 |
+
+## Keeping and deleting
+
+- **Deleting an account** removes the person and, through the foreign keys, their rack, lists, follows, notifications, sessions and push subscriptions. Credits to them become empty. The handle goes to `retired_handles`. Do it at once, not after a grace period: the screen promises that.
+- **Backups:** the privacy page says how long deleted data can remain in them. Keep to 30 days, or change the page.
+- **Logs:** request path without its query, status, time taken and reference. No bodies, notes, e-mail addresses, tokens or link keys. Keep them 14 days.
+- **Export** returns everything in `AccountExport`, for the signed-in person only.
+- **Stopped apps and changes** stay until the person removes them. The rack shows the newest twelve changes.
+- **Reports:** delete the detail 90 days after the decision.
+
+## Rate limits
+
+Answer 429 with `Retry-After` and `retryAfterSeconds`. These are starting points.
+
+| What                | Limit                                         |
+| ------------------- | --------------------------------------------- |
+| Sign-in links       | 5 an hour per address, 20 an hour per IP      |
+| Passkey attempts    | 30 in 10 minutes per IP                       |
+| Handle checks       | 60 a minute per IP                            |
+| Reports             | 5 an hour per person (the mock does this one) |
+| Rack edits          | 120 a minute per person                       |
+| Imports             | 10 an hour per person                         |
+| Follows             | 60 an hour per person                         |
+| Reading, signed out | 300 a minute per IP                           |
+
+## A stack one person can run
+
+Node with Fastify, or anything else you already know, plus PostgreSQL. Node lets you import the contract and the privacy guard as they are. Use `pg-boss` for the jobs, because it needs nothing but PostgreSQL, `@simplewebauthn/server` for passkeys, and any SMTP provider for mail. That makes three containers: this app, the service and the database. No Redis, no queue and no search engine: `pg_trgm` is enough until there are many thousands of racks.
+
+## Suggested order
+
+1. Sessions, e-mail links and `GET /session`. The app can then sign people in.
+2. The catalogue: seed `apps` from `src/mock/catalogue`.
+3. `GET` and edits of `/me/rack`, with ETags and idempotency from the start. They are hard to add later.
+4. `GET /racks/:handle` with visibility, and the tests that every hidden case answers the same.
+5. Passkeys, export and deletion. Do not open to the public before these.
+6. Explore, compare, want to try, follow, block and mute.
+7. Reports and the moderator's queue.
+8. Figures, app pages and the roundup.
+9. Notifications, push and the weekly e-mail.
+
+## Before opening it to people
+
+- [ ] Every row of the access table has a test, including "signed in as someone else"
+- [ ] The privacy page and terms have been read by a lawyer, and match what the service does
+- [ ] Restoring a backup has been tried
+- [ ] `TRUST_PROXY=1` is set only if there really is one proxy in front
+- [ ] The mock's sample people are gone, and no figure counts them
