@@ -13,6 +13,12 @@ Three new agents: changing a rack offline and on two devices, the whole site use
 | With JavaScript off, opening an app on a phone landed far from its details                                                                                                  | low      | Lands on them                                  |
 | A word broken at its hyphen, a wrong count of mistakes at sign-up, one finish with two names, an uneven menu                                                                | low      | Fixed                                          |
 
+Running every browser test in Safari's engine also turned up three faults, all fixed:
+
+- If the connection dropped while My rack was still loading, Safari never asked again for the file that sends changes. They stayed on the device until the page was reloaded. The pages that change a rack now bring that file with them.
+- Headings of groups of choices kept their old width when the window got narrower.
+- A long word in Explore pushed the page sideways at double text size.
+
 ## Left, and listed in [status](../status.md)
 
 - See it as others do, Share, and My rack once the question has been closed still say only that the change is not sent, not that it waits for a choice (part of the high finding).
@@ -22,4 +28,4 @@ Three new agents: changing a rack offline and on two devices, the whole site use
 
 ## Not reviewed
 
-The first fix in the table was written and checked by the lead alone. The privacy and contract part of this round was not finished. Round 4 covered the same ground.
+The first fix in the table, the three for Safari and the TrueNAS set-up were written and checked by the lead alone. The privacy and contract part of this round was not finished. Round 4 covered the same ground.
