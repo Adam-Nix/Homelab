@@ -1,0 +1,54 @@
+@layer components {
+  .notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--s4);
+    align-items: start;
+  }
+
+  .group {
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .group ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    column-gap: var(--s5);
+    align-items: start;
+  }
+
+  .group li {
+    padding-block: var(--s3);
+    border-block-start: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .group blockquote {
+    font-size: var(--text-l);
+    line-height: 1.4;
+  }
+
+  .group p {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s4);
+    align-items: center;
+    font-size: var(--text-s);
+  }
+
+  .group a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+}
