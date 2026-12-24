@@ -13,15 +13,22 @@ const edit = vi.fn(() => Promise.resolve({ status: 'saved' }));
 
 it('says, before and after saving, what switching to public would show', async () => {
   const user = userEvent.setup();
-  vi.mocked(useMyRack).mockReturnValue({
-    rack: {
-      owner: { handle: 'jo' },
-      visibility: 'private',
-      items: [{ app: { name: 'Tailscale', caution: 'remote-access' } }],
-    },
-    edit,
-    queued: [],
-  } as unknown as ReturnType<typeof useMyRack>);
+  const showing = (visibility: string) =>
+    vi.mocked(useMyRack).mockReturnValue({
+      rack: {
+        owner: { handle: 'jo' },
+        visibility,
+        items: [{ app: { name: 'Tailscale', caution: 'remote-access' } }],
+      },
+      edit,
+      queued: [],
+    } as unknown as ReturnType<typeof useMyRack>);
+  showing('private');
+  // As in the app, where a change shows in the rack at once.
+  edit.mockImplementationOnce(() => {
+    showing('link');
+    return Promise.resolve({ status: 'saved' });
+  });
   renderScreen(<VisibilitySection />);
   expect(screen.queryByText(/Your rack is public/)).toBeNull();
 

@@ -51,7 +51,6 @@
 
   .options {
     display: grid;
-    margin-block-start: var(--s1);
   }
 
   .option {

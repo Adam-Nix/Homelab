@@ -65,8 +65,12 @@
     border: 0;
   }
 
-  /* A set width, because Safari keeps an earlier one when only the space around it changes. */
+  /*
+   * Floating turns off the special layout of a group's heading, which Safari can leave at
+   * an earlier width. Every group here is a grid, where it then is an item like the rest.
+   */
   legend {
+    float: inline-start;
     inline-size: 100%;
     padding: 0;
   }

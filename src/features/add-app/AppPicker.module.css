@@ -169,10 +169,6 @@
     gap: var(--s3);
   }
 
-  .custom legend {
-    margin-block-end: var(--s2);
-  }
-
   .custom fieldset {
     display: grid;
     gap: var(--s3);
