@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { type Page, expect } from '@playwright/test';
-import { type OwnServer, openControlled, savedEntries, savedPaths, test } from './pwa-server';
+import { type OwnServer, openControlled, savedEntries, savedPaths, test, signIn } from './pwa-server';
 
 // The developer tools used here are Chromium’s, and only its full headless mode shows notifications.
 test.use({ channel: 'chromium' });
@@ -160,6 +160,8 @@ test('the switch-off build removes the worker and everything it saved', async ({
 
 test('shared text is handed to the page once and never reaches the server', async ({ page }) => {
   await openControlled(page, '/help');
+  // The screen that receives it is your own rack's.
+  await signIn(page, 'mara');
   // Posted without leaving the page, so that no screen takes the text before the test does.
   const reply = await page.evaluate(async () => {
     const form = new FormData();
@@ -183,6 +185,20 @@ test('shared text is handed to the page once and never reaches the server', asyn
   expect(stored).not.toContain('marker-7f3a');
   expect(await take()).toBe('image: marker-7f3a/app');
   expect(await take()).toBeNull();
+
+  // As the system share sheet does it: the page that opens has the text filled in.
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    Object.assign(form, { method: 'post', action: '/share-target', enctype: 'multipart/form-data' });
+    const field = document.createElement('input');
+    field.name = 'text';
+    field.value = 'image: nginx:1';
+    form.append(field);
+    document.body.append(form);
+    form.submit();
+  });
+  await expect(page).toHaveURL('/share-target');
+  await expect(page.getByRole('textbox')).toHaveValue('image: nginx:1');
 });
 
 test('a pushed message shows fixed wording and ignores anything else', async ({ page, context }) => {
