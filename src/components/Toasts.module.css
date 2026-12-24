@@ -9,6 +9,11 @@
     pointer-events: none;
   }
 
+  /* At the top, clear of the buttons at the end of a sheet. */
+  .region[data-in-dialog] {
+    inset-block: max(var(--s4), env(safe-area-inset-top)) auto;
+  }
+
   .toast {
     --action: var(--unit-focus);
     --action-strong: var(--unit-focus);
