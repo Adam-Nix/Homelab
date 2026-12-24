@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+dist/
+.react-router/
+*.tsbuildinfo
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs, editors and operating systems
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

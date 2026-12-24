@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adam's homelab</title>
+<meta name="claude:search" content="A clickable demo of a social network for home servers. A homelab profile is drawn as a server rack: open an app, add or remove one, follow sample people, save apps from their racks and see their latest changes. Bright yellow page with a charcoal rack. Like Instagram or Letterboxd for homelabs and self-hosting.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd22e,#2a2306);--ink:light-dark(#17150c,#fff3c4);--panel:light-dark(#fff,#3a310c);--line:light-dark(#17150c30,#fff3c430);--blue:light-dark(#1447d4,#9db8ff);--onblue:light-dark(#fff,#111b3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(36px,6vw,52px);line-height:1.02;font-weight:850;font-stretch:88%}h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:90%}
+button,input{font:inherit;color:inherit}button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:8px;background:none;font-weight:700;cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+input{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1160px;margin:auto;padding:24px max(5vw,16px)}
+.small{font-size:14px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+nav{display:flex;gap:6px;flex-wrap:wrap;padding-block:14px 0}
+nav a{color:inherit;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:8px}nav a.on{background:var(--ink);color:var(--bg)}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:680px){.top{grid-template-columns:minmax(0,1fr)}}
+.who{display:grid;gap:18px}.who dl{display:flex;gap:28px;margin:0}.who dt{font-size:14px}.who dd{margin:0;font-size:36px;line-height:1;font-weight:850}
+.who div.col{display:flex;flex-direction:column-reverse}
+.rack{background:#24262b;color:#f4f4f1;border-radius:12px;padding:14px 26px;position:relative;box-shadow:0 10px 0 #0003}
+.rack::before,.rack::after{content:"";position:absolute;top:14px;bottom:14px;width:8px;background:radial-gradient(circle,#0b0c0e 3px,#0000 3.5px) 0 0/8px 24px}
+.rack::before{left:9px}.rack::after{right:9px}
+.u{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin-bottom:4px;padding:6px 14px;border:0;border-radius:4px;background:linear-gradient(#454952,#363940);color:#f4f4f1;text-align:left}
+.u:hover{background:#50555f}.u i{flex:none;width:12px;height:26px;border-radius:2px;background:var(--c)}
+.u b{flex:1}.u s{flex:none;width:clamp(30px,12vw,90px);height:20px;background:repeating-linear-gradient(90deg,#17181c 0 3px,#0000 3px 8px)}
+.u em{flex:none;width:9px;height:9px;border-radius:50%;background:#7be08a}
+.host{min-height:66px;background:linear-gradient(#e9e7df,#c9c6bb);color:#17150c;font-size:18px;cursor:default}.host:hover{background:linear-gradient(#e9e7df,#c9c6bb)}
+.draw{background:#f4f4f1;color:#17150c;border-radius:4px;margin:-2px 0 6px;padding:14px;display:grid;gap:10px;color-scheme:light}
+.draw input{background:#fff;border-color:#17150c;color:#17150c}.draw button{border-color:#17150c}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<div class="wrap" style="padding-bottom:0"><nav id="nav"><a href="#my-rack">My rack</a><a href="#following">Following</a><a href="#people">People</a></nav></div>
+
+<main class="wrap">
+<section id="v-my-rack">
+ <div class="top">
+  <div class="who">
+   <h1>Adam's homelab</h1>
+   <p>Two years in. Started with a fanless mini PC doing DNS, now a full TrueNAS server at home.</p>
+   <dl id="stats"></dl>
+   <div class="row"><button class="go" id="addb">Add an app</button></div>
+   <div id="picker" hidden><label for="q">Search, or type your own</label><input id="q" autocomplete="off" maxlength="40"><div class="row" id="hits" style="margin-top:10px"></div></div>
+   <p class="small">Tap anything in the rack to open it.</p>
+  </div>
+  <div class="rack" id="rack"></div>
+ </div>
+ <style>.low{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;margin-top:44px}.low>div{background:var(--panel);border-radius:12px;padding:20px}.low h2{margin-bottom:12px}ul{list-style:none;margin:0;padding:0}li{padding:12px 0;border-top:1px solid var(--line)}li .row{justify-content:space-between;align-items:center}</style>
+ <div class="low"><div><h2>Latest changes</h2><ul id="log"></ul></div><div><h2>Want to try</h2><ul id="want"></ul></div><div><h2>Setups like yours also run</h2><ul id="also"></ul><p class="small">Worked out from the made-up people in this demo.</p></div></div>
+</section>
+
+<section id="v-following" hidden>
+ <style>.feed{max-width:720px;margin-top:20px}.feed li{background:var(--panel);border:0;border-radius:12px;padding:18px;margin-bottom:12px;display:grid;gap:8px}</style>
+ <h1>Following</h1><p>What the people you follow just changed. Sample posts for the demo.</p><ul class="feed" id="feed"></ul>
+</section>
+
+<section id="v-people" hidden>
+ <style>.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:28px;margin-top:24px;align-items:start}.ppl article{display:grid;gap:12px}.ppl .hd{display:flex;justify-content:space-between;gap:12px;align-items:start}</style>
+ <h1>People</h1><p>Look round their racks and save what you like. These are made-up people for the demo.</p><div class="ppl" id="ppl"></div>
+</section>
+</main>
+<style>#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:420px;background:#17150c;color:#fff;padding:10px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px}#toast button{border-color:#fff}</style>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const A={
+jellyfin:['Jellyfin','Streams your own films, shows and music','#a66be0'],
+adguard:['AdGuard Home','Blocks ads and trackers for the whole house','#5cc46c'],
+homeassistant:['Home Assistant','Runs the smart home from one place','#38b6e8'],
+vaultwarden:['Vaultwarden','Keeps your passwords on your own server','#4f7df0'],
+homarr:['Homarr','A dashboard linking to everything else','#f0574f'],
+dawarich:['Dawarich','Your own location history and map','#ff9838'],
+nextcloud:['Nextcloud','Files, calendar and contacts you host yourself','#2f8fe0'],
+immich:['Immich','Photo backup from your phone, like Google Photos','#f06aa8'],
+paperless:['Paperless-ngx','Scans and searches all your paperwork','#79a83d'],
+uptimekuma:['Uptime Kuma','Tells you when something goes down','#53d08c'],
+audiobookshelf:['Audiobookshelf','Audiobooks and podcasts, synced','#c98d4b'],
+frigate:['Frigate','Camera recording that spots people and cars','#8a94a6'],
+grafana:['Grafana','Graphs for everything on the server','#f58a3c'],
+gitea:['Gitea','Your own small GitHub','#7fae42'],
+mealie:['Mealie','Saves recipes and plans meals','#e8a33a'],
+freshrss:['FreshRSS','Reads all your news feeds in one place','#3f7fe0']};
+const P=[
+{id:'mara',n:'Mara',h:'Two mini PCs under the stairs',r:['immich','jellyfin','homeassistant','adguard','paperless'],p:['Swapped Google Photos for Immich','immich']},
+{id:'tomek',n:'Tomek',h:'Old gaming PC, eight drives',r:['jellyfin','audiobookshelf','uptimekuma','grafana','vaultwarden','immich'],p:['Added Uptime Kuma after a silent outage','uptimekuma']},
+{id:'jules',n:'Jules',h:'One Raspberry Pi, very tidy',r:['adguard','homeassistant','mealie','freshrss','uptimekuma'],p:['Moved the family recipes into Mealie','mealie']}];
+let S={rack:['jellyfin','adguard','homeassistant','vaultwarden','homarr','dawarich','nextcloud'],want:[],follow:['mara','tomek'],notes:{},log:[['Started setting up Nextcloud','August 2026']]},open='',back=null,tm;
+const K='homelab-demo-1',get=i=>A[i]||[i,'Added by you','#d9d9d2'];
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
+window.claude?.hot?.snapshot?.(()=>S);
+const say=(t,u)=>{back=u||null;$('toast').firstChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)};
+const act=(t,f)=>{const old=JSON.stringify(S);f();save();draw();say(t,()=>{S=JSON.parse(old);save();draw()})};
+const day=()=>new Date().toLocaleDateString('en-IE',{day:'numeric',month:'long',year:'numeric'});
+const unit=(i,k,o)=>`<button class="u" data-open="${esc(k)}" aria-expanded="${o}" style="--c:${get(i)[2]}"><i></i><b>${esc(get(i)[0])}</b><s></s><em></em></button>`;
+const saveBtn=i=>S.rack.includes(i)?'<span class="small">You run this too</span>':S.want.includes(i)?'<span class="small">On your list</span>':`<button data-want="${esc(i)}">Want to try</button>`;
+const install=i=>{S.rack.push(i);S.want=S.want.filter(x=>x!==i);S.log.unshift(['Added '+get(i)[0],day()]);open='me:'+i};
+function draw(){
+ $('stats').innerHTML=[[S.rack.length,'apps'],[S.follow.length,'following'],[S.want.length,'to try']].map(x=>`<div class="col"><dt>${x[1]}</dt><dd>${x[0]}</dd></div>`).join('');
+ $('rack').innerHTML='<div class="u host"><b>TrueNAS SCALE</b><s></s><em></em></div>'+S.rack.map(i=>{const k='me:'+i,o=open===k;return unit(i,k,o)+(o?`<div class="draw"><p>${esc(get(i)[1])}</p><label>Why I run it<input id="note" data-note="${esc(i)}" maxlength="160" placeholder="Write a line for visitors" value="${esc(S.notes[i]||'')}"></label><div class="row"><button data-del="${esc(i)}">Take it out</button></div></div>`:'')}).join('');
+ $('log').innerHTML=S.log.slice(0,6).map(x=>`<li><b>${esc(x[0])}</b><br><span class="small">${esc(x[1])}</span></li>`).join('');
+ $('want').innerHTML=S.want.map(i=>`<li><div class="row"><b>${esc(get(i)[0])}</b><button data-in="${esc(i)}">Installed it</button></div></li>`).join('')||'<li>Nothing yet. Save something from another person\'s rack and it lands here.</li>';
+ const c={};P.forEach(p=>p.r.forEach(i=>{if(!S.rack.includes(i))c[i]=(c[i]||0)+1}));
+ $('also').innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i,n])=>`<li><div class="row"><span><b>${get(i)[0]}</b><br><span class="small">${n} of ${P.length} people</span></span>${saveBtn(i)}</div></li>`).join('')||'<li>You already run everything they do.</li>';
+ $('feed').innerHTML=P.filter(p=>S.follow.includes(p.id)).map(p=>`<li><b>${p.n}</b><p>${p.p[0]}</p><p class="small">${get(p.p[1])[1]}</p><div class="row">${saveBtn(p.p[1])}</div></li>`).join('')||'<li>You\'re not following anyone. Pick someone from People.</li>';
+ $('ppl').innerHTML=P.map(p=>{const f=S.follow.includes(p.id);return `<article><div class="hd"><div><h2>${p.n}</h2><p>${p.h}</p></div><button class="${f?'':'go'}" data-fol="${p.id}" aria-pressed="${f}">${f?'Following':'Follow'}</button></div><div class="rack">${p.r.map(i=>{const k=p.id+':'+i,o=open===k;return unit(i,k,o)+(o?`<div class="draw"><p>${get(i)[1]}</p><div class="row">${saveBtn(i)}</div></div>`:'')}).join('')}</div></article>`}).join('');
+ hits();
+}
+function hits(){
+ const q=$('q').value.trim(),l=q.toLowerCase(),m=Object.keys(A).filter(i=>!S.rack.includes(i)&&A[i][0].toLowerCase().includes(l));
+ const known=[...Object.values(A).map(a=>a[0]),...S.rack].some(n=>n.toLowerCase()===l);
+ $('hits').innerHTML=m.slice(0,8).map(i=>`<button data-in="${i}">${A[i][0]}</button>`).join('')+(q&&!known?`<button data-in="${esc(q)}">Add "${esc(q)}"</button>`:'');
+}
+function route(){const h=['following','people'].includes(location.hash.slice(1))?location.hash.slice(1):'my-rack';
+ for(const v of['my-rack','following','people'])$('v-'+v).hidden=v!==h;
+ for(const a of $('nav').children){const on=a.hash==='#'+h;a.className=on?'on':'';on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.open){open=open===d.open?'':d.open;draw();[...document.querySelectorAll('[data-open]')].find(x=>x.dataset.open===d.open)?.focus()}
+ else if(d.in){act(get(d.in)[0]+' is in your rack',()=>install(d.in));$('q').value='';hits()}
+ else if(d.del)act(get(d.del)[0]+' taken out',()=>{S.rack=S.rack.filter(x=>x!==d.del);S.log.unshift(['Took out '+get(d.del)[0],day()]);open=''});
+ else if(d.want)act(get(d.want)[0]+' saved to your list',()=>S.want.push(d.want));
+ else if(d.fol)act(S.follow.includes(d.fol)?'Unfollowed':'Following',()=>S.follow=S.follow.includes(d.fol)?S.follow.filter(x=>x!==d.fol):[...S.follow,d.fol]);
+ else if(b.id==='addb'){$('picker').hidden=!$('picker').hidden;if(!$('picker').hidden)$('q').focus()}
+ else if(b.id==='undo'){back?.();$('toast').hidden=true}});
+document.addEventListener('input',e=>{if(e.target.id==='q')hits();else if(e.target.dataset.note){S.notes[e.target.dataset.note]=e.target.value;save()}});
+addEventListener('hashchange',route);
+const start=d=>{let o=d&&d.rack?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(K))}catch{}if(o&&o.rack)S={...S,...o};draw();route()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
