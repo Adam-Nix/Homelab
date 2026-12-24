@@ -92,5 +92,8 @@ export const lists = {
 export function shouldRetry(failures: number, error: Error) {
   if (failures >= 2) return false;
   if (error instanceof ApiError) return error.status >= 500;
-  return error instanceof OfflineError;
+  // A browser that knows it has no connection is not going to find one in three seconds.
+  // Node has a `navigator` too, which says nothing either way.
+  const offline = typeof navigator !== 'undefined' && 'onLine' in navigator && !navigator.onLine;
+  return error instanceof OfflineError && !offline;
 }

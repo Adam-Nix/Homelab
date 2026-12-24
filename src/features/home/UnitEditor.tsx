@@ -77,7 +77,12 @@ function Body({ draft, item, index, change, onClose }: BodyProps) {
   const remove = () => {
     change({ type: 'remove', id: app.id });
     onClose();
-    say(text.removed(app.name), { undo: () => change({ type: 'restore', item, index }) });
+    say(text.removed(app.name), {
+      undo: () => {
+        change({ type: 'restore', item, index });
+        say(text.restored(app.name));
+      },
+    });
   };
 
   return (

@@ -37,7 +37,12 @@ export function HiddenSection() {
       client.setQueryData(keys.hidden, result);
       // What this person may show up in has changed.
       void client.invalidateQueries({ queryKey: keys.rack(person.handle) });
-      if (action === 'block' || action === 'mute') return;
+      // These two only happen as an undo.
+      if (action === 'block' || action === 'mute') {
+        const again = action === 'block' ? text.blockedAgain : text.mutedAgain;
+        say(again(person.displayName));
+        return;
+      }
       const undo = action === 'unblock' ? 'block' : 'mute';
       say(action === 'unblock' ? text.unblocked(person.displayName) : text.unmuted(person.displayName), {
         undo: () => change.mutate({ action: undo, person }),

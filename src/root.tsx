@@ -26,7 +26,7 @@ import { useSession } from '~/app/session';
 import { Shell } from '~/app/shell/Shell';
 import type { Site } from '~/app/site';
 import { LocaleContext } from '~/components/Time';
-import { ToastProvider } from '~/components/Toasts';
+import { ToastPages, ToastProvider } from '~/components/Toasts';
 import { env } from '~/env.server';
 import { DevPanel } from '~/features/dev-panel/DevPanel';
 import { useShortcuts } from '~/features/pages/use-shortcuts';
@@ -172,6 +172,7 @@ function Providers({ children }: { children: ReactNode }) {
           <ToastProvider>
             <KeepRequestSession />
             <Watchers />
+            <ToastPages />
             <Shell>
               <PwaRoot />
               {children}

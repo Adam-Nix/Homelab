@@ -95,6 +95,7 @@ export const messages = {
     remove: (name: string) => `Remove ${name}`,
     removeShort: 'Remove',
     removed: (name: string) => `${name} is out of your rack`,
+    backAgain: (name: string) => `${name} is back in your rack`,
     saved: 'Hardware saved',
   },
   finish: {

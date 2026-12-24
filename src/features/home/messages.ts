@@ -42,6 +42,7 @@ export const messages = {
       'That looks like it could be an address or other private detail. Others will see it if you publish this rack.',
     remove: 'Take out of rack',
     removed: (name: string) => `${name} taken out`,
+    restored: (name: string) => `${name} is back in your rack.`,
   },
   keep: {
     title: 'Keep this rack',

@@ -53,7 +53,10 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
     const before = hardware.map(inputOf);
     heading.current?.focus();
     void save(hardware.filter((one) => one.id !== host.id).map(inputOf)).then((done) => {
-      if (done) say(text.removed(systemNames[host.system]), { undo: () => void save(before) });
+      if (!done) return;
+      const name = systemNames[host.system];
+      const undo = () => void save(before).then((back) => back && say(text.backAgain(name)));
+      say(text.removed(name), { undo });
     });
   };
 

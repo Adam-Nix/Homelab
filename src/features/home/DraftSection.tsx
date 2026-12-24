@@ -71,7 +71,12 @@ export function DraftSection() {
   const add = (app: AppRef, note?: string) => {
     if (draft.items.some((item) => item.app.id === app.id)) return;
     change({ type: 'add', app, note });
-    say(messages.add.added(app.name), { undo: () => change({ type: 'remove', id: app.id }) });
+    say(messages.add.added(app.name), {
+      undo: () => {
+        change({ type: 'remove', id: app.id });
+        say(messages.editor.removed(app.name));
+      },
+    });
   };
 
   return (
