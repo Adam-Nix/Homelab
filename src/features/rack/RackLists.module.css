@@ -1,0 +1,43 @@
+@layer components {
+  .panel {
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .panel h2 {
+    margin-block-end: var(--s3);
+  }
+
+  .list > li {
+    padding-block: var(--s3);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .list > li:last-child {
+    padding-block-end: 0;
+  }
+
+  .change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .when {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stopped {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .stopped blockquote {
+    color: var(--ink-quiet);
+  }
+}

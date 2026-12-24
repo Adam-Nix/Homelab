@@ -1,0 +1,65 @@
+@layer components {
+  .dialog {
+    inline-size: min(34rem, 100% - 2 * var(--s4));
+    max-inline-size: none;
+    max-block-size: min(46rem, 100dvb - 2 * var(--s4));
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  .dialog::backdrop {
+    background: var(--scrim);
+  }
+
+  .dialog[data-shape='sheet'] {
+    inline-size: 100%;
+    max-block-size: 85dvb;
+    margin-block: auto 0;
+    margin-inline: 0;
+    border-inline: 0;
+    border-block-end: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    animation: rise var(--slide) var(--ease);
+  }
+
+  @keyframes rise {
+    from {
+      translate: 0 2.5rem;
+    }
+  }
+
+  .body {
+    display: grid;
+    gap: var(--s4);
+    padding: var(--s4) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
+  }
+
+  .body > form {
+    display: grid;
+    gap: var(--s4);
+    justify-items: start;
+  }
+
+  .body > form > * {
+    justify-self: stretch;
+  }
+
+  .body > form > button {
+    justify-self: start;
+  }
+
+  .header {
+    display: flex;
+    gap: var(--s4);
+    align-items: center;
+    justify-content: space-between;
+    margin-inline-end: calc(-1 * var(--s3));
+  }
+}

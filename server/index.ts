@@ -1,0 +1,61 @@
+import path from 'node:path';
+import { createRequestHandler } from '@react-router/express';
+import compression from 'compression';
+import express from 'express';
+import type { ServerBuild } from 'react-router';
+
+const port = Number(process.env.PORT ?? 3000);
+const client = path.resolve(import.meta.dirname, '../build/client');
+const buildPath = '../build/server/index.js';
+const build = (await import(buildPath)) as ServerBuild;
+
+const app = express();
+app.disable('x-powered-by');
+// One reverse proxy in front is the usual home set-up. It decides the public address and scheme.
+app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
+
+app.use((_, response, next) => {
+  response.set({
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy':
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), web-share=(self), publickey-credentials-create=(self), publickey-credentials-get=(self)',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+  });
+  next();
+});
+app.use(compression());
+
+app.get('/healthz', (_, response) => {
+  response.type('text').send('ok');
+});
+
+// File names under /assets change with their contents, so they never go stale.
+app.use('/assets', express.static(path.join(client, 'assets'), { immutable: true, maxAge: '1y' }));
+app.use(
+  express.static(client, {
+    index: false,
+    maxAge: '1h',
+    setHeaders(response, file) {
+      if (file.endsWith('.woff2')) response.setHeader('Cache-Control', 'public, max-age=2592000');
+      // A stale worker would hold back every later update.
+      if (file.endsWith('sw.js')) response.setHeader('Cache-Control', 'no-cache');
+    },
+  }),
+);
+
+app.use(createRequestHandler({ build, mode: 'production' }));
+
+const server = app.listen(port, () => {
+  console.log(`Ready on http://localhost:${port}`);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    // Open connections should not hold up a restart for long.
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}

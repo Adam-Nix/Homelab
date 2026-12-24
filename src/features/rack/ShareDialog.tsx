@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import type { MyRack, Rack } from '~/api/contract/racks';
+import { useSite } from '~/app/site';
+import { Button } from '~/components/Button';
+import { Dialog } from '~/components/Dialog';
+import { TextField } from '~/components/Field';
+import { useHydrated } from '~/components/hydration';
+import { Hint } from '~/components/Notice';
+import styles from './ShareDialog.module.css';
+import { messages } from './messages';
+
+const text = messages.shareDialog;
+
+function CopyField({ label, value, action }: { label: string; value: string; action: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  return (
+    <div className={styles.copy}>
+      <TextField
+        label={label}
+        value={value}
+        readOnly
+        onFocus={(event) => event.target.select()}
+        error={state === 'failed' ? text.copyFailed : null}
+      />
+      <Button
+        icon={state === 'copied' ? 'check' : 'link'}
+        onClick={() => {
+          navigator.clipboard.writeText(value).then(
+            () => setState('copied'),
+            () => setState('failed'),
+          );
+        }}
+      >
+        {action}
+      </Button>
+      <span role="status">{state === 'copied' && text.copied}</span>
+    </div>
+  );
+}
+
+/** `linkKey` is only known to the owner, and only matters for a link-only rack. */
+export function ShareDialog({ rack, onClose }: { rack: Rack & Partial<MyRack>; onClose: () => void }) {
+  const { origin } = useSite();
+  const canUseSystem = useHydrated() && 'share' in navigator;
+  const { owner, visibility, linkKey } = rack;
+  const base = `${origin}/@${owner.handle}`;
+  const url = visibility === 'link' && linkKey ? `${base}?key=${linkKey}` : base;
+  const badge = `[![${messages.title(owner.displayName)}](${origin}/badge/${owner.handle}.svg)](${base})`;
+  const isPublic = visibility === 'public';
+
+  return (
+    <Dialog title={text.title} onClose={onClose}>
+      {visibility === 'private' && <Hint tone="warning">{text.privateNote}</Hint>}
+      {visibility === 'link' && <Hint tone="warning">{text.linkNote}</Hint>}
+      {isPublic && (
+        <img
+          className={styles.picture}
+          src={`/og/${owner.handle}.png`}
+          alt={text.imageAlt(owner.displayName)}
+          width={1200}
+          height={630}
+        />
+      )}
+      <CopyField label={text.link} value={url} action={text.copy} />
+      <div className={styles.actions}>
+        {canUseSystem && (
+          <Button
+            icon="share"
+            onClick={() => {
+              // Closing the system sheet rejects the promise. That is a choice, not a fault.
+              navigator.share({ url, title: messages.title(owner.displayName) }).catch(() => undefined);
+            }}
+          >
+            {text.system}
+          </Button>
+        )}
+        {isPublic && (
+          <a
+            className={styles.download}
+            href={`/og/${owner.handle}.png`}
+            download={`${owner.handle}-rack.png`}
+          >
+            {text.image}
+          </a>
+        )}
+      </div>
+      {isPublic && (
+        <>
+          <CopyField label={text.badge} value={badge} action={text.copyBadge} />
+          <Hint>{text.badgeHelp}</Hint>
+        </>
+      )}
+    </Dialog>
+  );
+}

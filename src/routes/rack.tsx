@@ -1,0 +1,101 @@
+import { Suspense } from 'react';
+import { type ShouldRevalidateFunctionArgs, data } from 'react-router';
+import type { Rack } from '~/api/contract/racks';
+import { Handle } from '~/api/contract/primitives';
+import { type GetApi, keys, queries } from '~/api/queries';
+import { RouteError } from '~/app/RouteError';
+import { loadInBrowser } from '~/app/route-data';
+import { loadOnServer } from '~/app/route-data.server';
+import { appConfig } from '~/app.config';
+import { env } from '~/env.server';
+import { RackPage } from '~/features/rack/RackPage';
+import { RackSkeleton } from '~/features/rack/RackSkeleton';
+import { messages } from '~/features/rack/messages';
+import type { Route } from './+types/rack';
+
+function readAddress(at: string, url: string) {
+  const handle = at.startsWith('@') ? Handle.safeParse(at.slice(1).toLowerCase()) : null;
+  // Every one-part address without a page of its own ends up here.
+  if (!handle?.success) throw data(null, { status: 404 });
+  return { handle: handle.data, linkKey: new URL(url).searchParams.get('key') ?? undefined };
+}
+
+const build = (handle: string, linkKey?: string) => (api: GetApi) => [queries.rack(api, handle, linkKey)];
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { handle, linkKey } = readAddress(params.at, request.url);
+  const { dehydrated } = await loadOnServer(request, build(handle, linkKey));
+  const saved = dehydrated?.queries.find(({ queryKey }) => queryKey[1] === keys.rack(handle)[1]);
+  const { owner, items, visibility } = (saved?.state.data as { data: Rack }).data;
+  const origin = env.siteOrigin || new URL(request.url).origin;
+  return {
+    dehydrated,
+    handle,
+    linkKey,
+    preview: {
+      title: messages.title(owner.displayName),
+      description: messages.description(
+        owner.displayName,
+        items.length,
+        items.slice(0, 3).map((item) => item.app.name),
+      ),
+      url: `${origin}/@${handle}`,
+      image: visibility === 'public' ? `${origin}/og/${handle}.png` : null,
+    },
+  };
+}
+
+export async function clientLoader({ request, params }: Route.ClientLoaderArgs) {
+  const { handle, linkKey } = readAddress(params.at, request.url);
+  return { ...(await loadInBrowser(build(handle, linkKey))), handle, linkKey, preview: null };
+}
+
+/** Opening a unit only changes the address; the rack is already here. */
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  const same =
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.searchParams.get('key') === nextUrl.searchParams.get('key') &&
+    currentUrl.search !== nextUrl.search;
+  return same ? false : defaultShouldRevalidate;
+}
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const preview = loaderData?.preview;
+  if (!preview) return [{ title: `@${loaderData?.handle ?? ''} · ${appConfig.name}` }];
+  const { title, description, url, image } = preview;
+  return [
+    { title: `${title} · ${appConfig.name}` },
+    { name: 'description', content: description },
+    { tagName: 'link', rel: 'canonical', href: url },
+    ...(image
+      ? [
+          { property: 'og:title', content: title },
+          { property: 'og:description', content: description },
+          { property: 'og:type', content: 'profile' },
+          { property: 'og:url', content: url },
+          { property: 'og:image', content: image },
+          { property: 'og:image:width', content: '1200' },
+          { property: 'og:image:height', content: '630' },
+          { property: 'og:image:alt', content: description },
+          { name: 'twitter:card', content: 'summary_large_image' },
+        ]
+      : // Link-only racks are readable by whoever has the link, but never advertised.
+        [{ name: 'robots', content: 'noindex' }]),
+  ];
+}
+
+export default function RackRoute({ loaderData }: Route.ComponentProps) {
+  return (
+    <Suspense fallback={<RackSkeleton />}>
+      <RackPage handle={loaderData.handle} linkKey={loaderData.linkKey} />
+    </Suspense>
+  );
+}
+
+export function ErrorBoundary() {
+  return <RouteError copy={{ missing: messages.missing }} />;
+}

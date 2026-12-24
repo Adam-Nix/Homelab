@@ -1,0 +1,155 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--s5) var(--s6);
+    align-items: start;
+    max-inline-size: 104rem;
+  }
+
+  .who {
+    display: grid;
+    gap: var(--s3);
+    max-inline-size: var(--measure);
+  }
+
+  .bio {
+    font-size: var(--text-l);
+    line-height: 1.45;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s4);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+  }
+
+  .sample {
+    padding-inline: 0.4rem;
+    border: 1px dashed var(--ink);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-block-start: var(--s1);
+  }
+
+  .more {
+    position: relative;
+  }
+
+  .menu {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block;
+    margin: var(--s1) 0;
+    padding: var(--s2);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  .menu:popover-open {
+    display: grid;
+    justify-items: start;
+  }
+
+  .rack {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .key {
+    font-size: var(--text-s);
+  }
+
+  .context {
+    display: grid;
+    gap: var(--s4);
+  }
+
+  /* Rack beside everything else. An open drawer goes first, next to its unit. */
+  @container main (inline-size >= 36rem) {
+    .page {
+      grid-template-columns: minmax(19rem, 30rem) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+    }
+
+    .who {
+      grid-column: 1 / -1;
+    }
+
+    .rack {
+      grid-row: 2 / 4;
+    }
+
+    .details {
+      position: sticky;
+      z-index: 1;
+      inset-block-start: var(--s4);
+    }
+  }
+
+  /* Room for rack, details and context side by side. */
+  @container main (inline-size >= 64rem) {
+    .page {
+      grid-template-columns: 30rem repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+    }
+
+    .rack {
+      grid-row: 2;
+    }
+
+    .context {
+      grid-column: 2 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+
+    .page[data-open] .context {
+      grid-column: 3;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Wide monitors: who it is moves beside the rack, and nothing stretches past reading width. */
+  @container main (inline-size >= 88rem) {
+    .page {
+      grid-template-columns: 22rem 30rem repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto;
+    }
+
+    .who {
+      grid-column: 1;
+    }
+
+    .rack,
+    .details,
+    .context {
+      grid-row: 1;
+    }
+
+    .context {
+      grid-column: 3 / -1;
+    }
+
+    .page[data-open] .context {
+      grid-column: 4;
+    }
+  }
+
+  @media print {
+    .page,
+    .context {
+      display: block;
+    }
+
+    .page > * + * {
+      margin-block-start: var(--s5);
+    }
+  }
+}

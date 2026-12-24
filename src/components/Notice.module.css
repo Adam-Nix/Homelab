@@ -1,0 +1,59 @@
+@layer components {
+  .state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4) var(--s5);
+    align-items: flex-start;
+    max-inline-size: var(--measure);
+    padding-block: var(--s4);
+  }
+
+  /* A blank faceplate with its two screws: the panel that fills an empty slot. */
+  .plate {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 6rem;
+    block-size: 3.5rem;
+    border-radius: var(--corner-metal);
+    background:
+      radial-gradient(circle at 0.6rem 50%, var(--rack-hole) 0.2rem, transparent 0.25rem),
+      radial-gradient(circle at calc(100% - 0.6rem) 50%, var(--rack-hole) 0.2rem, transparent 0.25rem),
+      var(--unit-face);
+    color: var(--unit-ink);
+  }
+
+  .words {
+    display: grid;
+    flex: 1 1 16rem;
+    gap: var(--s3);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-block-start: var(--s1);
+  }
+
+  .hint {
+    display: flex;
+    gap: var(--s2);
+    align-items: flex-start;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .hint svg {
+    margin-block-start: 0.2em;
+  }
+
+  .hint[data-tone='warning'] {
+    color: var(--ink);
+  }
+
+  .hint[data-tone='error'] {
+    color: var(--danger);
+    font-weight: var(--weight-strong);
+  }
+}

@@ -1,0 +1,10 @@
+@layer components {
+  .saved {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    min-block-size: var(--target);
+    color: var(--good);
+    font-weight: var(--weight-strong);
+  }
+}

@@ -1,0 +1,93 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
+    padding: var(--s2) var(--s4);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: none;
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--quick);
+  }
+
+  .button:hover {
+    background: var(--ink);
+    color: var(--ground);
+    text-decoration: none;
+  }
+
+  .button:active {
+    translate: 0 1px;
+  }
+
+  .button[data-look='main'] {
+    border-color: var(--action);
+    background: var(--action);
+    color: var(--on-action);
+  }
+
+  .button[data-look='main']:hover {
+    border-color: var(--action-strong);
+    background: var(--action-strong);
+  }
+
+  /* The main button is the focus colour itself, so its ring needs a gap to show. */
+  .button[data-look='main']:focus-visible {
+    outline-offset: 3px;
+  }
+
+  .button[data-look='plain'] {
+    padding-inline: var(--s2);
+    border-color: transparent;
+    color: var(--action);
+  }
+
+  .button[data-look='plain']:hover {
+    background: var(--panel-sunk);
+    color: var(--action-strong);
+  }
+
+  .button[data-look='danger'] {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .button[data-look='danger']:hover {
+    background: var(--danger);
+    color: var(--panel);
+  }
+
+  .button[data-icon-only] {
+    padding: var(--s2);
+  }
+
+  .button:disabled,
+  .button[aria-disabled='true'] {
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  .button[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .button[aria-busy='true'] span::after {
+    content: ' …';
+  }
+
+  @media (forced-colors: active) {
+    .button {
+      border-color: ButtonText;
+    }
+  }
+}

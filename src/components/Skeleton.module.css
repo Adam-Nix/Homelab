@@ -1,0 +1,44 @@
+@layer components {
+  .skeleton {
+    visibility: hidden;
+  }
+
+  .skeleton[data-showing] {
+    visibility: visible;
+  }
+
+  .bone {
+    display: block;
+    block-size: 1lh;
+    border-block: 0.3em solid transparent;
+    border-radius: var(--corner);
+    background: var(--ink) content-box;
+    background-clip: padding-box;
+    opacity: 0.16;
+  }
+
+  .bone + .bone {
+    margin-block-start: 3px;
+  }
+
+  .bone[data-length='half'] {
+    inline-size: 55%;
+  }
+
+  .bone[data-length='short'] {
+    inline-size: 9rem;
+  }
+
+  .bone[data-size='title'] {
+    font-size: var(--text-3xl);
+    line-height: 1.08;
+  }
+
+  .bone[data-size='unit'] {
+    block-size: 3.25rem;
+    border: 0;
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    opacity: 1;
+  }
+}

@@ -48,10 +48,16 @@ export interface RouteData {
   dehydrated: DehydratedState | null;
 }
 
+/** Long enough for most answers. After this the screen shows its skeleton and waits there. */
+const patience = 300;
+
 /** For a route's `clientLoader`: fills the browser's cache before the screen shows. */
 export async function loadInBrowser(build: BuildQueries): Promise<RouteData> {
+  const loading = runQueries(browserQueryClient(), build(browserApi));
+  // A late failure is reported by the screen, which waits on the same queries.
+  loading.catch(() => undefined);
   try {
-    await runQueries(browserQueryClient(), build(browserApi));
+    await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, patience))]);
   } catch (error) {
     throw toRouteFailure(error);
   }

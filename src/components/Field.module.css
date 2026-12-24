@@ -1,0 +1,77 @@
+@layer components {
+  .field {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .field > label,
+  .field > legend {
+    font-weight: var(--weight-strong);
+  }
+
+  .control {
+    inline-size: 100%;
+    min-block-size: var(--target);
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--edge);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  textarea.control {
+    resize: vertical;
+    field-sizing: content;
+    max-block-size: 20rem;
+  }
+
+  .control:hover {
+    border-color: var(--ink);
+  }
+
+  .control:focus-visible {
+    outline-offset: 0;
+  }
+
+  .control[aria-invalid] {
+    border-color: var(--danger);
+  }
+
+  .control::placeholder {
+    color: var(--ink-quiet);
+    opacity: 1;
+  }
+
+  .options {
+    display: grid;
+    margin-block-start: var(--s1);
+  }
+
+  .option {
+    display: flex;
+    gap: var(--s3);
+    align-items: flex-start;
+    min-block-size: var(--target);
+    padding-block: 0.625rem;
+    cursor: pointer;
+  }
+
+  .option input {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: 0.125rem;
+    accent-color: var(--action);
+  }
+
+  .option:has(:disabled) {
+    color: var(--ink-quiet);
+    cursor: not-allowed;
+  }
+
+  .option small {
+    display: block;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+}

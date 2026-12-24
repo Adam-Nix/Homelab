@@ -1,0 +1,40 @@
+@layer components {
+  .region {
+    position: fixed;
+    z-index: 20;
+    inset-block-end: calc(var(--bar-block-end) + var(--s4));
+    inset-inline: var(--s4);
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+
+  .toast {
+    --action: var(--unit-focus);
+    --action-strong: var(--unit-focus);
+    --panel-sunk: var(--unit-lit);
+
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    max-inline-size: 32rem;
+    padding: var(--s1) var(--s1) var(--s1) var(--s4);
+    border: 2px solid var(--rack-outline);
+    border-radius: var(--corner);
+    background: var(--rack-chassis);
+    color: var(--unit-ink);
+    pointer-events: auto;
+    animation: arrive var(--quick) var(--ease);
+  }
+
+  .toast p {
+    flex: 1;
+    padding-block: var(--s2);
+  }
+
+  @keyframes arrive {
+    from {
+      translate: 0 0.75rem;
+    }
+  }
+}

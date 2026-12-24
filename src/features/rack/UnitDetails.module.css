@@ -1,0 +1,84 @@
+@layer components {
+  /* An open drawer: a steel lip on the side it slid out from, and what is inside. */
+  .drawer {
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s4) var(--s5) var(--s5);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    animation: slide-out var(--slide) var(--ease);
+  }
+
+  @keyframes slide-out {
+    from {
+      translate: -1.5rem 0;
+    }
+  }
+
+  .header {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+    justify-content: space-between;
+    margin-inline-end: calc(-1 * var(--s3));
+  }
+
+  .details {
+    display: grid;
+    gap: var(--s4);
+  }
+
+  .purpose {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .note {
+    display: grid;
+    gap: var(--s1);
+    padding: var(--s3) var(--s4);
+    background: var(--panel-sunk);
+  }
+
+  .note figcaption,
+  .facts dt {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .note blockquote {
+    font-size: var(--text-l);
+    line-height: 1.4;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3) var(--s6);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s5);
+    align-items: center;
+  }
+
+  .actions a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  .yours {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    color: var(--good);
+    font-weight: var(--weight-strong);
+  }
+}

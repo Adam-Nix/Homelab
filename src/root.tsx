@@ -1,0 +1,166 @@
+import { HydrationBoundary, QueryClientProvider } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useState } from 'react';
+import {
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useMatches,
+  useRouteLoaderData,
+} from 'react-router';
+import { setCsrfToken } from '~/api/browser-client';
+import { queries } from '~/api/queries';
+import { appConfig } from '~/app.config';
+import { PreferencesProvider } from '~/app/PreferencesProvider';
+import { RouteError } from '~/app/RouteError';
+import { defaultPreferences, preferenceAttributes, readPreferences } from '~/app/preferences';
+import { browserQueryClient, createQueryClient } from '~/app/query-client';
+import type { RouteData } from '~/app/route-data';
+import { loadOnServer } from '~/app/route-data.server';
+import { useSession } from '~/app/session';
+import { Shell } from '~/app/shell/Shell';
+import type { Site } from '~/app/site';
+import { LocaleContext } from '~/components/Time';
+import { ToastProvider } from '~/components/Toasts';
+import '~/design/tokens.css';
+import '~/design/base.css';
+import '~/design/print.css';
+import { env } from '~/env.server';
+import type { Route } from './+types/root';
+
+function pickLocale(header: string | null) {
+  const first = header?.split(',')[0]?.split(';')[0]?.trim() ?? '';
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(first)[0] ?? 'en-IE';
+  } catch {
+    // A malformed header is not worth an error page.
+    return 'en-IE';
+  }
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const site: Site = {
+    mock: env.mode === 'mock',
+    origin: env.siteOrigin || new URL(request.url).origin,
+    locale: pickLocale(request.headers.get('Accept-Language')),
+    renderedAt: new Date().toISOString(),
+  };
+  // Without a session answer the page still works: the browser asks again.
+  const { dehydrated } = await loadOnServer(request, (api) => [queries.session(api)]).catch(
+    (): RouteData => ({ dehydrated: null }),
+  );
+  return { dehydrated, site, preferences: readPreferences(request.headers.get('Cookie')) };
+}
+
+/** The session is kept fresh by its query, so moving between pages never reloads this. */
+export const shouldRevalidate = () => false;
+
+export const links: Route.LinksFunction = () => [
+  {
+    rel: 'preload',
+    href: '/fonts/archivo-latin.woff2',
+    as: 'font',
+    type: 'font/woff2',
+    crossOrigin: 'anonymous',
+  },
+  { rel: 'icon', href: '/icons/icon.svg', type: 'image/svg+xml' },
+  { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/manifest.webmanifest' },
+];
+
+export const meta: Route.MetaFunction = () => [
+  { title: appConfig.name },
+  { name: 'description', content: appConfig.description },
+];
+
+export function Layout({ children }: { children: ReactNode }) {
+  const data = useRouteLoaderData<typeof loader>('root');
+  const preferences = data?.preferences ?? defaultPreferences;
+  return (
+    <html lang="en-IE" {...preferenceAttributes(preferences)}>
+      <head>
+        <meta charSet="utf-8" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
+        <meta
+          name="theme-color"
+          content={appConfig.themeColour[preferences.theme === 'dark' ? 'dark' : 'light']}
+          media={preferences.theme === 'system' ? '(prefers-color-scheme: light)' : undefined}
+        />
+        {preferences.theme === 'system' && (
+          <meta
+            name="theme-color"
+            content={appConfig.themeColour.dark}
+            media="(prefers-color-scheme: dark)"
+          />
+        )}
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+/** Hands every route's server results to the query cache before its screen reads them. */
+function HydrateMatches({ children }: { children: ReactNode }) {
+  const matches = useMatches();
+  return matches.reduceRight((inner, match) => {
+    const state = (match.loaderData as Partial<RouteData> | undefined)?.dehydrated;
+    return (
+      <HydrationBoundary key={match.id} state={state}>
+        {inner}
+      </HydrationBoundary>
+    );
+  }, children);
+}
+
+function KeepCsrfToken() {
+  const { csrfToken } = useSession();
+  useEffect(() => setCsrfToken(csrfToken), [csrfToken]);
+  return null;
+}
+
+function Providers({ children }: { children: ReactNode }) {
+  const [client] = useState(() =>
+    typeof document === 'undefined' ? createQueryClient() : browserQueryClient(),
+  );
+  const data = useRouteLoaderData<typeof loader>('root');
+  return (
+    <QueryClientProvider client={client}>
+      <HydrateMatches>
+        <LocaleContext value={data?.site.locale ?? 'en-IE'}>
+          <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
+            <ToastProvider>
+              <KeepCsrfToken />
+              <Shell>{children}</Shell>
+            </ToastProvider>
+          </PreferencesProvider>
+        </LocaleContext>
+      </HydrateMatches>
+    </QueryClientProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <Providers>
+      <Outlet />
+    </Providers>
+  );
+}
+
+export function ErrorBoundary() {
+  return (
+    <Providers>
+      <RouteError />
+    </Providers>
+  );
+}

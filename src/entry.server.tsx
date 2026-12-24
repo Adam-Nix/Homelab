@@ -1,0 +1,54 @@
+import { randomBytes } from 'node:crypto';
+import { PassThrough } from 'node:stream';
+import { createReadableStreamFromReadable } from '@react-router/node';
+import { isbot } from 'isbot';
+import { renderToPipeableStream } from 'react-dom/server';
+import { type EntryContext, ServerRouter } from 'react-router';
+import { setPageSecurity } from '~/app/security-headers.server';
+
+const renderTimeout = 10_000;
+
+export default function handleRequest(
+  request: Request,
+  status: number,
+  headers: Headers,
+  context: EntryContext,
+) {
+  const nonce = randomBytes(18).toString('base64');
+  const forBot = isbot(request.headers.get('User-Agent'));
+
+  return new Promise<Response>((resolve, reject) => {
+    let started = false;
+    let finalStatus = status;
+    const send = () => {
+      started = true;
+      const body = new PassThrough();
+      headers.set('Content-Type', 'text/html; charset=utf-8');
+      // Pages carry the reader's own session, so no shared cache may keep them.
+      headers.set('Cache-Control', 'private, no-cache');
+      setPageSecurity(headers, nonce);
+      resolve(new Response(createReadableStreamFromReadable(body), { status: finalStatus, headers }));
+      pipe(body);
+    };
+    const { pipe, abort } = renderToPipeableStream(
+      <ServerRouter context={context} url={request.url} nonce={nonce} />,
+      {
+        nonce,
+        ...(forBot ? { onAllReady: send } : { onShellReady: send }),
+        onShellError: (error: unknown) => reject(error instanceof Error ? error : new Error('Render failed')),
+        onError(error: unknown) {
+          finalStatus = 500;
+          // The message only: a stack or request could carry someone's details.
+          if (started) console.error('Render error:', error instanceof Error ? error.message : 'unknown');
+        },
+      },
+    );
+    setTimeout(abort, renderTimeout).unref();
+  });
+}
+
+/** Refusals such as 404 are normal. Anything else is logged without personal data. */
+export function handleError(error: unknown, { request }: { request: Request }) {
+  if (request.signal.aborted) return;
+  console.error('Unexpected error:', error instanceof Error ? error.stack : 'unknown');
+}
