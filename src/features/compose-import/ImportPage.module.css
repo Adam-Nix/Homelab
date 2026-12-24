@@ -1,0 +1,22 @@
+@layer components {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    max-inline-size: 48rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    padding: var(--s4) var(--s5) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+}

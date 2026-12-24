@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { AppRef } from '~/api/contract/catalogue';
 import { signInPath, useSession } from '~/app/session';
@@ -14,7 +15,27 @@ interface WantButtonProps {
   from?: string;
 }
 
-export function WantButton({ app, wanted, from }: WantButtonProps) {
+export function WantButton(props: WantButtonProps) {
+  const { wanted } = props;
+  const box = useRef<HTMLSpanElement>(null);
+  const shown = useRef(wanted);
+
+  // The button and the link replace each other, and focus would go with the old one.
+  useLayoutEffect(() => {
+    if (shown.current === wanted) return;
+    shown.current = wanted;
+    if (document.activeElement !== document.body) return;
+    box.current?.querySelector<HTMLElement>('a, button')?.focus();
+  }, [wanted]);
+
+  return (
+    <span ref={box} className={styles.want}>
+      <Control {...props} />
+    </span>
+  );
+}
+
+function Control({ app, wanted, from }: WantButtonProps) {
   const { person } = useSession();
   const { pathname, search } = useLocation();
   const { busy, save } = useWant(app, from);

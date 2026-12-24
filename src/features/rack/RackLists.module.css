@@ -46,5 +46,6 @@
     display: inline-block;
     margin-block: calc(-1 * var(--s3));
     padding-block: var(--s3);
+    overflow-wrap: anywhere;
   }
 }

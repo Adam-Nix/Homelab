@@ -1,0 +1,54 @@
+@layer components {
+  .tab {
+    display: inline-block;
+    flex: none;
+    align-self: stretch;
+    inline-size: 0.75rem;
+    min-block-size: 1.25rem;
+    border: 1px solid var(--tab-edge, transparent);
+    border-radius: var(--corner-metal);
+    background: var(--cable-grey);
+  }
+
+  .tab[data-cable='red'] {
+    background: var(--cable-red);
+  }
+
+  .tab[data-cable='orange'] {
+    background: var(--cable-orange);
+  }
+
+  .tab[data-cable='green'] {
+    background: var(--cable-green);
+  }
+
+  .tab[data-cable='teal'] {
+    background: var(--cable-teal);
+  }
+
+  .tab[data-cable='blue'] {
+    background: var(--cable-blue);
+  }
+
+  .tab[data-cable='pink'] {
+    background: var(--cable-pink);
+  }
+
+  .tab[data-cable='brown'] {
+    background: var(--cable-brown);
+  }
+
+  .tab[data-cable='white'] {
+    background: var(--cable-white);
+  }
+
+  .tab[data-cable='lime'] {
+    background: var(--cable-lime);
+  }
+
+  @media (forced-colors: active) {
+    .tab {
+      border-color: CanvasText;
+    }
+  }
+}

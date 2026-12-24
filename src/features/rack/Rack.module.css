@@ -259,6 +259,49 @@
     }
   }
 
+  /* Very large text on a small phone. The name comes first; the rest gives way. */
+  @container main (inline-size < 13rem) {
+    .rack {
+      --rail: 0.625rem;
+    }
+
+    .rack::before,
+    .rack::after {
+      display: none;
+    }
+  }
+
+  @container rack (inline-size < 11rem) {
+    .unit {
+      flex-wrap: wrap;
+      gap: var(--s1) var(--s2);
+      padding-inline-end: var(--s1);
+    }
+
+    .unit svg {
+      display: none;
+    }
+
+    .tab {
+      inline-size: 0.5rem;
+    }
+
+    .name {
+      flex-basis: 60%;
+      font-size: var(--text-s);
+      font-stretch: var(--width-label);
+      overflow-wrap: break-word;
+    }
+
+    .new {
+      margin-inline-start: 1rem;
+    }
+
+    .host {
+      padding-inline: var(--s2);
+    }
+  }
+
   @container rack (inline-size >= 26rem) {
     .purpose {
       display: block;

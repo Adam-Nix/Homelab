@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.react-router
+.env
+.env.*
+node_modules
+build
+docs
+reference
+tests
+playwright-report
+test-results
+.lighthouseci
+*.md

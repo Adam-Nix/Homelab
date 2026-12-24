@@ -1,0 +1,45 @@
+@layer components {
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--s4);
+    align-items: start;
+  }
+
+  .figures > h2,
+  .moves,
+  .withheld {
+    grid-column: 1 / -1;
+  }
+
+  .figure,
+  .moves {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .moves {
+    container: figure / inline-size;
+  }
+
+  .number strong {
+    font-size: var(--text-3xl);
+    font-stretch: var(--width-label);
+    font-weight: var(--weight-label);
+    line-height: 1;
+  }
+
+  .legend,
+  .withheld {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .withheld {
+    max-inline-size: var(--measure);
+  }
+}

@@ -28,6 +28,9 @@ import type { Site } from '~/app/site';
 import { LocaleContext } from '~/components/Time';
 import { ToastProvider } from '~/components/Toasts';
 import { env } from '~/env.server';
+import { DevPanel } from '~/features/dev-panel/DevPanel';
+import { useAccountGuard } from '~/offline/use-account-guard';
+import { useShortcuts } from '~/features/pages/use-shortcuts';
 import type { Route } from './+types/root';
 
 function pickLocale(header: string | null) {
@@ -130,6 +133,13 @@ function KeepRequestSession() {
   return null;
 }
 
+/** Things that watch the whole app and draw nothing. */
+function Watchers() {
+  useShortcuts();
+  useAccountGuard();
+  return null;
+}
+
 function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() =>
     typeof document === 'undefined' ? createQueryClient() : browserQueryClient(),
@@ -142,7 +152,9 @@ function Providers({ children }: { children: ReactNode }) {
         <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
           <ToastProvider>
             <KeepRequestSession />
+            <Watchers />
             <Shell>{children}</Shell>
+            <DevPanel />
           </ToastProvider>
         </PreferencesProvider>
       </LocaleContext>

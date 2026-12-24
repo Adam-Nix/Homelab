@@ -1,0 +1,15 @@
+@layer components {
+  .count {
+    font-weight: var(--weight-strong);
+  }
+
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 40rem), 1fr));
+    gap: var(--s3);
+  }
+
+  .rows[aria-busy] {
+    opacity: 0.6;
+  }
+}

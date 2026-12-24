@@ -1,0 +1,165 @@
+@layer components {
+  .panel {
+    --port: 3.5rem;
+
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .side {
+    display: grid;
+    gap: var(--s2);
+    align-content: start;
+  }
+
+  .side h4 {
+    font-size: var(--text-l);
+    font-stretch: var(--width-label);
+    font-weight: var(--weight-label);
+  }
+
+  .ports {
+    display: grid;
+    grid-auto-rows: minmax(var(--port), 1fr);
+  }
+
+  .ports li {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+    padding-block: var(--s1);
+    overflow-wrap: anywhere;
+  }
+
+  /* A port is one size, however few share the column. */
+  .ports li > [aria-hidden] {
+    align-self: center;
+    block-size: 2.25rem;
+  }
+
+  .ports a {
+    display: inline-block;
+    padding-block: var(--s1);
+    font-weight: var(--weight-strong);
+  }
+
+  .ports small {
+    display: block;
+    font-size: var(--text-s);
+    line-height: 1.2;
+  }
+
+  .note {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  /* The app this page is about: one faceplate that the cables meet at. */
+  .this {
+    justify-self: start;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    color: var(--unit-ink);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .cables {
+    display: none;
+    fill: none;
+    stroke-linecap: butt;
+  }
+
+  .cables path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sleeve {
+    stroke: var(--ink);
+    stroke-width: 6;
+  }
+
+  .core {
+    stroke: var(--cable-grey);
+    stroke-width: 4;
+  }
+
+  .cables [data-cable='red'] .core {
+    stroke: var(--cable-red);
+  }
+
+  .cables [data-cable='orange'] .core {
+    stroke: var(--cable-orange);
+  }
+
+  .cables [data-cable='green'] .core {
+    stroke: var(--cable-green);
+  }
+
+  .cables [data-cable='teal'] .core {
+    stroke: var(--cable-teal);
+  }
+
+  .cables [data-cable='blue'] .core {
+    stroke: var(--cable-blue);
+  }
+
+  .cables [data-cable='pink'] .core {
+    stroke: var(--cable-pink);
+  }
+
+  .cables [data-cable='brown'] .core {
+    stroke: var(--cable-brown);
+  }
+
+  .cables [data-cable='white'] .core {
+    stroke: var(--cable-white);
+  }
+
+  .cables [data-cable='lime'] .core {
+    stroke: var(--cable-lime);
+  }
+
+  /* Room to patch across: lists at the sides, this app in the middle. */
+  @container figure (inline-size >= 38rem) {
+    .panel {
+      grid-auto-flow: column;
+      grid-auto-columns: auto;
+      grid-template-rows: auto auto auto;
+      column-gap: 0;
+      justify-content: start;
+    }
+
+    /* Heading, ports and footnote share rows with the cables, so ports and ends line up. */
+    .side {
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+      inline-size: 14rem;
+    }
+
+    /* The left column faces the other way, so its ports are where its cables start. */
+    .side[data-side='from'] {
+      text-align: end;
+    }
+
+    .side[data-side='from'] li {
+      flex-direction: row-reverse;
+    }
+
+    .this {
+      grid-row: 2;
+      align-self: center;
+      inline-size: 10rem;
+    }
+
+    /* Sized by the rows around it, never by its own shape. */
+    .cables {
+      display: block;
+      grid-row: 2;
+      inline-size: clamp(5rem, 18cqi, 16rem);
+      block-size: 100%;
+      contain: size;
+    }
+  }
+}

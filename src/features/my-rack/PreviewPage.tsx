@@ -1,0 +1,77 @@
+import { useId, useState } from 'react';
+import { useSite } from '~/app/site';
+import { ButtonLink } from '~/components/Button';
+import { Dialog } from '~/components/Dialog';
+import { useMediaQuery } from '~/components/hydration';
+import { Hint } from '~/components/Notice';
+import { Rack } from '~/features/rack/Rack';
+import { ChangeList, Panel, StoppedList } from '~/features/rack/RackLists';
+import page from '~/features/rack/RackPage.module.css';
+import { Drawer, UnitDetails } from '~/features/rack/UnitDetails';
+import { messages as rackMessages } from '~/features/rack/messages';
+import { itemKey } from '~/features/rack/rack-item';
+import type { MyRackState } from '~/offline/rack-edit';
+import { messages } from './messages';
+
+const text = messages.asOthers;
+
+/** Your rack as a visitor would read it, with nothing to change. */
+export function PreviewPage({ state }: { state: MyRackState }) {
+  const { rack } = state;
+  const { owner, items, visibility } = rack;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const phone = useMediaQuery('(width < 48rem)');
+  const detailsId = useId();
+  const now = Date.parse(useSite().renderedAt);
+  const open = items.find((item) => itemKey(item) === openKey) ?? null;
+  const details = open && <UnitDetails item={open} rack={rack} />;
+
+  return (
+    <div className={page.page} data-open={open && !phone ? true : undefined}>
+      <header className={page.who}>
+        <h1>{messages.previewTitle}</h1>
+        <Hint tone={visibility === 'public' ? 'quiet' : 'warning'}>{text[visibility]}</Hint>
+        <h2>{rackMessages.title(owner.displayName)}</h2>
+        {owner.bio && <p className={page.bio}>{owner.bio}</p>}
+        <div>
+          <ButtonLink look="main" to="/my-rack" icon="back">
+            {text.back}
+          </ButtonLink>
+        </div>
+      </header>
+      <div className={page.rack}>
+        <Rack
+          label={text.rackLabel}
+          items={items}
+          hardware={rack.hardware}
+          finish={rack.finish}
+          openKey={openKey}
+          detailsId={detailsId}
+          onToggle={(key) => setOpenKey(key === openKey ? null : key)}
+          now={now}
+        />
+        {items.length === 0 && <p>{text.empty}</p>}
+      </div>
+      {open && !phone && (
+        <div className={page.details}>
+          <Drawer id={detailsId} title={open.app.name} onClose={() => setOpenKey(null)}>
+            {details}
+          </Drawer>
+        </div>
+      )}
+      {open && phone && (
+        <Dialog shape="sheet" title={open.app.name} onClose={() => setOpenKey(null)}>
+          {details}
+        </Dialog>
+      )}
+      <div className={page.context}>
+        <Panel id="stopped" title={rackMessages.stopped.title}>
+          <StoppedList stopped={rack.stopped} name={owner.displayName} />
+        </Panel>
+        <Panel id="changes" title={rackMessages.changes.title}>
+          <ChangeList changes={rack.changes} />
+        </Panel>
+      </div>
+    </div>
+  );
+}

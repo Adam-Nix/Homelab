@@ -1,12 +1,16 @@
 import type { ApiClient } from './client';
 import type { Session } from './contract/account';
+import { OfflineError } from './errors';
 
 let session: Pick<Session, 'csrfToken' | 'person'> | null = null;
 let client: Promise<ApiClient> | undefined;
+/** Whose each token was, so that a refused change is only retried as the same person. */
+const owners = new Map<string, string | undefined>();
 
 /** Called whenever the session is read. Changes are sent with its token. */
 export function setRequestSession(next: Pick<Session, 'csrfToken' | 'person'>) {
   session = next;
+  owners.set(next.csrfToken, next.person?.handle);
 }
 
 /**
@@ -14,10 +18,11 @@ export function setRequestSession(next: Pick<Session, 'csrfToken' | 'person'>) {
  * when it belongs to the same person: nobody should act as someone else because
  * a different tab changed accounts.
  */
-async function renewCsrfToken() {
+async function renewCsrfToken(sent: string) {
+  const sender = owners.get(sent);
   const { data } = await (await browserApi()).getSession();
-  if (data.person?.handle !== session?.person?.handle) return null;
-  session = data;
+  if (data.person?.handle !== sender) return null;
+  setRequestSession(data);
   return data.csrfToken;
 }
 
@@ -26,13 +31,32 @@ async function renewCsrfToken() {
  * that arrives as finished HTML does not need them to become interactive.
  */
 export function browserApi(): Promise<ApiClient> {
-  client ??= import('./http-client').then(({ createHttpClient }) =>
-    createHttpClient({
-      baseUrl: `${location.origin}/v1`,
-      fetch: (request) => fetch(request),
-      csrfToken: () => session?.csrfToken ?? null,
-      renewCsrfToken,
-    }),
+  client ??= import('./http-client').then(
+    ({ createHttpClient }) =>
+      createHttpClient({
+        baseUrl: `${location.origin}/v1`,
+        fetch: (request) => fetch(request),
+        csrfToken: () => session?.csrfToken ?? null,
+        renewCsrfToken,
+      }),
+    (cause: unknown) => {
+      // Forgotten, so that trying again asks for the file again.
+      client = undefined;
+      throw navigator.onLine ? cause : new OfflineError('No connection.', { cause });
+    },
   );
   return client;
+}
+
+/**
+ * A client that only ever sends the given token. Work that outlives a page view
+ * uses it, so that it cannot carry on as whoever signs in next.
+ */
+export async function pinnedApi(csrfToken: string): Promise<ApiClient> {
+  const { createHttpClient } = await import('./http-client');
+  return createHttpClient({
+    baseUrl: `${location.origin}/v1`,
+    fetch: (request) => fetch(request),
+    csrfToken: () => csrfToken,
+  });
 }

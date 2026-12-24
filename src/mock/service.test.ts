@@ -237,13 +237,34 @@ describe('who may do what', () => {
     const [first, second] = open;
     if (!first || !second) throw new Error('No reports were seeded.');
     const cleared = await mod.api.decideReport({ params: { id: first.id }, body: { action: 'clear-note' } });
-    expect(cleared.data).toMatchObject({ status: 'actioned', item: { note: '' } });
+    expect(cleared.data).toMatchObject({ status: 'actioned', text: '' });
     expect(
       (await refusal(mod.api.decideReport({ params: { id: first.id }, body: { action: 'dismiss' } }))).status,
     ).toBe(409);
     await mod.api.decideReport({ params: { id: second.id }, body: { action: 'hide-rack' } });
     const hidden = { params: { handle: second.about.handle } };
     expect((await refusal(browser().api.getRack(hidden))).status).toBe(404);
+  });
+
+  it('says so when the reported app has left the rack since', async () => {
+    const owner = browser();
+    await owner.join('mover');
+    const added = await owner.add('jellyfin', { note: 'Rude words.' });
+    await owner.api.editRack({ body: { visibility: 'public' }, ifMatch: await owner.etag() });
+    const itemId = added.data.items[0]?.id ?? '';
+    const reporter = browser();
+    await reporter.join('witness');
+    await reporter.api.createReport({ body: { handle: 'mover', itemId, reason: 'abuse' } });
+    const mod = browser();
+    await mod.seeded('rowan');
+    const find = async () =>
+      (await mod.api.listReports()).data.items.find((report) => report.about.handle === 'mover');
+    expect(await find()).toMatchObject({ appName: 'Jellyfin', text: 'Rude words.' });
+    await owner.api.removeItem({ params: { id: itemId }, ifMatch: await owner.etag() });
+    const report = await find();
+    expect(report).toMatchObject({ appName: 'Jellyfin', text: null });
+    const clear = mod.api.decideReport({ params: { id: report?.id ?? '' }, body: { action: 'clear-note' } });
+    expect((await refusal(clear)).status).toBe(409);
   });
 
   it('limits reports to five an hour', async () => {
