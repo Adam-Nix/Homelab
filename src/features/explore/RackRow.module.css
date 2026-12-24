@@ -1,0 +1,116 @@
+@layer components {
+  .row {
+    container: row / inline-size;
+    padding: var(--s4);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .inner {
+    display: grid;
+    gap: var(--s3) var(--s5);
+    align-items: start;
+  }
+
+  .who {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .who h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    overflow-wrap: anywhere;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s4);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+  }
+
+  .common {
+    color: var(--good);
+  }
+
+  .bio {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .sample {
+    justify-self: start;
+    padding-inline: 0.4rem;
+    border: 1px dashed var(--ink);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+  }
+
+  .rack {
+    display: grid;
+    gap: 3px;
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--rack-outline);
+    border-radius: var(--corner);
+    background: var(--rack-chassis);
+    color: var(--unit-ink);
+  }
+
+  .units {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+    gap: 3px;
+  }
+
+  .unit,
+  .rest {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    min-block-size: 2rem;
+    padding: 2px var(--s2) 2px 0;
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .rest {
+    padding-inline-start: var(--s3);
+    color: var(--unit-quiet);
+    font-weight: var(--weight-text);
+  }
+
+  .host {
+    padding: var(--s1) var(--s3);
+    border-radius: var(--corner-metal);
+    background: var(--host-face);
+    color: var(--host-ink);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  @container row (inline-size >= 40rem) {
+    .inner {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .row,
+    .unit,
+    .host {
+      border: 1px solid CanvasText;
+    }
+  }
+}

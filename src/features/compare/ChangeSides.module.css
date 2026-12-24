@@ -1,0 +1,21 @@
+@layer components {
+  .change {
+    display: grid;
+    gap: var(--s3);
+    max-inline-size: 48rem;
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .change form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    align-items: flex-end;
+  }
+
+  .change form > div {
+    flex: 1 1 12rem;
+  }
+}
