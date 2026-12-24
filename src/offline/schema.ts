@@ -53,7 +53,7 @@ const Stopped = z.extend(StoppedItem, {
   was: z.optional(z.object({ item: RackItem, index: z.int() })),
 });
 const Server = z.object({
-  rack: z.extend(MyRack, { stopped: z.array(Stopped) }),
+  rack: z.extend(MyRack, { stopped: z.array(Stopped), hidden: z._default(z.boolean(), false) }),
   etag: text,
   stripped: z.optional(z.boolean()),
   bare: z.optional(z.array(text)),

@@ -46,7 +46,13 @@ for (const width of [320, 390]) {
 }
 
 test('offline, a list with no saved copy says so soon', async ({ page, context }) => {
-  allow(context, /ERR_INTERNET_DISCONNECTED/);
+  // What Chromium, Firefox and Safari say about a file they can't fetch.
+  allow(
+    context,
+    /ERR_INTERNET_DISCONNECTED/,
+    /Loading failed for the module with source/,
+    /WebKit encountered an internal error/,
+  );
   await page.goto('/explore');
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);

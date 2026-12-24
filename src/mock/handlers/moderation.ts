@@ -75,7 +75,12 @@ export const moderationRoutes = [
       else throw taken('The app has left the rack, and its note went with it.');
       touch(person);
     }
-    if (body.action === 'hide-rack') person.rack.hiddenByModerator = true;
+    if (body.action === 'hide-rack') {
+      person.rack.hiddenByModerator = true;
+      // The owner's answer has changed, so its version must, or a saved copy would stand.
+      // Not the date: they changed nothing.
+      person.rack.version += 1;
+    }
     report.status = body.action === 'dismiss' ? 'dismissed' : 'actioned';
     const view = reportView(report);
     if (!view) throw notFound();

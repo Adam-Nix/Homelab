@@ -133,6 +133,33 @@ describe('first run', () => {
     expect(screen.getByText('0 apps in your rack.')).not.toHaveAttribute('role');
   });
 
+  it('takes every press while an earlier one is still being saved', async () => {
+    const { user } = open([], '/welcome', () => new Promise(() => undefined));
+    await user.click(await screen.findByRole('button', { name: 'Immich' }));
+    await user.click(screen.getByRole('button', { name: 'Jellyfin' }));
+    expect(edit.mock.calls.map(([change]) => change)).toMatchObject([
+      { kind: 'add', input: { appId: 'id-Immich' } },
+      { kind: 'add', input: { appId: 'id-Jellyfin' } },
+    ]);
+    expect(screen.getByRole('button', { name: 'Immich' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Jellyfin' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('says which app’s change was refused, also after the step is left', async () => {
+    let refuse: () => void = () => undefined;
+    const slow = new Promise<{ status: 'saved'; rack: MyRack }>((_, reject) => {
+      refuse = () => reject(new ApiError({ type: 'about:blank', title: 'x', status: 500 }));
+    });
+    const { user } = open([], '/welcome', () => slow);
+    await user.click(await screen.findByRole('button', { name: 'Immich' }));
+    await user.click(screen.getByRole('button', { name: 'Skip this step' }));
+    await act(() => {
+      refuse();
+      return Promise.resolve();
+    });
+    expect(screen.getByText('The change to Immich wasn’t saved.')).toBeVisible();
+  });
+
   it('does not take out an app that was in the rack already', async () => {
     const { user } = open([jellyfin]);
     const unit = await screen.findByRole('button', { name: /Jellyfin.*Already in your rack/ });
@@ -299,6 +326,26 @@ describe('first run', () => {
     expect(screen.getByRole('textbox', { name: /Memory/ })).toHaveFocus();
     expect(edit).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['/@ada?app=jellyfin', 'Back to @ada'],
+    ['/apps/jellyfin', 'Back to where you were'],
+  ])('keeps %s through the steps and offers it at the end', async (next, label) => {
+    const { user } = open([], `/welcome?next=${encodeURIComponent(next)}`);
+    await user.click(screen.getByRole('button', { name: /^(Skip this step|Carry on)$/ }));
+    await user.click(screen.getByRole('button', { name: 'Skip this step' }));
+    await user.click(screen.getByRole('button', { name: 'Skip this step' }));
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', next);
+  });
+
+  it.each(['', '?next=%2F%2Felsewhere.example', '?next=https%3A%2F%2Felsewhere.example', '?next=%2Fmy-rack'])(
+    'offers no way back for %j',
+    async (search) => {
+      open([], `/welcome?step=4&${search.slice(1)}`);
+      expect(await screen.findByRole('link', { name: 'Go to your rack' })).toBeVisible();
+      expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
+    },
+  );
 
   it.each([
     ['', 'Your apps'],

@@ -1,6 +1,8 @@
 @layer components {
+  /* The column may be narrower than a text box likes to be, which Safari otherwise won't allow. */
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);
   }
 

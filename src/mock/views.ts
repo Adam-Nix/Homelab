@@ -99,6 +99,8 @@ export function rackView(owner: PersonRecord, viewer: PersonRecord | null): Rack
     changes: changesOf(owner),
     followers: followerCount(owner.handle),
     updatedAt: rack.updatedAt,
+    // Nobody but the owner is told.
+    ...(viewer?.handle === owner.handle && { hidden: rack.hiddenByModerator }),
     viewer: {
       isOwner: viewer?.handle === owner.handle,
       isFollowing: viewer?.followsPeople.includes(owner.handle) ?? false,

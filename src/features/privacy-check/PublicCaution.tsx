@@ -5,16 +5,21 @@ import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
 import { messages } from './caution-messages';
 import styles from './PublicCaution.module.css';
+import { SignInToSend } from './SignInToSend';
+import { useUnsentVisibility } from './use-unsent-visibility';
 
 interface PublicCautionProps {
   apps: Pick<AppRef, 'name' | 'caution'>[];
   visibility: Visibility;
   onLinkOnly: () => void;
   busy?: boolean;
+  /** The screen around this one already says how to sign in again. */
+  signInShown?: boolean;
 }
 
 /** A gentle word about listing a password manager or remote access in public. It blocks nothing. */
-export function PublicCaution({ apps, visibility, onLinkOnly, busy }: PublicCautionProps) {
+export function PublicCaution({ apps, visibility, onLinkOnly, busy, signInShown }: PublicCautionProps) {
+  const unsent = useUnsentVisibility();
   const kinds = [...new Set(apps.flatMap((app) => app.caution ?? []))];
   const shown = visibility === 'public' && kinds.length > 0;
   const [asked, setAsked] = useState(false);
@@ -59,8 +64,17 @@ export function PublicCaution({ apps, visibility, onLinkOnly, busy }: PublicCaut
         )}
       </div>
       {!shown && asked && visibility === 'link' && (
-        <p ref={done} tabIndex={-1}>
-          {messages.nowLinkOnly}
+        // One element throughout, so that focus stays and the news is heard when it is sent.
+        <p ref={done} tabIndex={-1} aria-live="polite">
+          {!unsent && messages.nowLinkOnly}
+          {unsent && (unsent.was === 'public' ? messages.stillPublic : messages.notSent)}
+          {unsent && !unsent.kept && ` ${messages.keepOpen}`}
+          {unsent?.signInNeeded && !signInShown && (
+            <>
+              {' '}
+              <SignInToSend kept={unsent.kept} />
+            </>
+          )}
         </p>
       )}
     </>

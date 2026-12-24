@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
@@ -20,6 +20,9 @@ import styles from './RackPage.module.css';
 import { Drawer, UnitDetails } from './UnitDetails';
 import { messages } from './messages';
 import { itemKey } from './rack-item';
+
+// Very few people ever read it, so its words are fetched only for them.
+const HiddenWords = lazy(() => import('./HiddenWords'));
 
 const parameter = 'app';
 
@@ -180,6 +183,11 @@ function Who({ rack, linkKey }: WhoProps) {
       </p>
       {viewer.isOwner && visibility === 'private' && <p>{messages.yoursPrivate}</p>}
       {viewer.isOwner && visibility === 'link' && <p>{messages.yoursLink}</p>}
+      {rack.hidden && (
+        <Suspense>
+          <HiddenWords />
+        </Suspense>
+      )}
       <RackActions rack={rack} linkKey={linkKey} />
     </>
   );
