@@ -43,7 +43,7 @@ describe('ConflictDialog', () => {
     expect(screen.getByRole('heading', { name: 'This device' })).toBeInTheDocument();
     expect(screen.getByText('Private')).toBeInTheDocument();
     expect(screen.getByText('Public')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Keep the other one' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep my account’s' }));
     expect(onResolve).toHaveBeenCalledWith('theirs');
   });
 

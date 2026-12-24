@@ -141,8 +141,8 @@ for (const [device, viewport] of [
     test.use({ viewport });
 
     for (const [choice, kept] of [
-      ['Keep mine', 'written here'],
-      ['Keep the other one', 'written elsewhere'],
+      ['Keep this device’s', 'written here'],
+      ['Keep my account’s', 'written elsewhere'],
     ] as const) {
       test(`${choice}, after a reload while the question is open`, async ({ page, context }) => {
         allowStatus(context, 412);
