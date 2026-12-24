@@ -1,9 +1,11 @@
 /** Everything that arrives from outside the worker, read carefully. */
 import type { NotificationKind } from '~/api/contract/account';
 
-export type PageMessage = { type: 'skip-waiting' } | { type: 'check-account' } | { type: 'take-shared-text' };
+const types = ['skip-waiting', 'check-account', 'take-shared-text', 'forget-account'] as const;
 
-const types = ['skip-waiting', 'check-account', 'take-shared-text'] as const;
+export interface PageMessage {
+  type: (typeof types)[number];
+}
 
 export function readPageMessage(data: unknown): PageMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null;
@@ -16,7 +18,9 @@ export function sameOriginPath(value: unknown, origin: string): string | null {
   // Backslashes and control characters are read as slashes, or dropped, by URL parsers.
   if (typeof value !== 'string' || !/^\/(?!\/)[^\\\p{Cc}]*$/u.test(value)) return null;
   const url = new URL(value, origin);
-  return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : null;
+  // Tidying `/..//host` leaves `//host`, which is read as another site the next time round.
+  if (url.origin !== origin || url.pathname.startsWith('//')) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**

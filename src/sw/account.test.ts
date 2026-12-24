@@ -73,3 +73,39 @@ describe('whose copies these are', () => {
     expect(answer?.headers.get('X-Saved-At')).toBe('2026-03-01T10:00:00.000Z');
   });
 });
+
+describe('when the answer is late, or storage is full', () => {
+  it('ignores an account asked about before signing out', async () => {
+    const startedIn = currentEpoch();
+    await forgetAccount(nothing);
+    expect(await noteAccount('mara', nothing, startedIn)).toBeNull();
+    expect(await readAccount()).toEqual({ handle: null });
+  });
+
+  it('hands the network’s answer on when nothing can be written', async () => {
+    const full = () => Promise.reject(new DOMException('full', 'QuotaExceededError'));
+    vi.stubGlobal('caches', { open: full, keys: full, delete: full });
+    const plugin = keeping('private-data', { max: 5, observe: full });
+    const response = new Response('{}', { status: 503 });
+    const request = new Request('https://rack.example/v1/session');
+    const event = new Event('fetch') as ExtendableEvent; // The plugin never reads it.
+    await expect(
+      plugin.fetchDidSucceed?.({ request, response, state: { epoch: currentEpoch() }, event }),
+    ).resolves.toBe(response);
+  });
+
+  it('drops the older copy before writing, so a failed write leaves nothing stale', async () => {
+    const plugin = keeping('private-data', { max: 5 });
+    const request = new Request('https://rack.example/v1/me/settings');
+    const cache = await caches.open('private-data');
+    await cache.put(request, new Response('old'));
+    const event = new Event('fetch') as ExtendableEvent; // The plugin never reads it.
+    await plugin.cacheWillUpdate?.({
+      request,
+      response: new Response('new'),
+      state: { epoch: currentEpoch() },
+      event,
+    });
+    expect(await cache.match(request)).toBeUndefined();
+  });
+});

@@ -21,6 +21,10 @@ export interface Asked {
 const secretParams = ['token', 'key'];
 export const hasSecret = (url: URL) => secretParams.some((name) => url.searchParams.has(name));
 
+/** Addresses that are themselves a way in: never kept, and never repeated in another address. */
+export const isPrivateAddress = (url: URL) =>
+  hasSecret(url) || url.pathname === '/auth/email' || under(url.pathname, '/join');
+
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 const neverData = [
@@ -35,7 +39,7 @@ const neverData = [
 function classifyPage(url: URL): Kind {
   const path = url.pathname;
   if (['/v1', '/og', '/badge', '/healthz'].some((prefix) => under(path, prefix))) return 'untouched';
-  if (hasSecret(url) || path === '/auth/email' || under(path, '/moderation')) return 'network-page';
+  if (isPrivateAddress(url) || under(path, '/moderation')) return 'network-page';
   if (path === '/offline') return 'offline-page';
   return /^\/@[^/]+\/?$/.test(path) ? 'rack-page' : 'page';
 }

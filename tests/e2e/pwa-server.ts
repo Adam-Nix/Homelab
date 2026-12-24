@@ -152,6 +152,7 @@ export const savedPaths = async (page: Page) =>
  */
 export async function holdingProxy(target: string) {
   let held: { path: string; release: () => void; arrived: () => void } | null = null;
+  const delays = new Map<string, number>();
   const proxy = createProxy((incoming, outgoing) => {
     const upstream = request(
       new URL(incoming.url ?? '/', target),
@@ -164,7 +165,8 @@ export async function holdingProxy(target: string) {
         if (held && incoming.url === held.path) {
           held.release = send;
           held.arrived();
-        } else send();
+          held = null;
+        } else setTimeout(send, delays.get(incoming.url ?? '') ?? 0);
       },
     );
     incoming.pipe(upstream);
@@ -180,6 +182,8 @@ export async function holdingProxy(target: string) {
         held = entry;
       });
     },
+    /** Every later reply for `path` is this late. */
+    slow: (path: string, ms: number) => delays.set(path, ms),
     close: () => {
       proxy.closeAllConnections();
       proxy.close();

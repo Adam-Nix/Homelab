@@ -63,3 +63,7 @@ describe('what may be kept', () => {
     expect(pageKey(`${origin}/explore?app=immich`)).toBe(`${origin}/explore?app=immich`);
   });
 });
+
+it('does not keep an invite address', () => {
+  expect(visit('/join/SECRETCODE')).toBe('network-page');
+});

@@ -24,6 +24,7 @@ export const cacheNames = {
 } as const;
 
 export const accountKey = '/__account';
+export const changedKey = '/__changed';
 
 /** When a saved answer was stored. */
 export const storedAtHeader = 'X-Stored-At';

@@ -7,9 +7,11 @@ import { type PrecacheEntry, cleanupOutdatedCaches, precacheAndRoute } from 'wor
 import { registerRoute } from 'workbox-routing';
 import { cacheNames } from './names';
 import { readPageMessage } from './messages';
-import { handlePush } from './push';
+import { endPushSubscription, handlePush } from './push';
+import { forgetAccount } from './account';
 import { checkAccount, handleRequests, shellCache, watchChanges } from './routes';
 import { handleShare, takeHeld } from './share';
+import { saved } from './store';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] };
 
@@ -59,10 +61,19 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   const message = readPageMessage(event.data);
-  // Only pages of this site can reach the worker, and only these three things.
+  // Only pages of this site can reach the worker, and only these four things.
   if (message?.type === 'skip-waiting') void self.skipWaiting();
   if (message?.type === 'check-account') event.waitUntil(checkAccount().catch(() => undefined));
   if (message?.type === 'take-shared-text') event.ports[0]?.postMessage(takeHeld());
+  if (message?.type === 'forget-account') {
+    const reply = (done: boolean) => event.ports[0]?.postMessage(done);
+    event.waitUntil(
+      forgetAccount(endPushSubscription, 'unsaid').then(
+        () => reply(true),
+        () => reply(false),
+      ),
+    );
+  }
 });
 
 setCacheNameDetails({ prefix: 'app' });
@@ -70,9 +81,7 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
-  async ({ request }) =>
-    (await caches.match(request, { cacheName: cacheNames.previousAssets, ignoreVary: true })) ??
-    fetch(request),
+  async ({ request }) => (await saved(cacheNames.previousAssets, request)) ?? fetch(request),
 );
 handleShare();
 watchChanges();

@@ -38,3 +38,11 @@ describe('messages from outside', () => {
     }
   });
 });
+
+it('refuses a path that only becomes another site once it has been tidied', () => {
+  for (const value of ['/..//evil.example/x', '/.//evil.example', '/%2e%2e//evil.example/x']) {
+    expect(sameOriginPath(value, origin)).toBeNull();
+  }
+  expect(readPush('{"kind":"followed","url":"/..//evil.example/x"}', origin)?.path).toBe('/notifications');
+  expect(readPageMessage({ type: 'forget-account' })).toEqual({ type: 'forget-account' });
+});

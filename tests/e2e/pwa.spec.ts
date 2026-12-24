@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { type Page, expect } from '@playwright/test';
-import { type OwnServer, openControlled, savedPaths, test } from './pwa-server';
+import { type OwnServer, openControlled, savedEntries, savedPaths, test } from './pwa-server';
 
 // The developer tools used here are Chromium’s, and only its full headless mode shows notifications.
 test.use({ channel: 'chromium' });
@@ -129,29 +129,15 @@ test('the switch-off build removes the worker and everything it saved', async ({
 
 test('shared text is handed to the page once and never reaches the server', async ({ page }) => {
   await openControlled(page, '/help');
-  const posted: number[] = [];
-  page.on('response', (response) => {
-    if (response.request().method() !== 'POST') return;
-    if (new URL(response.url()).pathname === '/share-target') posted.push(response.status());
+  // Posted without leaving the page, so that no screen takes the text before the test does.
+  const reply = await page.evaluate(async () => {
+    const form = new FormData();
+    form.set('text', 'image: marker-7f3a/app');
+    const response = await fetch('/share-target', { method: 'POST', body: form });
+    return { status: response.status, redirected: response.redirected, path: new URL(response.url).pathname };
   });
-  await page.evaluate(() => {
-    const form = document.createElement('form');
-    Object.assign(form, { method: 'post', action: '/share-target', enctype: 'multipart/form-data' });
-    const field = document.createElement('textarea');
-    field.name = 'text';
-    field.value = 'image: marker-7f3a/app';
-    form.append(field);
-    document.body.append(form);
-    // As the system's share sheet does it: with no referrer.
-    const meta = document.createElement('meta');
-    meta.name = 'referrer';
-    meta.content = 'no-referrer';
-    document.head.append(meta);
-    form.submit();
-  });
-  await expect(page).toHaveURL('/share-target');
   // The server has no such action, so it would have answered 405.
-  expect(posted).toEqual([303]);
+  expect(reply).toEqual({ status: 200, redirected: true, path: '/share-target' });
 
   const take = () =>
     page.evaluate(
@@ -162,19 +148,10 @@ test('shared text is handed to the page once and never reaches the server', asyn
           navigator.serviceWorker.controller?.postMessage({ type: 'take-shared-text' }, [port2]);
         }),
     );
-  // The page's own code may already have asked; if so it got the text and it is gone.
-  const first = await take();
-  expect([null, 'image: marker-7f3a/app']).toContain(first);
-  expect(await take()).toBeNull();
-  const stored = await page.evaluate(async () => {
-    let text = JSON.stringify(localStorage) + JSON.stringify(sessionStorage);
-    for (const name of await caches.keys()) {
-      const cache = await caches.open(name);
-      for (const request of await cache.keys()) text += (await (await cache.match(request))?.text()) ?? '';
-    }
-    return text;
-  });
+  const stored = (await savedEntries(page)).map((one) => one.body).join();
   expect(stored).not.toContain('marker-7f3a');
+  expect(await take()).toBe('image: marker-7f3a/app');
+  expect(await take()).toBeNull();
 });
 
 test('a pushed message shows fixed wording and ignores anything else', async ({ page, context }) => {

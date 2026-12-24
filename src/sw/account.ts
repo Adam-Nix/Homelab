@@ -4,7 +4,7 @@
  * started in, and its answer is only kept if that is still the current one, so
  * a reply that arrives after signing out cannot put the data back.
  */
-import { accountKey, cacheNames, privatePrefix } from './names';
+import { accountKey, cacheNames, changedKey, privatePrefix } from './names';
 
 export interface Account {
   /** Null for a visitor. */
@@ -44,20 +44,48 @@ async function empty(onChange: () => Promise<unknown>) {
   await onChange().catch(() => undefined);
 }
 
-/** Signing out, or deleting the account. */
-export function forgetAccount(onChange: () => Promise<unknown>) {
+/**
+ * Signing out, or deleting the account. When only a page says so, who is here
+ * now is left unsaid, so that answers stay treated as personal.
+ */
+export function forgetAccount(onChange: () => Promise<unknown>, after: 'visitor' | 'unsaid' = 'visitor') {
   return inTurn(async () => {
     await empty(onChange);
-    await record(null);
+    if (after === 'visitor') await record(null);
   });
 }
 
-/** The service said who is signed in. */
-export function noteAccount(handle: string | null, onChange: () => Promise<unknown>) {
+/**
+ * The service said who is signed in. An answer asked for before the last change
+ * of account is ignored, which gives null. Otherwise this gives the epoch it
+ * belongs to.
+ */
+export function noteAccount(handle: string | null, onChange: () => Promise<unknown>, startedIn = epoch) {
   return inTurn(async () => {
+    if (startedIn !== epoch) return null;
     const before = await readAccount();
     if ((before?.handle ?? null) !== handle) await empty(onChange);
     await record(handle);
+    return epoch;
+  });
+}
+
+/** When your last change was made. Copies older than this are only for when there is no connection. */
+export async function changedAt() {
+  const saved = await (await caches.open(cacheNames.account)).match(changedKey);
+  return saved ? saved.text() : null;
+}
+
+/** Stops answers that were on their way from before a change from being kept. */
+export const supersede = () => {
+  epoch += 1;
+};
+
+export function markChanged() {
+  return inTurn(async () => {
+    supersede();
+    const cache = await caches.open(cacheNames.account);
+    await cache.put(changedKey, new Response(new Date().toISOString()));
   });
 }
 

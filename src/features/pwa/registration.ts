@@ -72,3 +72,25 @@ export async function askToCheckAccount() {
   const { active } = await navigator.serviceWorker.ready;
   active?.postMessage({ type: 'check-account' } satisfies PageMessage);
 }
+
+/**
+ * For `clearPrivateData()`: tells the worker to drop its copies and to ignore
+ * answers already on their way. True once it has, or when there is no worker.
+ * False if it has not answered within two seconds.
+ */
+export async function askToForget(): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return true;
+  const worker = (await navigator.serviceWorker.getRegistration())?.active;
+  if (!worker) return true;
+  const { port1, port2 } = new MessageChannel();
+  return new Promise((resolve) => {
+    const done = (confirmed: boolean) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(confirmed);
+    };
+    const timer = setTimeout(() => done(false), 2000);
+    port1.onmessage = ({ data }) => done(data === true);
+    worker.postMessage({ type: 'forget-account' } satisfies PageMessage, [port2]);
+  });
+}
