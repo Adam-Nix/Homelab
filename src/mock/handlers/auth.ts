@@ -1,0 +1,135 @@
+import type { Session } from '~/api/contract/account';
+import { appConfig } from '~/app.config';
+import { createAccount, handleTaken } from '../accounts';
+import { safeNext, sendLink, takeToken } from '../email-links';
+import { notificationsFor } from '../notify';
+import { checkCredential, newChallenge, rpId } from '../passkeys';
+import { invalidField, signInRequired } from '../problems';
+import { token } from '../prng';
+import { MINUTE, attempt } from '../rate-limit';
+import type { PersonRecord } from '../records';
+import { on } from '../router';
+import { endSession, startSession } from '../session';
+import { store } from '../store';
+import { personRef } from '../views';
+
+const visitor = { access: 'visitor' } as const;
+
+/** Passkey and link endpoints share one bucket: the mock cannot tell callers apart. */
+const limitSignIns = () => attempt('sign-in', 100, MINUTE);
+
+const sessionView = (person: PersonRecord | null, csrfToken: string): Session => ({
+  person: person ? personRef(person) : null,
+  role: person ? (person.moderator ? 'moderator' : 'member') : 'visitor',
+  csrfToken,
+  unreadNotifications: person ? notificationsFor(person).filter((one) => !one.read).length : 0,
+});
+
+function signIn(
+  request: Request,
+  header: (name: string, value: string) => void,
+  person: PersonRecord,
+  next: string,
+  isNew: boolean,
+) {
+  const { csrf, setCookie } = startSession(request, person.handle);
+  header('Set-Cookie', setCookie);
+  return { session: sessionView(person, csrf), next, isNew };
+}
+
+export const authRoutes = [
+  on('getSession', visitor, ({ viewer }) => sessionView(viewer?.person ?? null, viewer?.csrf ?? '')),
+
+  on('signOut', visitor, ({ request, header }) => {
+    header('Set-Cookie', endSession(request));
+    return null;
+  }),
+
+  on('checkHandle', visitor, ({ params }) => ({
+    handle: params.handle,
+    available: !store().people.has(params.handle),
+  })),
+
+  on('passkeyRegisterOptions', visitor, ({ request, me, body }) => {
+    limitSignIns();
+    // Someone signed in may add a passkey to their own account.
+    if (store().people.has(body.handle) && me?.handle !== body.handle) throw handleTaken();
+    const { challengeId, challenge } = newChallenge('webauthn.create', body);
+    return {
+      challengeId,
+      publicKey: {
+        challenge,
+        rp: { name: appConfig.name, id: rpId(request) },
+        user: { id: token(16), name: body.handle, displayName: body.displayName },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+        timeout: 300_000,
+        attestation: 'none',
+      },
+    };
+  }),
+
+  on('passkeyRegister', visitor, ({ request, me, body, header }) => {
+    limitSignIns();
+    const { credentialId, signUp } = checkCredential(request, 'webauthn.create', body);
+    const { passkeys } = store();
+    if (!signUp || passkeys.has(credentialId)) {
+      throw invalidField('credential', 'That passkey cannot be used. Please try another.');
+    }
+    const isOwn = me?.handle === signUp.handle;
+    const person = isOwn ? me : createAccount({ ...signUp, inviteCode: body.inviteCode }, null);
+    person.passkeyIds.push(credentialId);
+    passkeys.set(credentialId, person.handle);
+    return signIn(request, header, person, '/my-rack', !isOwn);
+  }),
+
+  on('passkeySignInOptions', visitor, ({ request }) => {
+    limitSignIns();
+    const { challengeId, challenge } = newChallenge('webauthn.get', null);
+    return {
+      challengeId,
+      publicKey: {
+        challenge,
+        rpId: rpId(request),
+        allowCredentials: [],
+        userVerification: 'preferred',
+        timeout: 300_000,
+      },
+    };
+  }),
+
+  on('passkeySignIn', visitor, ({ request, body, header }) => {
+    limitSignIns();
+    const { credentialId } = checkCredential(request, 'webauthn.get', body);
+    const person = store().people.get(store().passkeys.get(credentialId) ?? '');
+    if (!person) throw signInRequired();
+    return signIn(request, header, person, '/my-rack', false);
+  }),
+
+  on('sendEmailLink', visitor, ({ body, status }) => {
+    const email = body.email.toLowerCase();
+    attempt(`link ${email}`, 10, MINUTE);
+    const known = [...store().people.values()].some((person) => person.email === email);
+    // An address that already has an account is simply signed in, and the reply never says which.
+    const signUp = known ? null : (body.signUp ?? null);
+    if (signUp && store().people.has(signUp.handle)) throw handleTaken();
+    const expiresAt = sendLink(email, known || signUp ? { signUp, next: safeNext(body.next) } : null);
+    status(202);
+    return { expiresAt: new Date(expiresAt).toISOString() };
+  }),
+
+  on('openEmailLink', visitor, ({ request, body, header }) => {
+    limitSignIns();
+    const found = takeToken(body.token);
+    const expired = () => invalidField('token', 'This link has been used or has run out. Ask for a new one.');
+    if (!found) throw expired();
+    let person = [...store().people.values()].find((one) => one.email === found.email);
+    const isNew = !person && found.signUp !== null;
+    if (!person && found.signUp) person = createAccount(found.signUp, found.email);
+    if (!person) throw expired();
+    return signIn(request, header, person, found.next, isNew);
+  }),
+];
