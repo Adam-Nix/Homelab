@@ -69,6 +69,8 @@ export const messages = {
     unmute: (name: string) => `Unmute ${name}`,
     unblocked: (name: string) => `${name} is unblocked.`,
     unmuted: (name: string) => `${name} is unmuted.`,
+    blockedAgain: (name: string) => `${name} is blocked again.`,
+    mutedAgain: (name: string) => `${name} is muted again.`,
   },
   signIn: {
     title: 'Sign-in methods',

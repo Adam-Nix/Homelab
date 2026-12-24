@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { RackItem } from '~/api/contract/racks';
+import { useToasts } from '~/components/Toasts';
 import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
 import { messages } from './messages';
@@ -11,6 +12,7 @@ import { useEdit } from './use-edit';
  */
 export function useRemoval(state: MyRackState, page: RefObject<HTMLElement | null>) {
   const { run } = useEdit(state);
+  const { say } = useToasts();
   const { items, stopped } = state.rack;
   const [removed, setRemoved] = useState<{ item: RackItem; index: number } | null>(null);
   const focus = useRef<{ key: string } | { index: number } | null>(null);
@@ -51,7 +53,9 @@ export function useRemoval(state: MyRackState, page: RefObject<HTMLElement | nul
       const { app } = removed.item;
       focus.current = { key: appKey(app) };
       setRemoved(null);
-      void run({ kind: 'restore', stoppedId }, messages.failed.undo(app.name));
+      void run({ kind: 'restore', stoppedId }, messages.failed.undo(app.name)).then(
+        (done) => done && say(messages.stopped.restored(app.name)),
+      );
     },
   };
 }

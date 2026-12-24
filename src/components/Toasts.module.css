@@ -42,4 +42,13 @@
       translate: 0 0.75rem;
     }
   }
+
+  /* Room to scroll, so the message never sits on what has focus or ends the page. */
+  :global(html:root[data-message]) {
+    scroll-padding-block-end: calc(var(--bar-block-end) + var(--update-size, 0px) + var(--message-room));
+  }
+
+  :global(html:root[data-message] body) {
+    padding-block-end: calc(var(--update-size, 0px) + var(--message-room));
+  }
 }

@@ -49,6 +49,7 @@ describe('home page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(names()).not.toContain('Immich');
+    expect(await screen.findByText('Immich taken out')).toBeInTheDocument();
   });
 
   it('moves an app, says where it went, and takes it out with undo', async () => {
@@ -63,6 +64,7 @@ describe('home page', () => {
     expect(names()).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(names()[0]).toBe('Pi-hole');
+    expect(await screen.findByText('Pi-hole is back in your rack.')).toBeInTheDocument();
   });
 
   it('warns about an address in a note and refuses a password', async () => {

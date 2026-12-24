@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { Link, Outlet, createMemoryRouter, RouterProvider, useNavigate } from 'react-router';
 import { Dialog } from './Dialog';
-import { ToastProvider, useToasts } from './Toasts';
+import { ToastPages, ToastProvider, useToasts } from './Toasts';
 
 function Page({ undo, inDialog = false }: { undo?: () => void; inDialog?: boolean }) {
   const { say } = useToasts();
@@ -179,4 +180,176 @@ it('is read on the page when the dialog closes as it is raised', async () => {
   await press('Open');
   await press('Take out');
   expect(heard()).toContain('Taken out');
+});
+
+it('keeps count of the visit when a dialog opens and closes', async () => {
+  function Screen() {
+    const { say } = useToasts();
+    const [open, setOpen] = useState(false);
+    return (
+      <main tabIndex={-1}>
+        <button onClick={() => say('Removed', { undo: vi.fn() })}>Remove</button>
+        <button onClick={() => setOpen(true)}>Open</button>
+        {open && (
+          <Dialog title="Sheet" onClose={() => setOpen(false)}>
+            <button>Inside</button>
+          </Dialog>
+        )}
+      </main>
+    );
+  }
+  render(
+    <ToastProvider>
+      <Screen />
+    </ToastProvider>,
+  );
+  await press('Remove');
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+  // Opened and closed from the keyboard, so that only the visit can have disarmed it.
+  screen.getByRole('button', { name: 'Open' }).focus();
+  await userEvent.keyboard('{Enter}');
+  screen.getByRole('button', { name: 'Close' }).focus();
+  await userEvent.keyboard('{Enter}');
+  screen.getByRole('button', { name: 'Remove' }).focus();
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+});
+
+it('is left where it is once something else has been pressed', async () => {
+  show({ undo: vi.fn() });
+  await press('Save');
+  await userEvent.click(screen.getByRole('main'));
+  screen.getByRole('button', { name: 'Save' }).focus();
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus();
+});
+
+it('takes one press of Tab from nowhere, and does not try to go back there', async () => {
+  show({ undo: vi.fn() });
+  await press('Save');
+  (document.activeElement as HTMLElement).blur();
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+  await userEvent.tab();
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'Close message' })).not.toHaveFocus();
+});
+
+function First() {
+  const { say } = useToasts();
+  const navigate = useNavigate();
+  return (
+    <>
+      <button onClick={() => say('Followed', { undo: vi.fn() })}>Follow</button>
+      <button
+        onClick={() => {
+          say('Imported');
+          void navigate('/next');
+        }}
+      >
+        Say and go
+      </button>
+      <button
+        onClick={() => {
+          void Promise.resolve(navigate('/next')).then(() => say('Imported'));
+        }}
+      >
+        Go and say
+      </button>
+      <button
+        onClick={() => {
+          setTimeout(() => {
+            say('Imported');
+            void navigate('/next');
+          }, 10);
+        }}
+      >
+        Later
+      </button>
+      <Link to="/next">Elsewhere</Link>
+      <Link to="?sort=new#top">Sort</Link>
+    </>
+  );
+}
+
+function paged() {
+  const layout = (
+    <ToastProvider>
+      <ToastPages />
+      <main tabIndex={-1}>
+        <Outlet />
+      </main>
+    </ToastProvider>
+  );
+  const router = createMemoryRouter(
+    [
+      {
+        element: layout,
+        children: [
+          { path: '/', element: <First /> },
+          { path: '/next', element: <Link to="/">Home</Link> },
+        ],
+      },
+    ],
+    { initialEntries: ['/next', '/'], initialIndex: 1 },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const follow = (name: string) => userEvent.click(screen.getByRole('link', { name }));
+
+it('does not follow the person to another page', async () => {
+  paged();
+  await press('Follow');
+  await follow('Elsewhere');
+  expect(screen.queryByText('Followed')).not.toBeInTheDocument();
+});
+
+it('goes when the person goes back', async () => {
+  const router = paged();
+  await press('Follow');
+  await act(() => router.navigate(-1));
+  expect(screen.queryByText('Followed')).not.toBeInTheDocument();
+});
+
+it('stays when only the search and the hash change', async () => {
+  paged();
+  await press('Follow');
+  await follow('Sort');
+  expect(screen.getByText('Followed')).toBeInTheDocument();
+});
+
+it.each(['Say and go', 'Go and say', 'Later'])('stays when the same action moves on: %s', async (name) => {
+  paged();
+  await press(name);
+  await screen.findByRole('link', { name: 'Home' });
+  expect(await screen.findByText('Imported')).toBeInTheDocument();
+  // The next move is the person’s own.
+  await follow('Home');
+  expect(screen.queryByText('Imported')).not.toBeInTheDocument();
+});
+
+it('leaves room for itself, and gives it back', async () => {
+  show();
+  await press('Remove');
+  expect(document.documentElement).toHaveAttribute('data-message');
+  await press('Close message');
+  expect(document.documentElement).not.toHaveAttribute('data-message');
+});
+
+it('says what its undo says', async () => {
+  function Screen() {
+    const { say } = useToasts();
+    return <button onClick={() => say('Removed', { undo: () => say('Put back') })}>Remove</button>;
+  }
+  render(
+    <ToastProvider>
+      <Screen />
+    </ToastProvider>,
+  );
+  await press('Remove');
+  await press('Undo');
+  expect(await screen.findByText('Put back')).toBeInTheDocument();
 });

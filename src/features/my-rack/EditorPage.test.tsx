@@ -251,4 +251,29 @@ describe('the rack editor', () => {
     await user.click(button('Save hardware'));
     await waitFor(() => expect(screen.getByRole('textbox', { name: /Memory/ })).toHaveFocus());
   });
+
+  it('says that an undo put the app, or the machine, back', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    const { user } = show(
+      (state) => (
+        <ToastProvider>
+          <EditorPage state={state} />
+        </ToastProvider>
+      ),
+      {
+        start: {
+          ...rack,
+          hardware: [{ id: 'hw_1', kind: 'mini-pc', system: 'proxmox', memoryGb: null, storageTb: null }],
+        },
+      },
+    );
+    await user.click(button('Bravo, media, 2 of 3'));
+    await user.click(button('Take Bravo out'));
+    await user.click(button('Undo'));
+    expect(await screen.findByText('Bravo is back in your rack.')).toBeInTheDocument();
+    await user.click(button('Remove Proxmox'));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Proxmox is back in your rack')).toBeInTheDocument();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+  });
 });
