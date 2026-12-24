@@ -48,6 +48,7 @@ It listens on <http://localhost:3000>, only from the same machine. To share it, 
 | `npm run test:e2e`          | Browser tests against the finished build. Run `npm run build` first |
 | `npm run budget:size`       | Fails if a public page sends too much JavaScript                    |
 | `npm run budget:lighthouse` | Speed, accessibility and best-practice scores                       |
+| `npm run screenshots`       | Takes the pictures in `docs/screenshots` from a running server      |
 | `npm run openapi`           | Rewrites `docs/openapi.json` after a change to the contract         |
 
 The first time you run browser tests, install the browsers with `npx playwright install`. They use Chromium unless you set `BROWSERS=chromium,firefox,webkit`.

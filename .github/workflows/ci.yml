@@ -42,6 +42,14 @@ jobs:
       - run: npm run build
       - run: npm run test:e2e
         env: { BROWSERS: '${{ matrix.browser }}' }
+      - name: Take pictures of the whole site
+        if: ${{ !cancelled() }}
+        run: |
+          PORT=4180 API_MODE=mock MOCK_DELAY=0 node server/index.ts &
+          sleep 3
+          npm run screenshots
+        env:
+          { BROWSER: '${{ matrix.browser }}', BASE: 'http://localhost:4180', OUT: test-results/screenshots }
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:

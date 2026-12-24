@@ -71,7 +71,7 @@ accounts apart. Safety comes from deleting instead.
   after signing out is not kept.
 - The catalogue shared between visitors is fetched without cookies, and only once the service has said
   this is a visitor. Until then answers are treated as personal.
-- The pages do the same from their side with `clearPrivateData()`, which should also call
+- The pages do the same from their side with `clearPrivateData()`, which also calls
   `askToForget()` so that answers already on their way are not kept.
 
 One limit: a session that ends elsewhere (expiry, or signing out on another device) is noticed at the

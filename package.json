@@ -18,7 +18,8 @@
     "test:e2e": "playwright test --trace off",
     "openapi": "node scripts/build-openapi.ts",
     "budget:size": "node scripts/check-size.ts",
-    "budget:lighthouse": "CHROME_PATH=\"${CHROME_PATH:-$(command -v /opt/pw-browsers/chromium)}\" lhci autorun",
+    "budget:lighthouse": "node scripts/check-lighthouse.ts",
+    "screenshots": "node scripts/take-screenshots.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "PORT=4173 API_MODE=mock MOCK_DELAY=0 node server/index.ts",
+      "startServerCommand": "node server/index.ts",
       "startServerReadyPattern": "Ready on",
       "url": ["http://localhost:4173/", "http://localhost:4173/@ada", "http://localhost:4173/apps/jellyfin"],
       "numberOfRuns": 3,

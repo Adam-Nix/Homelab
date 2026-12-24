@@ -321,6 +321,7 @@
     .nav a {
       display: flex;
       gap: var(--s3);
+      align-items: center;
       justify-content: flex-start;
       min-block-size: var(--target);
       padding: var(--s2) var(--s4) var(--s2) var(--gutter);

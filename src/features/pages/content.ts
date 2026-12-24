@@ -144,11 +144,12 @@ export const privacy: Page = {
         {
           list: [
             'The practice rack from the home page. We don’t receive it unless you keep it with an account.',
-            `Saved copies of your own rack and up to ${offlineRacks} racks you looked at, so they open without a connection.`,
+            `Saved copies of pages you opened, including your own rack and up to ${offlineRacks} others, so they open without a connection.`,
             'Changes you made while offline, until they are sent.',
+            'Whether you said no to installing the app, and this device’s number for push notifications if you turned them on.',
           ],
         },
-        'Signing out or deleting your account is meant to clear the saved copies. Clearing this site’s data in your browser removes all of it.',
+        'Signing out or deleting your account clears the saved copies and any changes not yet sent. Clearing this site’s data in your browser removes all of it.',
       ],
     },
     {
