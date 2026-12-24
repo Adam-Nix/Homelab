@@ -51,3 +51,4 @@ Newest last. Each says what was chosen, why, and what it costs.
 36. **A display name may be a real one, so only addresses, hosts and secrets are questioned,** as in the bio.
 37. **Only a rack carries a version (`ETag`).** Settings, want to try and follows are one person's short lists and switches, where the last change winning loses nothing worth a dialog. For the same reason the want-to-try and following lists come whole, not in pages.
 38. **Nobody is asked about push messages on the settings page until they are allowed.** Before that there can be no subscription, and asking crashes a page in WebKit's Linux build.
+39. **Undoing a block brings back your follow, not theirs.** A block ends both, and only your own can be made again for you.

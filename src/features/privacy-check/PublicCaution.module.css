@@ -4,4 +4,14 @@
     gap: var(--s2);
     justify-items: start;
   }
+
+  .words {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  /* With nothing to say it stays for screen readers, and takes no gap in the layout. */
+  .caution:not(:has(button)) {
+    position: absolute;
+  }
 }

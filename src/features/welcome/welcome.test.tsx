@@ -26,6 +26,7 @@ const app = (slug: string | null, name: string): AppRef => ({
 });
 const jellyfin = app('jellyfin', 'Jellyfin');
 const immich = app('immich', 'Immich');
+const vaultwarden: AppRef = { ...app('vaultwarden', 'Vaultwarden'), caution: 'password-manager' };
 
 const item = (of: AppRef) => ({
   id: `item-${of.name}`,
@@ -90,6 +91,7 @@ function open(
           items: [
             { ...jellyfin, images: [] },
             { ...immich, images: [] },
+            { ...vaultwarden, images: [] },
           ],
           nextCursor: null,
         },
@@ -305,5 +307,37 @@ describe('first run', () => {
     // Only the address matters to the title.
     const args = { location: { search } } as unknown as Parameters<typeof meta>[0];
     expect(meta(args)[0]?.title).toMatch(new RegExp(`^${step} · Set up your rack · `));
+  });
+});
+
+describe('listing a password manager in public during the first run', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
+
+  const note = 'Vaultwarden: Your rack is public';
+  const notes = () =>
+    [...document.querySelectorAll('[aria-live="polite"]')].filter((one) => one.textContent.startsWith(note));
+  const linkOnly = () => screen.getByRole('button', { name: 'Make my rack link-only' });
+
+  it('says so once when it is pressed in the grid, and can make the rack link-only', async () => {
+    const { user } = open();
+    const pick = await screen.findByRole('button', { name: 'Vaultwarden' });
+    expect(notes()).toHaveLength(0);
+    await user.click(pick);
+    expect(notes()).toHaveLength(1);
+    await user.click(linkOnly());
+    expect(edit).toHaveBeenLastCalledWith({ kind: 'rack', input: { visibility: 'link' } });
+  });
+
+  it('says so where the visibility is chosen, only while public is chosen', async () => {
+    const { user } = open([vaultwarden], '/welcome?step=3');
+    expect(notes()).toHaveLength(1);
+    await user.click(screen.getByRole('radio', { name: /^Private/ }));
+    expect(notes()).toHaveLength(0);
+    await user.click(screen.getByRole('radio', { name: /^Public/ }));
+    await user.click(linkOnly());
+    expect(edit).toHaveBeenLastCalledWith({ kind: 'rack', input: { visibility: 'link' } });
   });
 });

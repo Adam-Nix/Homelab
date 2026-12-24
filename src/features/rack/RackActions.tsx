@@ -91,7 +91,7 @@ function Compare({ handle }: { handle: string }) {
 }
 
 function More({ rack: { owner, viewer }, linkKey }: RackActionsProps) {
-  const { run } = usePersonActions(owner);
+  const { run } = usePersonActions(owner, viewer.isFollowing);
   const [reporting, setReporting] = useState(false);
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);

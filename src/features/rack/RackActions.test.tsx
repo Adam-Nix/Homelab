@@ -12,10 +12,9 @@ import { RackActions } from './RackActions';
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
 
 const api = Object.fromEntries(
-  ['followPerson', 'mutePerson', 'unmutePerson', 'createReport'].map((name) => [
-    name,
-    vi.fn(() => Promise.resolve({ data: null })),
-  ]),
+  ['followPerson', 'mutePerson', 'unmutePerson', 'blockPerson', 'unblockPerson', 'createReport'].map(
+    (name) => [name, vi.fn(() => Promise.resolve({ data: null }))],
+  ),
 );
 
 beforeEach(() => vi.mocked(browserApi).mockResolvedValue(api as never));
@@ -139,4 +138,26 @@ it('says why a report with a password in it is refused, beside the field', async
   expect(detail).toHaveAttribute('aria-invalid', 'true');
   await userEvent.type(detail, 'x');
   expect(screen.queryByText(/has a key or a password in it/)).not.toBeInTheDocument();
+});
+
+describe('undoing a block', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const blockThenUndo = async (isFollowing: boolean) => {
+    show(rack('ada', { viewer: { isFollowing } }));
+    await userEvent.click(button('Block'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await screen.findByText('Ada is no longer blocked');
+  };
+
+  it('follows again someone you followed', async () => {
+    await blockThenUndo(true);
+    expect(api.followPerson).toHaveBeenCalledWith({ params: { handle: 'ada' } });
+  });
+
+  it('follows nobody you were not following', async () => {
+    await blockThenUndo(false);
+    expect(api.unblockPerson).toHaveBeenCalled();
+    expect(api.followPerson).not.toHaveBeenCalled();
+  });
 });

@@ -26,6 +26,8 @@ export interface ComposeImportProps {
   onFilled?: () => void;
   visibility: Visibility;
   onLinkOnly: () => void;
+  /** The screen around this one already shows the note about public racks. */
+  noted?: boolean;
 }
 
 /**
@@ -125,6 +127,7 @@ export default function ComposeImport(props: ComposeImportProps) {
         onConfirm={onConfirm}
         visibility={props.visibility}
         onLinkOnly={props.onLinkOnly}
+        noted={props.noted}
         onAgain={() => {
           startedAgain.current = true;
           setFound(null);

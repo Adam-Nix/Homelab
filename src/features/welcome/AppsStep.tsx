@@ -13,6 +13,7 @@ import type { MyRackState, RackEdit } from '~/offline/rack-edit';
 import { ProblemHint } from '../auth/ProblemHint';
 import { addInputFor } from '../add-app/custom-app';
 import { DraftHeld } from './DraftHeld';
+import { PublicCaution } from '../privacy-check/PublicCaution';
 import { messages } from './messages';
 import { UnwrittenNotes } from './UnwrittenNotes';
 import { useDraftImport } from './use-draft-import';
@@ -76,6 +77,9 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   }, [added, stuck]);
   const { items } = mine.rack;
   const ownAppIds = items.map((item) => item.app.id);
+  const listed = items.map((item) => item.app);
+  // Said once on this step: the compose review keeps quiet while the note below is showing.
+  const noted = mine.rack.visibility === 'public' && listed.some((app) => app.caution);
 
   /** `done` is said with the count it led to, in one go, so that neither is heard with an old other. */
   async function change(key: string, edit: () => Promise<{ rack: MyRack }>, done: string) {
@@ -97,6 +101,9 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
     const stopped = rack.stopped.find((one) => one.app.id === app.id);
     return stopped ? mine.edit({ kind: 'forget', stoppedId: stopped.id }) : { rack };
   }
+
+  const linkOnly = () =>
+    void change('visibility', () => mine.edit({ kind: 'rack', input: { visibility: 'link' } }), '');
 
   const toggle = (app: CatalogueApp) => {
     const item = items.find((one) => one.app.id === app.id);
@@ -171,6 +178,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
       <p role="status" className="visuallyHidden">
         {said}
       </p>
+      <PublicCaution apps={listed} visibility={mine.rack.visibility} onLinkOnly={linkOnly} />
       {error !== null && <ProblemHint error={error} />}
       <div className={styles.more}>
         <div className={styles.actions}>
@@ -210,13 +218,8 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
                 onConfirm={confirm}
                 busy={busy !== null}
                 visibility={mine.rack.visibility}
-                onLinkOnly={() =>
-                  void change(
-                    'visibility',
-                    () => mine.edit({ kind: 'rack', input: { visibility: 'link' } }),
-                    '',
-                  )
-                }
+                noted={noted}
+                onLinkOnly={linkOnly}
               />
             </div>
           )}

@@ -24,6 +24,7 @@ interface ImportReviewProps {
   onAgain: () => void;
   visibility: Visibility;
   onLinkOnly: () => void;
+  noted?: boolean;
 }
 
 const text = messages.review;
@@ -79,7 +80,9 @@ export function ImportReview(props: ImportReviewProps) {
               </li>
             ))}
           </ul>
-          <PublicCaution apps={chosen} visibility={props.visibility} onLinkOnly={props.onLinkOnly} />
+          {!props.noted && (
+            <PublicCaution apps={chosen} visibility={props.visibility} onLinkOnly={props.onLinkOnly} />
+          )}
           <div className={styles.actions}>
             <Button
               look="main"

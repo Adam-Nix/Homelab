@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { Want } from '~/api/contract/account';
+import type { AppRef } from '~/api/contract/catalogue';
 import type { ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
@@ -12,6 +13,8 @@ import { messages } from './messages';
 /** What happened after "Installed it", as the page says it. */
 export interface Installed {
   text: string;
+  /** The app that has just joined the rack, so that a word can be said about listing it. */
+  added?: AppRef;
 }
 
 /** Racks, comparisons, app pages and the roundup all depend on what you run. */
@@ -21,7 +24,10 @@ function describe(want: Want, rack: MyRack): Installed {
   const [top] = rack.items;
   // Already in the rack: the service only takes it off the list, and credits nobody.
   if (top?.app.id !== want.app.id) return { text: messages.page.alreadyThere(want.app.name) };
-  return { text: messages.page.installed(want.app.name, top.creditedTo?.displayName ?? null) };
+  return {
+    text: messages.page.installed(want.app.name, top.creditedTo?.displayName ?? null),
+    added: want.app,
+  };
 }
 
 /** Which saved apps have a request on the way. A second press on one is ignored. */

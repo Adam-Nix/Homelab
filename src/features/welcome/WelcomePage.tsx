@@ -9,6 +9,7 @@ import { appKey } from '~/offline/identity';
 import type { RackEdit } from '~/offline/rack-edit';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
+import { PublicCaution } from '../privacy-check/PublicCaution';
 import { AppsStep } from './AppsStep';
 import { DoneStep } from './DoneStep';
 import { HardwareStep } from './HardwareStep';
@@ -41,6 +42,17 @@ export function WelcomePage() {
   const [waiting, setWaiting] = useState(false);
   const [chosen, setChosen] = useState<Visibility | null>(null);
   const visibility = chosen ?? mine.rack.visibility;
+
+  /** Saved at once, as the button says, without moving on a step. */
+  async function linkOnly() {
+    setError(null);
+    try {
+      await mine.edit({ kind: 'rack', input: { visibility: 'link' } });
+      setChosen(null);
+    } catch (problem) {
+      setError(problem);
+    }
+  }
 
   useEffect(() => {
     if (shown.current === step) return;
@@ -105,6 +117,11 @@ export function WelcomePage() {
                 onChange={setChosen}
               />
             </fieldset>
+            <PublicCaution
+              apps={mine.rack.items.map((item) => item.app)}
+              visibility={visibility}
+              onLinkOnly={() => void linkOnly()}
+            />
           </form>
         )}
         {step === last && <DoneStep rack={mine.rack} />}
