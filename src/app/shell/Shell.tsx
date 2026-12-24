@@ -4,6 +4,7 @@ import { appConfig } from '~/app.config';
 import type { Session } from '~/api/contract/account';
 import { Icon, type IconName } from '~/components/Icon';
 import { messages } from '../messages';
+import { focusHeading } from '../focus-heading';
 import { useSession } from '../session';
 import { useSite } from '../site';
 import { Brand } from './Brand';
@@ -96,17 +97,14 @@ function LoadingBar() {
   );
 }
 
-/** After a page change, reading starts at the new page's heading, which announces it too. */
+/** After a page change, not after a change of search or hash. */
 function useFocusOnNavigate() {
   const { pathname } = useLocation();
   const previous = useRef(pathname);
   useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
-    const heading = document.querySelector<HTMLElement>('main h1');
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    focusHeading();
   }, [pathname]);
 }
 

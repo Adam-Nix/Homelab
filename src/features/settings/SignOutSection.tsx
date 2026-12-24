@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { Button } from '~/components/Button';
+import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import { ProblemHint } from '../auth/ProblemHint';
 import { useFocusNext } from '../auth/use-focus-next';
@@ -13,6 +14,7 @@ const text = messages.signOut;
 
 export function SignOutSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [waiting, setWaiting] = useState(0);
+  const hydrated = useHydrated();
   // The service first: if it cannot be reached, nothing on this device is touched.
   const out = useMutation({
     mutationFn: async () => (await browserApi()).signOut(),
@@ -60,7 +62,7 @@ export function SignOutSection({ onSignedOut }: { onSignedOut: () => void }) {
         </>
       ) : (
         <div ref={buttons}>
-          <Button data-safe busy={busy} onClick={() => void ask()}>
+          <Button data-safe busy={busy} disabled={!hydrated} onClick={() => void ask()}>
             {text.action}
           </Button>
         </div>

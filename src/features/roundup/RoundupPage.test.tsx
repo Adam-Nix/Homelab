@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import type { Roundup } from '~/api/contract/account';
-import { answer, appRef, renderScreen, someone } from '~/features/wants/test-screen';
+import { answer, appRef, renderScreen, someone } from '../../../tests/support/signed-in-screen';
 import { RoundupPage } from './RoundupPage';
 
 const api = vi.hoisted(() => ({

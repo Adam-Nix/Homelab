@@ -2,7 +2,10 @@ import { browserApi } from '~/api/browser-client';
 import { creationOptions, credentialJson, requestOptions } from './passkey';
 
 /** Makes a passkey on this device and hands it to the service, which signs the person in. */
-export async function registerPasskey(who: { handle: string; displayName: string }, inviteCode?: string) {
+export async function registerPasskey(
+  who: { handle: string; displayName: string; acceptPrivacyWarning?: boolean },
+  inviteCode?: string,
+) {
   const api = await browserApi();
   const { data } = await api.passkeyRegisterOptions({ body: who });
   // With `publicKey` set, the browser can only give back a public key credential, or throw.

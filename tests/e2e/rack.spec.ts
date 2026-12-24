@@ -445,6 +445,7 @@ test.describe('when the service fails', () => {
       await mend();
       await tryAgain(page).click();
       await expect(heading(page, 'Ada’s rack')).toBeVisible();
+      await expect(heading(page, 'Ada’s rack')).toBeFocused();
     });
   }
 

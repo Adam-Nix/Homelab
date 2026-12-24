@@ -24,3 +24,18 @@ for (const { path, as } of screens) {
     await expectNoSidewaysScroll(page);
   });
 }
+
+test('app names on the first run are not squeezed to a letter a line', async ({ page, context }) => {
+  await signIn(context, 'ada');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/welcome');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('html { font-size: 200% !important }');
+    document.adoptedStyleSheets = [sheet];
+  });
+  const name = page.getByRole('button', { name: /Paperless/ }).locator('span');
+  // Wide enough for the longest word of a common app's name.
+  await expect.poll(async () => (await name.boundingBox())?.width).toBeGreaterThan(150);
+});

@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { MyRack } from '~/api/contract/racks';
 import { ApiError, problemTypes } from '~/api/errors';
@@ -7,7 +8,7 @@ import type { RackEdit } from '~/offline/rack-edit';
 import { useMyRack } from '~/offline/use-my-rack';
 import { meta } from '../../routes/welcome';
 import { answer, renderScreen } from '../../../tests/support/screen';
-import { readDraft, saveDraft } from '../draft/draft-rack';
+import { readDraft, readHeldDraft, saveDraft, saveHeldDraft } from '../draft/draft-rack';
 import { WelcomePage } from './WelcomePage';
 
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
@@ -40,6 +41,7 @@ function open(
   items: AppRef[] = [],
   path = '/welcome',
   save?: () => Promise<{ status: 'saved'; rack: MyRack }>,
+  noted?: string,
 ) {
   const rack = {
     owner: { handle: 'jo', displayName: 'Jo', sample: false, bio: '', joinedAt: '2026-01-01T00:00:00Z' },
@@ -50,7 +52,8 @@ function open(
     stopped: [],
   } as unknown as MyRack;
   // Enough of the real thing: what is added shows, and an app already there is passed by.
-  let now = rack;
+  const listeners = new Set<() => void>();
+  let now = noted ? { ...rack, items: [{ ...item(jellyfin), note: noted }] } : rack;
   const put = (of: AppRef, note = '') =>
     now.items.some((one) => one.app.id === of.id)
       ? now
@@ -58,17 +61,28 @@ function open(
   edit.mockImplementation((change) => {
     if (change.kind === 'add') now = put(change.app);
     if (change.kind === 'import') for (const one of change.items) now = put(one.app, one.input.note);
+    if (change.kind === 'remove')
+      now = { ...now, items: now.items.filter((one) => one.id !== change.itemId) };
     if (change.kind === 'note') {
       const items = now.items.map((one) => (one.id === change.itemId ? { ...one, note: change.note } : one));
       now = { ...now, items };
     }
+    listeners.forEach((listener) => listener());
     return Promise.resolve({ status: 'saved', rack: now });
   });
   if (save) edit.mockImplementation(save);
   // Only what the first run reads.
-  vi.mocked(useMyRack).mockImplementation(
-    () => ({ rack: now, edit }) as unknown as ReturnType<typeof useMyRack>,
-  );
+  // Like the real one, it draws the page again when the rack changes.
+  vi.mocked(useMyRack).mockImplementation(function useRack() {
+    const current = useSyncExternalStore(
+      (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      () => now,
+    );
+    return { rack: current, edit } as unknown as ReturnType<typeof useMyRack>;
+  });
   answer({
     listApps: () =>
       Promise.resolve({
@@ -85,6 +99,8 @@ function open(
   return { ...view, user: userEvent.setup() };
 }
 
+/** The draft wherever it is, as the visitor's or held for the account. */
+const stored = () => readDraft() ?? readHeldDraft('jo');
 const draft = (note = '') => saveDraft({ finish: 'charcoal', items: [{ app: jellyfin, note }] });
 const sentNotes = () =>
   edit.mock.calls.flatMap(([change]) =>
@@ -103,6 +119,18 @@ describe('first run', () => {
     expect(edit.mock.calls[0]?.[0]).toMatchObject({ kind: 'add', input: { appId: 'id-Immich' } });
   });
 
+  it('announces what was just done together with the count it led to', async () => {
+    const { user } = open();
+    const immichButton = await screen.findByRole('button', { name: 'Immich' });
+    const said = () => screen.getAllByRole('status').map((region) => region.textContent);
+    await user.click(immichButton);
+    expect(said()).toContain('Immich added to your rack. 1 app in your rack.');
+    await user.click(immichButton);
+    expect(said()).toContain('Immich taken out. 0 apps in your rack.');
+    // The count on screen is in no live region, so it cannot be read with the last action.
+    expect(screen.getByText('0 apps in your rack.')).not.toHaveAttribute('role');
+  });
+
   it('does not take out an app that was in the rack already', async () => {
     const { user } = open([jellyfin]);
     const unit = await screen.findByRole('button', { name: /Jellyfin.*Already in your rack/ });
@@ -118,7 +146,7 @@ describe('first run', () => {
     expect(sentNotes()).toEqual([
       { custom: { name: 'My thing', category: 'media' }, acceptPrivacyWarning: true, note: 'Mine.' },
     ]);
-    expect(readDraft()).toBeNull();
+    expect(stored()).toBeNull();
   });
 
   it('sends the draft once when the step is left and come back to meanwhile', async () => {
@@ -172,17 +200,68 @@ describe('first run', () => {
       note: 'Reach it on 192.168.1.10',
       acceptPrivacyWarning: true,
     });
-    expect(readDraft()).toBeNull();
+    expect(stored()).toBeNull();
   });
 
-  it('keeps the draft when a note could not go beside the one already written', async () => {
-    draft('From before');
-    const rack = { items: [{ ...item(jellyfin), note: 'Another' }] } as unknown as MyRack;
-    open([], '/welcome', () => Promise.resolve({ status: 'saved', rack }));
-    await vi.waitFor(() => expect(edit).toHaveBeenCalled());
-    await act(() => Promise.resolve());
-    expect(readDraft()).not.toBeNull();
-    expect(edit).toHaveBeenCalledTimes(1);
+  it('shows a note its app had no room for, and can use it', async () => {
+    saveDraft({ finish: 'charcoal', items: [{ app: jellyfin, note: 'Typed before' }] });
+    open([], '/welcome', undefined, 'Written since');
+    expect(await screen.findByText(/^Jellyfin kept the note it had/)).toBeVisible();
+    expect(screen.getByText('You typed: Typed before')).toBeVisible();
+    expect(stored()).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Use the typed note for Jellyfin' }));
+    expect(edit).toHaveBeenLastCalledWith({
+      kind: 'note',
+      itemId: 'item-Jellyfin',
+      note: 'Typed before',
+      acceptPrivacyWarning: true,
+    });
+    expect(stored()).toBeNull();
+    expect(screen.queryByText(/kept the note it had/)).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveTextContent(/^We added the 1 app/);
+  });
+
+  it('says what is true after a reload when a private note’s app has a note already', async () => {
+    draft('Reach it on 192.168.1.10');
+    open([], '/welcome', undefined, 'Written since');
+    expect(await screen.findByText(/^Jellyfin kept the note it had/)).toBeVisible();
+    expect(screen.queryByText(/aren’t in your rack yet/)).not.toBeInTheDocument();
+    expect(screen.getByText(/This looks like it has a network address/)).toBeVisible();
+    expect(edit).not.toHaveBeenCalled();
+  });
+
+  it('says the apps are in when only a private note is still out', async () => {
+    draft('Reach it on 192.168.1.10');
+    open([jellyfin]);
+    expect(await screen.findByText(/^Your apps are in your rack\./)).toBeVisible();
+    expect(screen.queryByText(/aren’t in your rack yet/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the notes off' }));
+    expect(edit).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
+  });
+
+  it('can let the typed note go', async () => {
+    draft('Typed before');
+    open([], '/welcome', undefined, 'Written since');
+    await userEvent.click(await screen.findByRole('button', { name: 'Let the typed note for Jellyfin go' }));
+    // The app was there already, so nothing is sent for it.
+    expect(edit).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
+  });
+
+  it('does not offer one person’s draft to the next', async () => {
+    saveHeldDraft({ finish: 'charcoal', items: [{ app: jellyfin, note: 'Theirs' }], owner: 'someone-else' });
+    open();
+    await screen.findByRole('button', { name: 'Jellyfin' });
+    expect(edit).not.toHaveBeenCalled();
+    expect(readHeldDraft('someone-else')).not.toBeNull();
+  });
+
+  it('marks a held draft as this person’s', async () => {
+    draft('Reach it on 192.168.1.10');
+    open();
+    await screen.findByRole('textbox', { name: 'Note for Jellyfin' });
+    expect(readHeldDraft('jo')).not.toBeNull();
   });
 
   it('offers the three choices by the names the editor uses', async () => {
@@ -197,7 +276,7 @@ describe('first run', () => {
     edit.mockRejectedValueOnce(new ApiError({ type: problemTypes.looksPrivate, title: 'x', status: 422 }));
     open();
     expect(await screen.findByRole('textbox', { name: 'Note for Jellyfin' })).toBeVisible();
-    expect(readDraft()).not.toBeNull();
+    expect(stored()).not.toBeNull();
   });
 
   it('says the rack is public until step 3', async () => {

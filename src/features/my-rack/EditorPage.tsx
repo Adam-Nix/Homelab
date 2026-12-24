@@ -65,7 +65,6 @@ export function EditorPage({ state }: { state: MyRackState }) {
     <div className={styles.page} data-open={open && !drawer.phone ? true : undefined} ref={page}>
       <EditorHeader rack={rack} />
       <div className={styles.rack}>
-        <SyncStatus state={state} />
         {items.length > longRack && (
           <p className={styles.jump}>
             <a href="#stopped">{messages.jump.stopped}</a>
@@ -73,6 +72,7 @@ export function EditorPage({ state }: { state: MyRackState }) {
           </p>
         )}
         <RackEditor
+          status={<SyncStatus state={state} />}
           label={rackMessages.rackLabel(owner.displayName, items.length)}
           items={items}
           hardware={rack.hardware}

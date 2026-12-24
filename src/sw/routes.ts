@@ -105,7 +105,8 @@ export async function checkAccount() {
 }
 
 const offlinePage = async (): Promise<Response> =>
-  (await caches.match('/offline', { cacheName: shellCache, ignoreSearch: true })) ?? Response.error();
+  (await caches.match('/offline', { cacheName: shellCache, ignoreSearch: true, ignoreVary: true })) ??
+  Response.error();
 
 /**
  * The offline page has to be opened at its own address: served under another,
@@ -118,9 +119,10 @@ function toOffline(address: string) {
   return Response.redirect(target.href, 302);
 }
 
-function networkFirst(cacheName: string, options: Parameters<typeof keeping>[1]) {
+function networkFirst(cacheName: string, options: Parameters<typeof keeping>[1], fetchOptions?: RequestInit) {
+  const plugins = [keeping(cacheName, options)];
   const make = (timeout: object) =>
-    new NetworkFirst({ cacheName, ...timeout, matchOptions, plugins: [keeping(cacheName, options)] });
+    new NetworkFirst({ cacheName, ...timeout, matchOptions, plugins, ...(fetchOptions && { fetchOptions }) });
   return { quick: make({ networkTimeoutSeconds }), patient: make({}) };
 }
 
@@ -145,7 +147,9 @@ interface Handled {
 }
 
 function dataStrategy(cacheName: string, max: number, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
-  const strategies = networkFirst(cacheName, { max, label: true, ...extra });
+  // Past the browser's own cache: there, a second request for an address waits for the first,
+  // so one that hangs would hold back every later one.
+  const strategies = networkFirst(cacheName, { max, label: true, ...extra }, { cache: 'no-store' });
   return async (options: Handled) => (await pick(cacheName, strategies, options.request.url)).handle(options);
 }
 

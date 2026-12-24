@@ -28,7 +28,10 @@ export interface ComposeImportProps {
   onLinkOnly: () => void;
 }
 
-/** Turns a pasted compose file into a list of apps to confirm. Load it with `lazy()`. */
+/**
+ * Turns a pasted compose file into a list of apps to confirm. A screen that only
+ * sometimes shows it loads it with `lazy()`.
+ */
 export default function ComposeImport(props: ComposeImportProps) {
   const { ownAppIds, onConfirm, busy, initialText, onFilled } = props;
   // The text only ever lives in the field itself, never in state.

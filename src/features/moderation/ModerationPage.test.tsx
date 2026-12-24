@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Report } from '~/api/contract/account';
 import { ApiError } from '~/api/errors';
-import { answer, renderScreen, someone } from '~/features/wants/test-screen';
+import { answer, renderScreen, someone } from '../../../tests/support/signed-in-screen';
 import { ModerationPage } from './ModerationPage';
 
 const api = vi.hoisted(() => ({ listReports: vi.fn(), decideReport: vi.fn() }));

@@ -26,9 +26,10 @@ export const messages = {
     checking: 'Checking the handle…',
     free: (handle: string) => `@${handle} is free.`,
     notChecked: 'We couldn’t check that handle just now. You can still carry on.',
-    passkeyTitle: 'Sign up with a passkey',
-    passkeyText: 'Your device makes it. You unlock it the way you unlock the device.',
-    passkey: 'Create account with a passkey',
+    passkeyTitle: 'With a passkey',
+    passkeyText:
+      'Your device makes it, and you confirm it’s you the way you do on the device: a fingerprint, your face or a PIN.',
+    passkey: 'Sign up with a passkey',
     noPasskey: 'This browser can’t make passkeys, so use an email link.',
     cancelled: 'No passkey was made, and nothing happened. Try again or use email.',
     already: 'This device already has a passkey for this site. Sign in with it instead.',
@@ -65,10 +66,11 @@ export const messages = {
     newLink: 'Get a new link',
     signedIn: (name: string) => `You’re signed in as ${name}. Using this link signs you out of that account.`,
     finishAndDelete: (count: number) =>
-      `Sign in and delete ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
-    ownKept: 'Nothing is deleted if the link is for your own account.',
-    waiting: (count: number) =>
-      `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${count === 1 ? 'it' : 'them'}.`,
+      `Sign in, even if it deletes ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
+    waiting: (count: number) => {
+      const them = count === 1 ? 'it' : 'them';
+      return `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${them}. Your own account keeps ${them}.`;
+    },
     stay: (name: string) => `Stay signed in as ${name}`,
   },
   practice: {

@@ -27,7 +27,7 @@ export type Session = z.infer<typeof Session>;
 /** WebAuthn's own JSON format, passed straight to the browser. */
 const WebAuthnJson = z.record(z.string(), z.unknown());
 export const PasskeyOptions = z.object({ challengeId: Id, publicKey: WebAuthnJson });
-export const RegisterOptionsInput = z.object({ handle: Handle, displayName: DisplayName });
+export const RegisterOptionsInput = z.object({ handle: Handle, displayName: DisplayName, ...Accept });
 export const PasskeyAnswer = z.object({ challengeId: Id, credential: WebAuthnJson });
 export const RegisterPasskey = z.extend(PasskeyAnswer, { inviteCode: z.optional(z.string()) });
 
@@ -35,7 +35,7 @@ export const EmailLinkInput = z.object({
   email: Email,
   /** Present when signing up, absent when signing in. */
   signUp: z.optional(
-    z.object({ handle: Handle, displayName: DisplayName, inviteCode: z.optional(z.string()) }),
+    z.object({ handle: Handle, displayName: DisplayName, inviteCode: z.optional(z.string()), ...Accept }),
   ),
   /** An internal path to open afterwards. The server checks it as well. */
   next: z.optional(z.string().check(z.maxLength(200))),

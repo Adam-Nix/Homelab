@@ -5018,6 +5018,9 @@
           },
           "displayName": {
             "$ref": "#/components/schemas/DisplayName"
+          },
+          "acceptPrivacyWarning": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5128,6 +5131,9 @@
               },
               "inviteCode": {
                 "type": "string"
+              },
+              "acceptPrivacyWarning": {
+                "type": "boolean"
               }
             },
             "required": [

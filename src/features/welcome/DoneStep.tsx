@@ -3,6 +3,7 @@ import type { MyRack } from '~/api/contract/racks';
 import { useSite } from '~/app/site';
 import { Button, ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
+import { useHydrated } from '~/components/hydration';
 import { InstallOffer } from '../pwa/InstallOffer';
 import { Rack } from '../rack/Rack';
 import { UnitDetails } from '../rack/UnitDetails';
@@ -17,6 +18,7 @@ const text = messages.done;
 /** The finished rack: something worth showing someone. */
 export function DoneStep({ rack }: { rack: MyRack }) {
   const site = useSite();
+  const hydrated = useHydrated();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const detailsId = useId();
@@ -25,7 +27,7 @@ export function DoneStep({ rack }: { rack: MyRack }) {
   return (
     <>
       <p>{rack.items.length > 0 ? text.lead : text.empty}</p>
-      <div className={styles.rack}>
+      <fieldset className={styles.rack} disabled={!hydrated}>
         <Rack
           label={rackMessages.rackLabel(rack.owner.displayName, rack.items.length)}
           items={rack.items}
@@ -36,7 +38,7 @@ export function DoneStep({ rack }: { rack: MyRack }) {
           onToggle={setOpenKey}
           now={Date.parse(site.renderedAt)}
         />
-      </div>
+      </fieldset>
       {open && (
         <Dialog shape="sheet" title={open.app.name} onClose={() => setOpenKey(null)}>
           <div id={detailsId}>
@@ -48,7 +50,7 @@ export function DoneStep({ rack }: { rack: MyRack }) {
         <ButtonLink look="main" to={`/@${rack.owner.handle}`}>
           {text.go}
         </ButtonLink>
-        <Button icon="share" onClick={() => setSharing(true)}>
+        <Button icon="share" disabled={!hydrated} onClick={() => setSharing(true)}>
           {text.share}
         </Button>
       </div>

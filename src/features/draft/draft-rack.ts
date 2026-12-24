@@ -10,9 +10,13 @@ export interface DraftRack {
   /** Top of the rack first. */
   items: { app: AppRef; note: string }[];
   finish: Finish;
+  /** The handle of whoever it has been held for. Nobody else is offered it. */
+  owner?: string;
 }
 
 const storageKey = 'draft-rack';
+/** Apart from the visitor's own, so that nothing done as a visitor can write over it. */
+const heldKey = 'draft-rack-held';
 /** Written as a record so that a new cable colour cannot be forgotten here. */
 const cables: Record<Cable, true> = {
   red: true,
@@ -56,9 +60,9 @@ function unique(items: DraftRack['items']) {
   });
 }
 
-export function readDraft(): DraftRack | null {
+function read(key: string): DraftRack | null {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (!isRecord(saved) || !Array.isArray(saved.items)) return null;
     const items = unique(saved.items.filter(isItem));
     // Nothing usable left of a rack that had something: better to start again.
@@ -66,6 +70,7 @@ export function readDraft(): DraftRack | null {
     return {
       items,
       finish: finishes.includes(saved.finish) ? (saved.finish as Finish) : 'charcoal',
+      ...(typeof saved.owner === 'string' ? { owner: saved.owner } : {}),
     };
   } catch {
     // Storage can be blocked or damaged. Either way there is no draft to show.
@@ -73,20 +78,73 @@ export function readDraft(): DraftRack | null {
   }
 }
 
-/** False when the browser will not store anything. The draft still works until the page closes. */
-export function saveDraft(draft: DraftRack) {
+function write(key: string, draft: DraftRack) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(draft));
+    localStorage.setItem(key, JSON.stringify(draft));
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearDraft() {
+function remove(key: string) {
   try {
-    localStorage.removeItem(storageKey);
+    localStorage.removeItem(key);
   } catch {
     // Nothing was stored, so there is nothing to clear.
   }
+}
+
+/** A held draft stored before it had a place of its own is moved there. */
+function moveHeld() {
+  const found = read(storageKey);
+  if (found?.owner && write(heldKey, found)) remove(storageKey);
+}
+
+/** The visitor's own rack. */
+export function readDraft(): DraftRack | null {
+  moveHeld();
+  return read(storageKey);
+}
+
+/** False when the browser will not store anything. The draft still works until the page closes. */
+export function saveDraft({ items, finish }: DraftRack) {
+  moveHeld();
+  return write(storageKey, { items, finish });
+}
+
+/** The draft held for this account, if there is one. */
+export function readHeldDraft(handle: string): DraftRack | null {
+  moveHeld();
+  const found = read(heldKey);
+  return found?.owner === handle ? found : null;
+}
+
+export const saveHeldDraft = (draft: DraftRack & { owner: string }) => write(heldKey, draft);
+
+/**
+ * The draft for this person's rack. A visitor's becomes theirs by being looked
+ * at, so that whoever signs in here next is not offered it.
+ */
+export function claimDraft(handle: string): DraftRack | null {
+  const held = readHeldDraft(handle);
+  if (held) return held;
+  const found = readDraft();
+  if (!found) return null;
+  const mine = { ...found, owner: handle };
+  if (saveHeldDraft(mine)) remove(storageKey);
+  return mine;
+}
+
+export const clearHeldDraft = () => remove(heldKey);
+
+/** For when someone else has signed in. What a visitor put together stays: it may well be theirs. */
+export function dropOthersHeldDraft(handle: string) {
+  if (!readHeldDraft(handle)) clearHeldDraft();
+}
+
+/** Both, for when this device is emptied. */
+export function clearDraft() {
+  remove(storageKey);
+  clearHeldDraft();
 }

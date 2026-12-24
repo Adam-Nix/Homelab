@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { usePrivacyCheck } from '../privacy-check/use-privacy-check';
 import { useSite } from '~/app/site';
 import { TextField } from '~/components/Field';
+import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import styles from './auth.module.css';
 import type { FieldError } from './ErrorSummary';
@@ -17,11 +19,13 @@ export function useWho() {
   // Until someone edits the handle, it follows the name.
   const handle = typed ?? suggestHandle(displayName);
   const state = useHandleCheck(handle);
+  const privacy = usePrivacyCheck(displayName);
 
   return {
     displayName,
     handle,
     state,
+    privacy,
     setDisplayName,
     setHandle: setTyped,
     value: { displayName: displayName.trim(), handle },
@@ -53,6 +57,7 @@ export function WhoFields({
   errorFor: (name: string) => string | null;
 }) {
   const { origin } = useSite();
+  const hydrated = useHydrated();
   return (
     <div className={styles.form}>
       <TextField
@@ -62,9 +67,11 @@ export function WhoFields({
         autoComplete="nickname"
         maxLength={40}
         value={who.displayName}
+        readOnly={!hydrated}
         onChange={(event) => who.setDisplayName(event.target.value)}
-        error={errorFor('displayName')}
+        error={errorFor('displayName') ?? who.privacy.error}
       />
+      {who.privacy.hint && <Hint tone="warning">{who.privacy.hint}</Hint>}
       <TextField
         label={text.handle}
         hint={text.handleHint(origin)}
@@ -74,6 +81,7 @@ export function WhoFields({
         spellCheck={false}
         maxLength={30}
         value={who.handle}
+        readOnly={!hydrated}
         onChange={(event) => who.setHandle(event.target.value.toLowerCase())}
         error={who.state === 'taken' ? text.errors.taken : errorFor('handle')}
       />

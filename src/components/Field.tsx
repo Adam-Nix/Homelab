@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, createContext, useContext, useId } from 'react';
 import styles from './Field.module.css';
 import { Hint } from './Notice';
 
@@ -28,10 +28,17 @@ function Around({ id, label, hint, error, children }: Shared & { id: string; chi
   );
 }
 
+/**
+ * The messages an error summary is showing. It takes focus and reads them, so
+ * the fields under it do not read the same ones again.
+ */
+export const SummarisedErrors = createContext<readonly string[]>([]);
+
 /** Always on the page, so that a problem is read out when it turns up. */
 function FieldError({ id, error }: { id: string; error?: string | null }) {
+  const summarised = useContext(SummarisedErrors);
   return (
-    <div className={styles.error} aria-live="polite">
+    <div className={styles.error} aria-live={error && summarised.includes(error) ? 'off' : 'polite'}>
       {error && (
         <Hint tone="error" id={`${id}-error`}>
           {error}

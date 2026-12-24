@@ -99,6 +99,32 @@ it('loads the page again when asked', async () => {
   await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
 });
 
+it('gives way to the page as soon as it works, with reading starting at its heading', async () => {
+  let works = false;
+  const Stub = createRoutesStub([
+    {
+      path: '/thing',
+      loader: () => {
+        if (works) return null;
+        throw failure(500)();
+      },
+      Component: () => <h1>The thing</h1>,
+      ErrorBoundary: () => <RouteError />,
+    },
+  ]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <main>
+        <Stub initialEntries={['/thing']} />
+      </main>
+    </QueryClientProvider>,
+  );
+  await title('This page didn’t load');
+  works = true;
+  await userEvent.click(screen.getByRole('link', { name: 'Try again' }));
+  await waitFor(async () => expect(await title('The thing')).toHaveFocus());
+});
+
 describe('when the app’s own code did not arrive', () => {
   beforeEach(() => {
     vi.mocked(browserApi).mockRejectedValue(new TypeError('Failed to fetch'));

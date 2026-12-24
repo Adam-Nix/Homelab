@@ -28,6 +28,45 @@ async function refusal(promise: Promise<unknown>) {
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   answerFromMock(new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }));
 
+describe('display names', () => {
+  const problem = async (path: string, body: object) => {
+    const reply = await post(path, body, { origin: ORIGIN });
+    return ((await reply.json()) as { type?: string }).type;
+  };
+
+  it.each([
+    ['/v1/auth/passkeys/register/options', (who: object) => ({ handle: 'jo', ...who })],
+    [
+      '/v1/auth/email-links',
+      (who: object) => ({ email: 'jo@example.com', signUp: { handle: 'jo', ...who } }),
+    ],
+  ])('are screened at sign-up by %s', async (path, body) => {
+    const private_ = { displayName: 'box 192.168.1.10' };
+    expect(await problem(path, body(private_))).toBe('/problems/looks-private');
+    expect(await problem(path, body({ ...private_, acceptPrivacyWarning: true }))).toBeUndefined();
+    const key = { displayName: 'ghp_abcdefghij0123456789', acceptPrivacyWarning: true };
+    expect(await problem(path, body(key))).toBe('/problems/looks-secret');
+  });
+
+  it('are not screened again for a passkey added by the person who has the name', async () => {
+    const me = browser();
+    await me.seeded('ada');
+    await me.api.editSettings({ body: { displayName: 'nas.local', acceptPrivacyWarning: true } });
+    const own = { handle: 'ada', displayName: 'nas.local' };
+    await expect(me.api.passkeyRegisterOptions({ body: own })).resolves.toBeDefined();
+    const other = { handle: 'ada', displayName: 'box.local' };
+    const held = await refusal(me.api.passkeyRegisterOptions({ body: other }));
+    expect(held.type).toBe('/problems/looks-private');
+  });
+
+  it('are screened when changed', async () => {
+    const me = browser();
+    await me.seeded('ada');
+    const held = await refusal(me.api.editSettings({ body: { displayName: 'nas.local' } }));
+    expect(held.type).toBe('/problems/looks-private');
+  });
+});
+
 describe('the table of operations', () => {
   it('has exactly one handler for every operation', () => {
     expect(routes.map((route) => route.operation).sort()).toEqual(Object.keys(endpoints).sort());

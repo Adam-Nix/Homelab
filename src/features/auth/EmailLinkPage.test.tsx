@@ -30,13 +30,28 @@ describe('finishing with an email link', () => {
   it('says who is signed in and what the link would delete, with a way out', async () => {
     open(mara, 2);
     expect(screen.getByText(/^You’re signed in as Mara\./)).toBeVisible();
-    expect(await screen.findByRole('button', { name: 'Sign in and delete 2 unsent changes' })).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Sign in, even if it deletes 2 unsent changes' }),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Stay signed in as Mara' })).toHaveAttribute('href', '/my-rack');
   });
 
   it('says what would be deleted after a session has run out too', async () => {
     open({ person: null, role: 'visitor', csrfToken: '', unreadNotifications: 0 }, 2);
-    expect(await screen.findByRole('button', { name: 'Sign in and delete 2 unsent changes' })).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Sign in, even if it deletes 2 unsent changes' }),
+    ).toBeVisible();
+  });
+
+  it('says one thing in the warning and on the button, and follows the count', async () => {
+    open(mara, 1);
+    expect(
+      await screen.findByRole('button', { name: 'Sign in, even if it deletes 1 unsent change' }),
+    ).toBeVisible();
+    expect(screen.getByText(/different account deletes it\. Your own account keeps it\./)).toBeVisible();
+    vi.mocked(countWaiting).mockResolvedValue(0);
+    expect(await screen.findByRole('button', { name: 'Finish signing in' }, { timeout: 3000 })).toBeVisible();
+    expect(screen.queryByText(/waiting on this device/)).not.toBeInTheDocument();
   });
 
   it('keeps the plain button when nothing would be lost', async () => {

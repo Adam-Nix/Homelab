@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ReportReason } from '~/api/contract/account';
 import type { PersonRef } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
@@ -6,6 +6,9 @@ import { Dialog } from '~/components/Dialog';
 import { Choice, TextArea } from '~/components/Field';
 import { Hint } from '~/components/Notice';
 import { useToasts } from '~/components/Toasts';
+import { focusError } from '~/features/privacy-check/focus';
+import { messages as privacy } from '~/features/privacy-check/messages';
+import { ApiError, problemTypes } from '~/api/errors';
 import { messages } from './messages';
 import { isTooMany, useReport } from './use-person-actions';
 
@@ -22,17 +25,24 @@ export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogPr
   const { say } = useToasts();
   const [reason, setReason] = useState<ReportReason>('private-information');
   const [detail, setDetail] = useState('');
+  const form = useRef<HTMLFormElement>(null);
   const report = useReport(() => {
     say(text.done);
     onClose();
   });
+  // Trying again would fail for ever, so this one says what is wrong, beside the text itself.
+  const secret = report.error instanceof ApiError && report.error.problem.type === problemTypes.looksSecret;
 
   return (
     <Dialog title={text.title(owner.displayName)} onClose={onClose}>
       <form
+        ref={form}
         onSubmit={(event) => {
           event.preventDefault();
-          report.mutate({ handle: owner.handle, key: linkKey, reason, detail });
+          report.mutate(
+            { handle: owner.handle, key: linkKey, reason, detail },
+            { onError: () => form.current && focusError(form.current) },
+          );
         }}
       >
         <Choice legend={text.reason} name="reason" value={reason} options={reasons} onChange={setReason} />
@@ -40,9 +50,15 @@ export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogPr
           label={text.detail}
           maxLength={280}
           value={detail}
-          onChange={(event) => setDetail(event.target.value)}
+          onChange={(event) => {
+            setDetail(event.target.value);
+            if (secret) report.reset();
+          }}
+          error={secret ? privacy.blocked : null}
         />
-        {report.error && <Hint tone="error">{isTooMany(report.error) ? text.tooMany : text.failed}</Hint>}
+        {report.error && !secret && (
+          <Hint tone="error">{isTooMany(report.error) ? text.tooMany : text.failed}</Hint>
+        )}
         <Button type="submit" look="main" busy={report.isPending}>
           {text.send}
         </Button>

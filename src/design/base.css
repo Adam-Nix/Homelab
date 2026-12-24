@@ -188,6 +188,13 @@
 }
 
 @layer overrides {
+  /* A page in the back/forward cache, until it is known to still be its reader's. */
+  :root[data-away],
+  :root[data-away] *,
+  :root[data-away] ::backdrop {
+    visibility: hidden !important;
+  }
+
   :root[data-links='underlined'] a {
     text-decoration-line: underline;
   }

@@ -69,4 +69,75 @@ describe('signing up', () => {
       body: { email: 'jo@example.com', signUp: { displayName: 'Jo', handle: 'jo' } },
     });
   });
+
+  it('holds a name that looks private until told to keep it', async () => {
+    const user = open();
+    await user.type(name(), 'box 192.168.1.10');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    expect(name()).toHaveAccessibleDescription(/Not saved yet/);
+    expect(sendEmailLink).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).toHaveBeenCalledWith({
+      body: {
+        email: 'jo@example.com',
+        signUp: { displayName: 'box 192.168.1.10', handle: 'jo', acceptPrivacyWarning: true },
+      },
+    });
+  });
+
+  it('never sends a name with a key in it', async () => {
+    const user = open();
+    await user.type(name(), 'ghp_abcdefghij0123456789');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    expect(name()).toHaveAccessibleDescription(/can’t be saved/);
+    expect(screen.queryByRole('button', { name: 'Save anyway' })).not.toBeInTheDocument();
+    expect(sendEmailLink).not.toHaveBeenCalled();
+  });
+
+  it('leaves the reading of errors to the summary that takes focus', async () => {
+    const user = open();
+    await user.click(submit());
+    expect(screen.getByRole('alert')).toHaveFocus();
+    for (const field of [name(), handle(), email()]) {
+      const message = field.parentElement?.querySelector('[aria-live]');
+      expect(message).toHaveTextContent(/./);
+      expect(message).toHaveAttribute('aria-live', 'off');
+    }
+  });
+
+  it('still reads out a problem found while typing', async () => {
+    const user = open();
+    await user.type(name(), 'Mara');
+    const taken = await screen.findByText('Someone already has that handle. Choose another.');
+    expect(taken.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('saves anyway to the address in the field now, once it is a good one', async () => {
+    const user = open();
+    await user.type(name(), 'box 192.168.1.10');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    await user.clear(email());
+    await user.type(email(), 'nonsense');
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an email address');
+    await user.clear(email());
+    await user.type(email(), 'other@example.com');
+    await user.click(submit());
+    await user.clear(email());
+    await user.type(email(), 'last@example.com');
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ email: 'last@example.com' }) as unknown }),
+    );
+  });
 });
