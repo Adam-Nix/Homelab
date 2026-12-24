@@ -54,6 +54,13 @@
     min-block-size: var(--target);
   }
 
+  .empty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+    padding-block-end: var(--s4);
+  }
+
   .common {
     display: flex;
     flex-wrap: wrap;

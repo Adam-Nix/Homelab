@@ -46,15 +46,15 @@ export function RoundupPage() {
               <p className={styles.how}>{messages.similar.how}</p>
             </section>
           )}
-          {similarSetups.status !== 'ok' && <NotCounted roundup={roundup} apps={mine.size} />}
+          {similarSetups.status !== 'ok' && <NotCounted roundup={roundup} mine={mine} />}
           {added.status === 'ok' && <Trend words={messages.added} trend={added} mine={mine} />}
           {leaving.status === 'ok' && <Trend words={messages.leaving} trend={leaving} mine={mine} />}
           {/* With figures to read, what is missing can wait until after them. */}
-          {similarSetups.status === 'ok' && <NotCounted roundup={roundup} apps={mine.size} />}
+          {similarSetups.status === 'ok' && <NotCounted roundup={roundup} mine={mine} />}
         </div>
         <div className={styles.column}>
           <People changed={roundup.people} followed={following.data.people} muted={hidden.data.muted} />
-          <FollowedApps apps={roundup.followedApps} />
+          <FollowedApps apps={roundup.followedApps} mine={mine} />
         </div>
       </div>
       <p className={styles.end}>
@@ -65,11 +65,11 @@ export function RoundupPage() {
 }
 
 /** Everything too few racks back, said in one place with the minimum, once. */
-function NotCounted({ roundup, apps }: { roundup: Roundup; apps: number }) {
+function NotCounted({ roundup, mine }: { roundup: Roundup; mine: Set<string> }) {
   const { similarSetups, followedApps } = roundup;
   const text = messages.short;
   const short = followedApps.flatMap(({ app, addedBy }) =>
-    addedBy.status === 'ok' ? [] : [{ name: app.name, minimum: addedBy.minimum }],
+    addedBy.status === 'ok' ? [] : [{ id: app.id, name: app.name, minimum: addedBy.minimum }],
   );
   const minimum = similarSetups.status === 'ok' ? short[0]?.minimum : similarSetups.minimum;
   if (minimum === undefined) return null;
@@ -81,10 +81,17 @@ function NotCounted({ roundup, apps }: { roundup: Roundup; apps: number }) {
       {noneSimilar && (
         <>
           <p>{text.similar}</p>
-          <p>{apps === 0 ? text.emptyRack : text.fewApps}</p>
+          <p>{mine.size === 0 ? text.emptyRack : text.fewApps}</p>
         </>
       )}
-      {short.length > 0 && <p>{text.apps(short.map((one) => one.name))}</p>}
+      {short.length > 0 && (
+        <p>
+          {text.apps(
+            short.map((one) => one.name),
+            short.some((one) => mine.has(one.id)),
+          )}
+        </p>
+      )}
       {noneSimilar && (
         <ButtonLink to="/my-rack/add" icon="add">
           {text.add}

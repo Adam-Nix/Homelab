@@ -57,5 +57,6 @@ export const messages = {
     share: 'Share',
     go: 'Go to your rack',
   },
-  waiting: 'Saved on this device. It will be sent when you’re back online.',
+  waiting: 'Saved on this device. It will be sent later.',
+  unkept: 'Not sent yet. Keep this page open until it is.',
 } as const;

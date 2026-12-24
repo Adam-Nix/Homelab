@@ -1,5 +1,4 @@
 import { plural } from '~/messages/plural';
-import { possessive } from '~/features/rack/messages';
 
 export const messages = {
   save: 'Want to try',
@@ -13,7 +12,6 @@ export const messages = {
     intro: 'Apps you’ve saved, and where each idea came from.',
     listLabel: (count: number) => plural(count, { one: 'saved app', other: 'saved apps' }),
     from: 'From',
-    fromRack: (name: string) => `${possessive(name)} rack`,
     noSource: 'No rack to credit',
     saved: 'Saved',
     install: 'Installed it',
@@ -29,6 +27,7 @@ export const messages = {
     notInstalled: (name: string) =>
       `${name} wasn’t added to your rack. It’s still on your list. Try again in a moment.`,
     seeRack: 'See your rack',
+    linkFailed: 'Your rack is still public. Try again in a moment.',
     emptyTitle: 'Nothing saved yet',
     emptyBody:
       'When you see an app in someone’s rack that you’d like to run, press “Want to try”. It waits here.',

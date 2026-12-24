@@ -34,6 +34,7 @@ export const messages = {
   review: {
     title: (count: number) =>
       count === 0 ? 'No apps we know in that file' : `Found ${apps(count)}. Tick the ones to add.`,
+    nothingNew: 'Nothing new to add',
     nothingYet: 'Nothing is added until you tick it and press the button.',
     tickAll: 'Tick all',
     untickAll: 'Untick all',
@@ -49,7 +50,7 @@ export const messages = {
     again: 'Start again',
   },
   done: (count: number) => `Added ${apps(count)} to your rack.`,
-  doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent when you’re back online.`,
+  doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent later.`,
   failed: 'The apps weren’t added. Your ticks are still here, so try again.',
   back: 'Back to your rack',
   linkFailed: 'That wasn’t saved. Try again in a moment.',

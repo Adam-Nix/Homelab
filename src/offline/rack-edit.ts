@@ -36,6 +36,8 @@ export interface MyRackState {
   /** Waiting edits the service later refused. They are no longer in `rack`. */
   refused: Refusal[];
   dismissRefusal: (key: string) => void;
+  /** The change the service keeps failing on, which may be given up. It still counts as waiting. */
+  stuck?: { change: Refusal; discard: () => void } | null;
   /** Waiting edits are kept until this person signs in again. */
   signInNeeded: boolean;
   /** False when this browser cannot store edits, so closing the page loses them. */

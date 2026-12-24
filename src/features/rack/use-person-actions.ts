@@ -15,10 +15,12 @@ export type PersonAction = 'follow' | 'unfollow' | 'mute' | 'unmute' | 'block' |
 interface Request {
   action: PersonAction;
   person: PersonRef;
+  /** For a block: you followed them. For its undo: follow them again. */
+  followed?: boolean;
 }
 
 /** Follow, mute and block, each reversible from the message that confirms it. */
-export function usePersonActions(owner: PersonRef) {
+export function usePersonActions(owner: PersonRef, following = false) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,7 +28,7 @@ export function usePersonActions(owner: PersonRef) {
   const { say } = useToasts();
 
   const mutation = useMutation({
-    mutationFn: async ({ action, person: { handle } }: Request) => {
+    mutationFn: async ({ action, person: { handle }, followed }: Request) => {
       const api = await browserApi();
       const target = { params: { handle } };
       const calls = {
@@ -38,29 +40,34 @@ export function usePersonActions(owner: PersonRef) {
         unblock: api.unblockPerson,
       };
       await calls[action](target);
+      // Blocking ended your follow, so taking the block back has to restore it.
+      if (action === 'unblock' && followed) await api.followPerson(target);
     },
-    onSuccess: async (_, { action, person: about }) => {
+    onSuccess: (_, { action, person: about, followed }) => {
       const name = about.displayName;
       const text = messages.more;
       const undo = (reverse: PersonAction) => ({
-        undo: () => mutation.mutate({ action: reverse, person: about }),
+        undo: () => mutation.mutate({ action: reverse, person: about, followed }),
       });
       if (action === 'mute') say(text.muteDone(name), undo('unmute'));
       if (action === 'unmute') say(text.unmuteDone(name));
       if (action === 'block') say(text.blockDone(name), undo('unblock'));
       if (action === 'unblock') say(text.unblockDone(name));
+    },
+    onError: () => say(messages.followFailed),
+    // Also after a failure: the first of two steps may have gone through.
+    onSettled: async (_data, _error, { person: about }) => {
       await client.invalidateQueries({ queryKey: keys.rack(about.handle) });
       await client.invalidateQueries({
         predicate: ({ queryKey: [kind] }) => kind === 'me' || kind === 'explore',
       });
     },
-    onError: () => say(messages.followFailed),
   });
 
   return {
     pending: mutation.isPending ? mutation.variables.action : null,
     run: (action: PersonAction) => {
-      if (person) mutation.mutate({ action, person: owner });
+      if (person) mutation.mutate({ action, person: owner, followed: action === 'block' && following });
       else void navigate(signInPath(location.pathname));
     },
   };

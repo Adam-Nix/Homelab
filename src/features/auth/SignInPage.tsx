@@ -18,6 +18,8 @@ import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
+import { signInLead } from './sign-in-reasons';
+import { useWaitingWarning } from './use-waiting-warning';
 
 const EmailSent = lazy(() => import('./EmailSent'));
 const text = messages.signIn;
@@ -30,7 +32,10 @@ export function SignInPage() {
   const hydrated = useHydrated();
   const passkeys = hydrated && passkeysSupported();
   const enter = useEnter();
-  const passkey = usePasskeySignIn((signed) => enter(signed, next), passkeys && !session.person);
+  const waiting = useWaitingWarning(false);
+  // Autofill starts only once the warning is up, so it cannot finish ahead of it.
+  const autofill = passkeys && !session.person && waiting.ready;
+  const passkey = usePasskeySignIn((signed) => enter(signed, next), autofill);
   const send = useEmailLink();
   const focusNext = useFocusNext();
   const [email, setEmail] = useState('');
@@ -52,7 +57,7 @@ export function SignInPage() {
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>{text.title}</h1>
-        <p className={styles.lead}>{text.lead}</p>
+        <p className={styles.lead}>{signInLead(search.get('why'))}</p>
       </header>
       <div className={styles.column}>
         {send.sent ? (
@@ -70,7 +75,14 @@ export function SignInPage() {
           <div className={styles.panel}>
             {passkeys && (
               <>
-                <Button look="main" icon="key" busy={passkey.busy} onClick={() => void passkey.start()}>
+                {waiting.warning}
+                <Button
+                  look="main"
+                  icon="key"
+                  busy={passkey.busy}
+                  disabled={!waiting.ready}
+                  onClick={() => void passkey.start()}
+                >
                   {text.passkey}
                 </Button>
                 <div role="status" className={styles.status}>

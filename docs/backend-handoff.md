@@ -115,6 +115,8 @@ Any endpoint can also answer 400, 422, 429 and 500.
 - `racks.version` is the ETag. Raise it in the same transaction as the edit: `update racks set version = version + 1 where person_id = $1 and version = $2`. No row back means 412.
 - Reordering rewrites positions in one transaction, which the deferred unique constraint allows.
 - `listed_racks` is the only place that says which racks others may see or count. Use it for explore, figures, comparisons, pictures and badges.
+- Explore leaves out racks with no apps, from the list and from every count made from it.
+- The roundup never counts the reader’s own rack, so a screen says “other racks” for a figure about an app the reader runs.
 - A link-only rack opens with its key and nothing more: it is never listed, counted, followed or compared.
 - Adding an app removes it from "stopped using", and taking one out remembers its position, note and credit for undo.
 

@@ -1,5 +1,4 @@
 import { appConfig } from '~/app.config';
-import { plural } from '~/messages/plural';
 
 export const messages = {
   signIn: {
@@ -55,23 +54,6 @@ export const messages = {
     wait: 'You can send another after half a minute.',
     resent: 'Sent again. Only the newest link works.',
     change: 'Use a different address',
-  },
-  link: {
-    title: 'Finish signing in',
-    lead: 'Press the button to use your sign-in link. It works once.',
-    finish: 'Finish signing in',
-    missingTitle: 'This link is missing its code',
-    missingText: 'Open the whole link from your email, or ask for a new one.',
-    usedTitle: 'This link has been used or has run out',
-    newLink: 'Get a new link',
-    signedIn: (name: string) => `You’re signed in as ${name}. Using this link signs you out of that account.`,
-    finishAndDelete: (count: number) =>
-      `Sign in, even if it deletes ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
-    waiting: (count: number) => {
-      const them = count === 1 ? 'it' : 'them';
-      return `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${them}. Your own account keeps ${them}.`;
-    },
-    stay: (name: string) => `Stay signed in as ${name}`,
   },
   practice: {
     title: 'Practice mode: no email is really sent',

@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
 import { useLateTitle } from '~/app/late-title';
+import { useSession } from '~/app/session';
 import { useSite } from '~/app/site';
 import { ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
@@ -51,7 +52,8 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
   const rack = result.data;
   const { owner, items } = rack;
   const site = useSite();
-  useLateTitle(messages.title(owner.displayName));
+  const signedOut = !useSession().person;
+  useLateTitle(messages.title(owner.displayName, owner.handle));
   const now = Date.parse(site.renderedAt);
   const { openKey, show } = useOpenUnit();
   const open = items.find((item) => itemKey(item) === openKey) ?? null;
@@ -103,6 +105,12 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
           linkKey={linkKey}
         />
         {items.length === 0 && <EmptyRack rack={rack} />}
+        {/* After the rack, so that it never pushes down what they came to see. */}
+        {signedOut && (
+          <p className={styles.newcomer} data-print="hide">
+            {messages.newcomer.what} <Link to="/">{messages.newcomer.make}</Link>
+          </p>
+        )}
       </div>
       {open && !phone && (
         <div className={styles.details}>
@@ -157,9 +165,10 @@ function Who({ rack, linkKey }: WhoProps) {
   const { owner, viewer, items, followers, visibility } = rack;
   return (
     <>
-      <h1 data-long={owner.displayName.length > longName || undefined}>
-        {messages.title(owner.displayName)}
-      </h1>
+      <hgroup className={styles.name}>
+        <h1 data-long={owner.displayName.length > longName || undefined}>{owner.displayName}</h1>
+        <p className={styles.handle}>@{owner.handle}</p>
+      </hgroup>
       {owner.sample && <p className={styles.sample}>{messages.sample}</p>}
       {owner.bio && <p className={styles.bio}>{owner.bio}</p>}
       <p className={styles.stats}>

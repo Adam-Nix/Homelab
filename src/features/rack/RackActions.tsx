@@ -48,7 +48,7 @@ function Follow({ rack: { owner, viewer } }: { rack: Rack }) {
   const { pending, run } = usePersonActions(owner);
   if (!person) {
     return (
-      <ButtonLink look="main" to={signInPath(pathname)} icon="add">
+      <ButtonLink look="main" to={signInPath(pathname, 'follow')} icon="add">
         {messages.follow}
       </ButtonLink>
     );
@@ -84,14 +84,14 @@ function Compare({ handle }: { handle: string }) {
   }, [asked, comparison, person?.handle, handle, navigate]);
 
   return (
-    <ButtonLink to={comparison ?? signInPath(`${pathname}?${toCompare}`)} icon="compare">
+    <ButtonLink to={comparison ?? signInPath(`${pathname}?${toCompare}`, 'compare')} icon="compare">
       {messages.compare}
     </ButtonLink>
   );
 }
 
 function More({ rack: { owner, viewer }, linkKey }: RackActionsProps) {
-  const { run } = usePersonActions(owner);
+  const { run } = usePersonActions(owner, viewer.isFollowing);
   const [reporting, setReporting] = useState(false);
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);

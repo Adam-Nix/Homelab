@@ -52,3 +52,5 @@ Newest last. Each says what was chosen, why, and what it costs.
 37. **Only a rack carries a version (`ETag`).** Settings, want to try and follows are one person's short lists and switches, where the last change winning loses nothing worth a dialog. For the same reason the want-to-try and following lists come whole, not in pages.
 38. **Nobody is asked about push messages on the settings page until they are allowed.** Before that there can be no subscription, and asking crashes a page in WebKit's Linux build.
 39. **Fonts come from the saved copy first, with no check behind it.** The brief suggests using the copy while asking for a newer one. A font's file never changes under the same name here, so asking would only cost data. The catalogue does work that way.
+40. **A person’s page is headed with their name and handle, not “Ada’s rack”.** The owner asked for it. Elsewhere it is “what Ada runs”, or just the name. “Your rack” and “My rack” stay.
+41. **Undoing a block brings back your follow, not theirs.** A block ends both, and only your own can be made again for you.

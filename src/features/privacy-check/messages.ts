@@ -20,12 +20,4 @@ export const messages = {
   blocked: 'This looks like it has a key or a password in it, so it can’t be saved. Take it out.',
   serverHeld: 'Not saved yet. This may give away something private. Take it out, or save it anyway.',
   saveAnyway: 'Save anyway',
-  caution: {
-    'password-manager':
-      'Your rack is public, so anyone can see that you run a password manager. Some people prefer not to say so.',
-    'remote-access':
-      'Your rack is public, so anyone can see how you reach your server from outside. Some people prefer not to say so.',
-  },
-  linkOnly: 'Make my rack link-only',
-  nowLinkOnly: 'Your rack is now only for people with your private link.',
 } as const;

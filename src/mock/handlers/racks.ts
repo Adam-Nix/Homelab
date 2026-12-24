@@ -17,7 +17,8 @@ export const rackRoutes = [
   on('exploreRacks', visitor, ({ me, query }) => {
     const search = fold(query.q?.trim() ?? '');
     const found = listedPeople()
-      .filter((person) => !isSetApart(me, person))
+      // A rack with nothing in it has nothing to look at yet.
+      .filter((person) => person.rack.items.length > 0 && !isSetApart(me, person))
       .filter(
         (person) =>
           (!search || matchesSearch(person, search)) &&

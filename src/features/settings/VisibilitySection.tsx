@@ -5,6 +5,7 @@ import { Choice } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
+import { PublicCaution } from '../privacy-check/PublicCaution';
 import { CopyField } from '../rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
 import { messages } from './messages';
@@ -14,17 +15,28 @@ import styles from './settings.module.css';
 const text = messages.visibility;
 
 export function VisibilitySection() {
-  const { rack, edit } = useMyRack();
+  const { rack, edit, keptAfterReload } = useMyRack();
   const hydrated = useHydrated();
   const { origin } = useSite();
   const [chosen, setChosen] = useState(rack.visibility);
-  const [state, setState] = useState<{ busy?: true; said?: string; error?: unknown }>({});
+  const [state, setState] = useState<{ busy?: true; said?: 'saved' | 'waiting'; error?: unknown }>({});
 
   async function save() {
     setState({ busy: true });
     try {
       const outcome = await edit({ kind: 'rack', input: { visibility: chosen } });
-      setState({ said: outcome.status === 'waiting' ? text.waiting : messages.saved });
+      setState({ said: outcome.status });
+    } catch (error) {
+      setState({ error });
+    }
+  }
+
+  /** Saved at once, as the button says. */
+  async function linkOnly() {
+    setState({});
+    try {
+      await edit({ kind: 'rack', input: { visibility: 'link' } });
+      setChosen('link');
     } catch (error) {
       setState({ error });
     }
@@ -50,6 +62,11 @@ export function VisibilitySection() {
               setState({});
             }}
           />
+          <PublicCaution
+            apps={rack.items.map((item) => item.app)}
+            visibility={chosen}
+            onLinkOnly={() => void linkOnly()}
+          />
           {rack.visibility === 'link' && (
             <CopyField
               label={text.linkLabel}
@@ -62,7 +79,10 @@ export function VisibilitySection() {
         <Button type="submit" look="main" busy={state.busy} disabled={!hydrated}>
           {text.save}
         </Button>
-        <Status>{state.said}</Status>
+        <Status>
+          {state.said === 'saved' && messages.saved}
+          {state.said === 'waiting' && (keptAfterReload ? text.waiting : text.unkept)}
+        </Status>
       </form>
     </Section>
   );

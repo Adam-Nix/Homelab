@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { baseURL } from '../support/base-url';
-import { expect, test } from '../support/fixtures';
+import { allow, allowStatus, expect, forceFailure, test } from '../support/fixtures';
 import { hydrated } from '../support/hydrated';
 
 const headers = { origin: baseURL };
@@ -113,4 +113,84 @@ test('the Compose box is the same box, with focus, once the script arrives', asy
   await expect(box).not.toHaveAttribute('readonly');
   await page.waitForLoadState('networkidle');
   expect(await first.evaluate((element) => element === document.activeElement)).toBe(true);
+});
+
+/** Changes the first note straight at the service, as another device would. */
+async function noteFromElsewhere(context: BrowserContext, note: string) {
+  const session = await context.request.get('/v1/session');
+  const { csrfToken } = (await session.json()) as { csrfToken: string };
+  const rack = await context.request.get('/v1/me/rack');
+  const { items } = (await rack.json()) as { items: { id: string }[] };
+  const changed = await context.request.patch(`/v1/me/rack/items/${items[0]?.id}`, {
+    data: { note },
+    headers: { ...headers, 'X-CSRF-Token': csrfToken, 'If-Match': rack.headers().etag ?? '' },
+  });
+  expect(changed.ok()).toBe(true);
+}
+
+async function savedNote(context: BrowserContext) {
+  const rack = await context.request.get('/v1/me/rack');
+  return ((await rack.json()) as { items: { note: string }[] }).items[0]?.note;
+}
+
+for (const [device, viewport] of [
+  ['a phone', { width: 390, height: 844 }],
+  ['a desktop', { width: 1366, height: 768 }],
+] as const) {
+  test.describe(`two versions of a note, on ${device}`, () => {
+    test.use({ viewport });
+
+    for (const [choice, kept] of [
+      ['Keep this device’s', 'written here'],
+      ['Keep my account’s', 'written elsewhere'],
+    ] as const) {
+      test(`${choice}, after a reload while the question is open`, async ({ page, context }) => {
+        allowStatus(context, 412);
+        allow(context, /net::ERR_INTERNET_DISCONNECTED/);
+        await signUp(context, 1);
+        await open(page);
+        await units(page).first().click();
+        const note = page.getByRole('textbox', { name: 'Why I run it' });
+        await context.setOffline(true);
+        await note.fill('written here');
+        await page.getByRole('button', { name: 'Save note' }).click();
+        await expect(page.getByText('It will be sent', { exact: false })).toBeVisible();
+        await page.getByRole('button', { name: 'Close', exact: true }).click();
+        await noteFromElsewhere(context, 'written elsewhere');
+        await context.setOffline(false);
+
+        const question = page.getByRole('dialog', { name: 'Two versions of your rack' });
+        await expect(question).toBeVisible();
+        await page.reload();
+        await expect(question).toBeVisible();
+        await expect(page.getByText('1 change waiting to be sent')).toBeAttached();
+        await question.getByRole('button', { name: choice }).click();
+
+        await expect(question).toBeHidden();
+        await expect.poll(() => savedNote(context)).toBe(kept);
+        await expect(page.getByText(/waiting to be sent/)).toHaveCount(0);
+        await page.reload();
+        await hydrated(page);
+        await expect(units(page)).toHaveCount(1);
+        await expect(question).toBeHidden();
+      });
+    }
+  });
+}
+
+test('a change the service keeps failing on can be discarded', async ({ page, context }) => {
+  await signUp(context, 1);
+  await open(page);
+  await forceFailure(context, 'editItem', 500);
+  await units(page).first().click();
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('never taken');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('It will be sent later.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  // It is tried again on its own, a little later each time.
+  const discard = page.getByRole('button', { name: 'Discard this change' });
+  await expect(discard).toBeVisible({ timeout: 20_000 });
+  await discard.click();
+  await expect(discard).toBeHidden();
+  await expect(page.getByText(/waiting to be sent|were sent/)).toHaveCount(0);
 });

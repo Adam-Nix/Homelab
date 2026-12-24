@@ -1,5 +1,5 @@
 import { faceFor, isNew, itemKey } from './rack-item';
-import { messages, possessive } from './messages';
+import { messages } from './messages';
 
 const now = Date.parse('2026-06-30T12:00:00Z');
 const item = (addedAt: string, slug: string | null = 'immich') =>
@@ -20,9 +20,8 @@ it('marks only recent additions as new', () => {
   expect(isNew(item('2026-01-01T00:00:00Z'), now)).toBe(false);
 });
 
-it('writes real plurals and possessives', () => {
-  expect(possessive('Jules')).toBe('Jules’');
-  expect(messages.rackLabel('Ada', 1)).toBe('Ada’s rack, 1 app');
+it('writes real plurals', () => {
+  expect(messages.rackLabel('Ada', 1)).toBe('What Ada runs, 1 app');
   expect(messages.description('Ada', 0, [])).toBe('Ada hasn’t added any apps yet.');
   expect(messages.description('Ada', 3, ['A', 'B', 'C'])).toBe(
     'Ada runs 3 apps at home, including A, B and C.',

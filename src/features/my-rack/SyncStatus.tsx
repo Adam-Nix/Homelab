@@ -27,14 +27,28 @@ function useLasting(on: boolean, milliseconds: number) {
   return on && long;
 }
 
+type Told = 'nothing' | 'waiting' | 'sent';
+
+/**
+ * What has been said, after this drawing of the line. Asked again with its own
+ * answer it must give the same one, or drawing would never stop.
+ */
+function remember(told: Told, now: { held: boolean; unsendable: boolean; waiting: number }): Told {
+  // Nothing may be called sent while something was turned down or is still to be chosen.
+  if (now.unsendable) return 'nothing';
+  if (now.held) return 'waiting';
+  return told === 'waiting' && now.waiting === 0 ? 'sent' : told;
+}
+
 /** Whether what you see has reached the service, and what to do when it can't. */
 export function SyncStatus({ state }: { state: MyRackState }) {
-  const { waiting, syncing, conflict, savedAt, refused } = state;
+  const { waiting, syncing, conflict, savedAt, refused, stuck } = state;
   const { pathname } = useLocation();
   const online = useOnline();
   const slow = useLasting(waiting > 0 || syncing, 1000);
   // Closing the dialog puts the question aside; it can be opened again from the line below.
-  const [aside, setAside] = useState<object | null>(null);
+  // Kept as the version of the other rack, so that only a newer one asks again unprompted.
+  const [aside, setAside] = useState<string | null>(null);
   const [chosen, setChosen] = useState(false);
   const line = useRef<HTMLParagraphElement>(null);
 
@@ -49,13 +63,11 @@ export function SyncStatus({ state }: { state: MyRackState }) {
    * Once told that changes are waiting, the person hears nothing more until the
    * number changes or they are sent: retries would otherwise repeat it each time.
    */
-  const [told, setTold] = useState<'nothing' | 'waiting' | 'sent'>('nothing');
-  const unsendable = refused.length > 0 || Boolean(conflict);
+  const [told, setTold] = useState<Told>('nothing');
   const held = waiting > 0 && (told === 'waiting' || (news && !syncing));
-  if (held && told !== 'waiting') setTold('waiting');
-  if (told === 'waiting' && unsendable) setTold('nothing');
-  else if (told === 'waiting' && waiting === 0) setTold('sent');
-  else if (told === 'sent' && unsendable) setTold('nothing');
+  const unsendable = refused.length > 0 || Boolean(conflict) || Boolean(stuck);
+  const next = remember(told, { held, unsendable, waiting });
+  if (next !== told) setTold(next);
   const status = held
     ? text.waiting(waiting)
     : syncing
@@ -80,6 +92,16 @@ export function SyncStatus({ state }: { state: MyRackState }) {
             }}
           />
         ))}
+        {stuck && (
+          <Refused
+            refusal={stuck.change}
+            action={text.discard}
+            onDismiss={() => {
+              line.current?.focus();
+              stuck.discard();
+            }}
+          />
+        )}
       </div>
       {state.signInNeeded && (
         <div className={styles.panel}>
@@ -100,14 +122,14 @@ export function SyncStatus({ state }: { state: MyRackState }) {
           </div>
         </div>
       )}
-      {conflict && aside !== conflict && (
+      {conflict && aside !== conflict.theirs.updatedAt && (
         <ConflictDialog
           conflict={conflict}
           onResolve={(keep) => {
             setChosen(true);
             return state.resolveConflict(keep);
           }}
-          onClose={() => setAside(conflict)}
+          onClose={() => setAside(conflict.theirs.updatedAt)}
         />
       )}
     </div>

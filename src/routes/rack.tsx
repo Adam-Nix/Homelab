@@ -33,7 +33,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     handle,
     linkKey,
     preview: {
-      title: messages.title(owner.displayName),
+      title: messages.title(owner.displayName, owner.handle),
       description: messages.description(
         owner.displayName,
         items.length,
@@ -72,7 +72,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   const { preview } = loaderData;
   if (!preview) {
     const name = 'name' in loaderData ? loaderData.name : null;
-    const title = name ? messages.title(name) : `@${loaderData.handle}`;
+    const title = name ? messages.title(name, loaderData.handle) : `@${loaderData.handle}`;
     return [{ title: `${title} · ${appConfig.name}` }];
   }
   const { title, description, url, image } = preview;

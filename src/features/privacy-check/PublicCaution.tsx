@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { Visibility } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
-import { messages } from './messages';
+import { messages } from './caution-messages';
 import styles from './PublicCaution.module.css';
 
 interface PublicCautionProps {
-  apps: Pick<AppRef, 'caution'>[];
+  apps: Pick<AppRef, 'name' | 'caution'>[];
   visibility: Visibility;
   onLinkOnly: () => void;
   busy?: boolean;
@@ -19,36 +19,50 @@ export function PublicCaution({ apps, visibility, onLinkOnly, busy }: PublicCaut
   const shown = visibility === 'public' && kinds.length > 0;
   const [asked, setAsked] = useState(false);
   const done = useRef<HTMLParagraphElement>(null);
+  // A screen reader only announces what arrives in a region it already knows about.
+  // So the first paint leaves it empty (which also keeps the button out until the script runs).
+  const mounted = useDeferredValue(true, false);
 
   // The button goes once the rack is link-only, so focus moves to what says so.
   useEffect(() => {
     if (asked && !shown) done.current?.focus();
   }, [asked, shown]);
 
-  if (!shown) {
-    if (!asked || visibility !== 'link') return null;
-    return (
-      <p ref={done} tabIndex={-1}>
-        {messages.nowLinkOnly}
-      </p>
-    );
-  }
+  const named = (kind: string) => [
+    ...new Set(apps.filter((app) => app.caution === kind).map((app) => app.name)),
+  ];
+
   return (
-    <div className={styles.caution}>
-      {kinds.map((kind) => (
-        <Hint key={kind} tone="warning">
-          {messages.caution[kind]}
-        </Hint>
-      ))}
-      <Button
-        busy={busy}
-        onClick={() => {
-          setAsked(true);
-          onLinkOnly();
-        }}
-      >
-        {messages.linkOnly}
-      </Button>
-    </div>
+    <>
+      <div className={styles.caution}>
+        <div className={styles.words} aria-live="polite">
+          {mounted &&
+            shown &&
+            kinds.map((kind) => (
+              <Hint key={kind} tone="warning">
+                <span>
+                  <strong>{messages.named(named(kind))}</strong> {messages.caution[kind]}
+                </span>
+              </Hint>
+            ))}
+        </div>
+        {mounted && shown && (
+          <Button
+            busy={busy}
+            onClick={() => {
+              setAsked(true);
+              onLinkOnly();
+            }}
+          >
+            {messages.linkOnly}
+          </Button>
+        )}
+      </div>
+      {!shown && asked && visibility === 'link' && (
+        <p ref={done} tabIndex={-1}>
+          {messages.nowLinkOnly}
+        </p>
+      )}
+    </>
   );
 }

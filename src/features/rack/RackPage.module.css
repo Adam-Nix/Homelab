@@ -11,6 +11,17 @@
     gap: var(--s3);
   }
 
+  .name {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .handle {
+    font-size: var(--text-l);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
   .who h1[data-long] {
     font-size: var(--text-2xl);
   }
@@ -40,6 +51,15 @@
   .rack {
     display: grid;
     gap: var(--s2);
+  }
+
+  /* On a line of its own, so that its height as a target does not split the sentence. */
+  .newcomer a {
+    display: flex;
+    inline-size: fit-content;
+    align-items: center;
+    min-block-size: var(--target);
+    font-weight: var(--weight-strong);
   }
 
   .key {

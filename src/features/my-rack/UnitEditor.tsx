@@ -45,7 +45,14 @@ export function UnitEditor(props: UnitEditorProps) {
   const [outcome, setOutcome] = useState<'saved' | 'waiting' | null>(null);
   const waiting = state.queued.some((edit) => edit.kind === 'note' && edit.itemId === item.id);
   // "It will be sent" stops being true once it has been sent, or turned down.
-  const status = outcome === 'saved' ? text.saved : outcome === 'waiting' && waiting ? text.waiting : '';
+  const status =
+    outcome === 'saved'
+      ? text.saved
+      : outcome === 'waiting' && waiting
+        ? state.keptAfterReload
+          ? text.waiting
+          : text.unkept
+        : '';
 
   const send = async (accept: true | undefined) => {
     const result = await run(

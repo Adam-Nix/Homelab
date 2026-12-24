@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Want } from '~/api/contract/account';
+import type { AppRef } from '~/api/contract/catalogue';
 import { queries } from '~/api/queries';
 import { messages as appMessages } from '~/app/messages';
 import { Button, ButtonLink } from '~/components/Button';
@@ -10,8 +11,11 @@ import { Icon } from '~/components/Icon';
 import { State } from '~/components/Notice';
 import { SavedCopy } from '~/components/SavedCopy';
 import { Time } from '~/components/Time';
+import { useToasts } from '~/components/Toasts';
+import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { AppName } from '~/features/rack/RackLists';
 import { categoryNames } from '~/messages/vocabulary';
+import { useMyRack } from '~/offline/use-my-rack';
 import styles from './WantsPage.module.css';
 import { messages } from './messages';
 import { type Installed, useWantList } from './use-want-list';
@@ -82,6 +86,12 @@ export function WantsPage() {
           </div>
         )}
       </div>
+      {/* Outside the status above, so that it is announced once. */}
+      {installed?.added?.caution && (
+        <Suspense>
+          <AddedCaution key={installed.added.id} app={installed.added} />
+        </Suspense>
+      )}
       {items.length === 0 ? (
         <State
           icon="bookmark"
@@ -112,6 +122,21 @@ export function WantsPage() {
   );
 }
 
+/** Only drawn after an install, which has already put your rack at hand. */
+function AddedCaution({ app }: { app: AppRef }) {
+  const { rack, edit } = useMyRack();
+  const { say } = useToasts();
+  return (
+    <PublicCaution
+      apps={[app]}
+      visibility={rack.visibility}
+      onLinkOnly={() =>
+        void edit({ kind: 'rack', input: { visibility: 'link' } }).catch(() => say(text.linkFailed))
+      }
+    />
+  );
+}
+
 interface RowProps {
   want: Want;
   installing: boolean;
@@ -138,7 +163,7 @@ function Row({ want, installing, removing, onInstall, onRemove }: RowProps) {
         <p className={styles.source}>
           {from ? (
             <span>
-              {text.from} <Link to={`/@${from.handle}`}>{text.fromRack(from.displayName)}</Link>
+              {text.from} <Link to={`/@${from.handle}`}>{from.displayName}</Link>
             </span>
           ) : (
             <span>{text.noSource}</span>

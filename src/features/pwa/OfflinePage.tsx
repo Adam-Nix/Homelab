@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSite } from '~/app/site';
 import { ButtonLink } from '~/components/Button';
+import { useHydrated } from '~/components/hydration';
 import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
 import { apps } from '~/messages/plural';
@@ -35,7 +36,9 @@ export function OfflinePage() {
   const back = useBackOnline();
   const [search] = useSearchParams();
   const { origin } = useSite();
-  const from = sameOriginPath(search.get('from'), origin || 'https://localhost');
+  // The saved page was made without it, so the first render in the browser must be too.
+  const hydrated = useHydrated();
+  const from = hydrated && sameOriginPath(search.get('from'), origin || 'https://localhost');
 
   return (
     <div className={styles.page}>

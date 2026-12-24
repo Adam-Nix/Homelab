@@ -6,7 +6,7 @@ import { ApiError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { channel, tellOtherTabs, type TabMessage } from './channel';
 import { collides } from './compare';
-import { keepPlaces, renamed } from './ids';
+import { dependents, keepPlaces, renamed } from './ids';
 import { marks } from './marks';
 import { messages } from './messages';
 import { onlyOneTab } from './lock';
@@ -252,6 +252,19 @@ function createStore(handle: string, client: QueryClient) {
         const rack = kept ? keepPlaces(kept.rack, result.data) : result.data;
         return { ...record, server: { rack, etag: result.etag ?? '' } };
       }),
+    /** Gives up a waiting change, and any later one that only made sense after it. */
+    discard: async (key: string) => {
+      await inTurn((record) => {
+        const head = record.edits.find((one) => one.key === key);
+        if (!head) return record;
+        const later = record.edits.filter((one) => one !== head);
+        const gone = new Set([key, ...dependents(head, later).map((one) => one.key)]);
+        return { ...record, edits: record.edits.filter((one) => !gone.has(one.key)) };
+      });
+      // The service may have taken it after all, so its copy is asked for again.
+      void client.invalidateQueries({ queryKey: keys.myRack });
+      await sync();
+    },
     dismiss: (key: string) =>
       void inTurn((record) => ({ ...record, refused: record.refused.filter((one) => one.key !== key) })),
     submit,

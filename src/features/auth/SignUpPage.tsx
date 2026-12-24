@@ -5,7 +5,6 @@ import { Button } from '~/components/Button';
 import { SummarisedErrors, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
-import { AlreadyIn } from './AlreadyIn';
 import styles from './auth.module.css';
 import { registerPasskey } from './ceremonies';
 import { describeError, isTaken } from './describe-error';
@@ -17,10 +16,14 @@ import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { useEnter } from './session-change';
+import { useWaitingWarning } from './use-waiting-warning';
 import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
 const EmailSent = lazy(() => import('./EmailSent'));
+const DraftNote = lazy(() => import('./DraftNote'));
+// Hardly anyone arrives here signed in.
+const AlreadyIn = lazy(() => import('./AlreadyIn').then((found) => ({ default: found.AlreadyIn })));
 const text = messages.signUp;
 
 export function SignUpPage() {
@@ -34,6 +37,7 @@ export function SignUpPage() {
   const send = useEmailLink();
   const focusNext = useFocusNext();
   const who = useWho();
+  const waiting = useWaitingWarning(true);
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +47,11 @@ export function SignUpPage() {
   const [way, setWay] = useState<'passkey' | 'email'>('email');
 
   if (session.person && !send.sent && !busy) {
-    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
+    return (
+      <Suspense>
+        <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />
+      </Suspense>
+    );
   }
 
   const errorFor = (name: string) => errors.find((one) => one.name === name)?.message ?? null;
@@ -132,6 +140,8 @@ export function SignUpPage() {
         <h1>{text.title}</h1>
         <p className={styles.lead}>{text.lead}</p>
         {inviteCode && <p className={styles.strong}>{text.invited}</p>}
+        {/* Only the browser knows about it. */}
+        <Suspense>{hydrated && <DraftNote />}</Suspense>
       </header>
       <div className={styles.column}>
         {send.sent ? (
@@ -155,7 +165,14 @@ export function SignUpPage() {
                 <div className={`${styles.form} ${styles.divided}`}>
                   <h2>{text.passkeyTitle}</h2>
                   <p>{text.passkeyText}</p>
-                  <Button look="main" icon="key" busy={busy} onClick={() => void withPasskey()}>
+                  {waiting.warning}
+                  <Button
+                    look="main"
+                    icon="key"
+                    busy={busy}
+                    disabled={!waiting.ready}
+                    onClick={() => void withPasskey()}
+                  >
                     {text.passkey}
                   </Button>
                 </div>

@@ -49,4 +49,4 @@ Five agents looked at the finished site, each with one concern and none with a h
 
 ## Proposed
 
-Marking only what differs when two devices changed the same rack. Not decided yet at the time of writing; see `docs/ideas.md`.
+Marking what differs when two devices changed the same rack. Approved and built in [round 2](10-round-2.md).

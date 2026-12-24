@@ -1,10 +1,10 @@
 import { RouteError } from '~/app/RouteError';
 import { appConfig } from '~/app.config';
 import { EmailLinkPage } from '~/features/auth/EmailLinkPage';
-import { messages } from '~/features/auth/messages';
+import { linkMessages } from '~/features/auth/link-messages';
 
 export const meta = () => [
-  { title: `${messages.link.title} · ${appConfig.name}` },
+  { title: `${linkMessages.title} · ${appConfig.name}` },
   { name: 'robots', content: 'noindex' },
 ];
 

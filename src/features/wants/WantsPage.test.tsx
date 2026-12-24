@@ -10,6 +10,10 @@ const api = vi.hoisted(() => ({
   removeWant: vi.fn(),
   installWant: vi.fn(),
 }));
+const myRack = vi.hoisted(() => ({ visibility: 'public', edit: vi.fn() }));
+vi.mock('~/offline/use-my-rack', () => ({
+  useMyRack: () => ({ rack: { visibility: myRack.visibility }, edit: myRack.edit }),
+}));
 vi.mock('~/api/browser-client', () => ({ browserApi: () => Promise.resolve(api) }));
 
 const want = (name: string, from: string | null) => ({
@@ -37,7 +41,7 @@ beforeEach(() => {
 describe('want to try', () => {
   it('says where each idea came from', async () => {
     renderScreen(<WantsPage />);
-    expect(await screen.findByRole('link', { name: 'Mara’s rack' })).toHaveAttribute('href', '/@mara');
+    expect(await screen.findByRole('link', { name: 'Mara' })).toHaveAttribute('href', '/@mara');
     expect(screen.getByText('No rack to credit')).toBeVisible();
   });
 
@@ -111,6 +115,33 @@ describe('want to try', () => {
     await userEvent.click(undo);
     expect(await screen.findByRole('heading', { name: 'Immich' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull();
+  });
+
+  const installSecrets = async () => {
+    const app = { ...appRef('Vaultwarden'), caution: 'password-manager' as const };
+    api.listWants.mockResolvedValue(answer({ items: [{ ...immich, id: 'want_v', app }] }));
+    api.installWant.mockResolvedValue(
+      answer({ owner: someone('Ada'), stopped: [], items: [{ app, creditedTo: null }] }),
+    );
+    renderScreen(<WantsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Installed it: Vaultwarden' }));
+    await screen.findByText('Vaultwarden is at the top of your rack.');
+  };
+
+  it('says gently that a password manager is now listed in public', async () => {
+    myRack.visibility = 'public';
+    myRack.edit.mockResolvedValue({ status: 'saved' });
+    await installSecrets();
+    expect(await screen.findByText(/Your rack is public, so anyone can see/)).toBeVisible();
+    expect(screen.getByText('Vaultwarden:')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+    expect(myRack.edit).toHaveBeenCalledWith({ kind: 'rack', input: { visibility: 'link' } });
+  });
+
+  it('says nothing about it when the rack is private', async () => {
+    myRack.visibility = 'private';
+    await installSecrets();
+    expect(screen.queryByText(/Your rack is public/)).toBeNull();
   });
 
   it('keeps the app on the list and says so when installing fails', async () => {

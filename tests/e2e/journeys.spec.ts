@@ -72,7 +72,7 @@ const heading = (page: Page, name: string | RegExp, level = 1) =>
 /** A unit is named "Jellyfin, media, 1 of 3"; Chromium puts a space before the comma. */
 const unit = (page: Page, app: string) =>
   page
-    .getByRole('list', { name: /rack, \d+ apps?$/ })
+    .getByRole('list', { name: /( runs|rack), \d+ apps?$/ })
     .getByRole('button', { name: new RegExp(`^${app} ?, `) });
 
 async function open(page: Page, address: string) {
@@ -200,9 +200,16 @@ async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
   // Tab passes over a button that is not ready, and not every browser comes round again.
   await expect(target).toBeEnabled();
+  // Firefox leaves the page after its last control, so what comes earlier is reached backwards.
+  const earlier = await target.evaluate(
+    (node) =>
+      document.activeElement !== null &&
+      document.activeElement !== document.body &&
+      Boolean(node.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING),
+  );
   for (let presses = 0; presses < 120; presses += 1) {
     if (await target.evaluate((node) => node === document.activeElement)) return;
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(earlier ? 'Shift+Tab' : 'Tab');
   }
   throw new Error(`Tab never reached ${target.toString()}`);
 }
@@ -253,14 +260,14 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
       await page.getByRole('link', { name: 'Go to your rack' }).click();
 
-      await expect(heading(page, `${person.name}’s rack`)).toBeVisible();
-      expect(await rackNames(page, /’s rack, \d+ apps?$/)).toEqual(picked);
+      await expect(heading(page, person.name)).toBeVisible();
+      expect(await rackNames(page, / runs, \d+ apps?$/)).toEqual(picked);
       await unit(page, 'Immich').click();
       await expect(page.getByText('The family photos live here')).toBeVisible();
       await axe(page);
 
       await open(page, '/my-rack');
-      expect(await rackNames(page, /’s rack, \d+ apps?$/)).toEqual(picked);
+      expect(await rackNames(page, / runs, \d+ apps?$/)).toEqual(picked);
       await expect(page.getByRole('radio', { name: 'Office beige' })).toBeChecked();
       expect(await page.evaluate(() => localStorage.getItem('draft-rack'))).toBeNull();
       // Going back to the first run must not bring the draft in a second time.
@@ -303,7 +310,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
 
       await page.getByRole('button', { name: 'Share', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Share this rack' });
-      const picture = dialog.getByRole('img', { name: `A drawing of ${person.name}’s rack` });
+      const picture = dialog.getByRole('img', { name: `A drawing of what ${person.name} runs` });
       await expect(picture).toBeVisible();
       await expect
         .poll(() => picture.evaluate((image) => (image as HTMLImageElement).naturalWidth))
@@ -321,7 +328,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await page.getByRole('link', { name: 'See it as others do' }).click();
       await expect(heading(page, 'As others see it')).toBeVisible();
       await open(page, `/@${person.handle}`);
-      expect((await rackNames(page, /’s rack, 3 apps$/)).sort()).toEqual(apps);
+      expect((await rackNames(page, / runs, 3 apps$/)).sort()).toEqual(apps);
       await axe(page);
     });
 
@@ -338,14 +345,14 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await expect(result).toBeVisible();
       await axe(page);
       await result.click();
-      await expect(heading(page, `${them.name}’s rack`)).toBeVisible();
+      await expect(heading(page, them.name)).toBeVisible();
       await unit(page, 'Jellyfin').click();
       await page.getByRole('button', { name: 'Want to try' }).click();
       await expect(page.getByText('On your list').first()).toBeVisible();
       await axe(page);
 
       await open(page, '/want-to-try');
-      await expect(page.getByText(`From ${them.name}’s rack`)).toBeVisible();
+      await expect(page.getByText(`From ${them.name}`)).toBeVisible();
       await axe(page);
       await page.getByRole('button', { name: 'Installed it: Jellyfin' }).click();
       await expect(page.getByText(`${them.name} gets the credit.`)).toBeVisible();
@@ -372,6 +379,9 @@ for (const [sizeName, size] of Object.entries(sizes)) {
         /Failed to load resource/,
         /ERR_(INTERNET_DISCONNECTED|EMPTY_RESPONSE|FAILED)/,
         /A ServiceWorker passed a promise to FetchEvent\.respondWith\(\) that rejected/,
+        // Safari names the search that found no connection, twice.
+        /^no-response: no-response :: .*\/v1\/apps\?q=/,
+        /^\/localhost:\d+\/v1\/apps\?q=\S+$/,
       );
 
       const person = await newAccount(page, 4);
@@ -400,9 +410,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await unit(page, 'Pi-hole').click();
       await page.getByRole('textbox', { name: 'Why I run it' }).fill('Quietens the adverts');
       await page.getByRole('button', { name: 'Save note' }).click();
-      await expect(
-        page.getByText('Saved on this device. It will be sent when you’re back online.').first(),
-      ).toBeVisible();
+      await expect(page.getByText('Saved on this device. It will be sent later.').first()).toBeVisible();
       await page.getByRole('button', { name: 'Close', exact: true }).click();
 
       await page.getByRole('link', { name: 'Add an app' }).first().click();
@@ -414,9 +422,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Backup script');
       await page.getByRole('button', { name: 'Use this app' }).click();
       await page.getByRole('button', { name: 'Add to rack' }).click();
-      await expect(
-        page.getByText('Backup script is added. It will be sent when you’re back online.'),
-      ).toBeVisible();
+      await expect(page.getByText('Backup script is added. It will be sent later.')).toBeVisible();
       await page.getByRole('link', { name: 'Back to your rack' }).click();
       await expect(page.getByText('3 changes waiting to be sent')).toBeVisible();
       await axe(page);
@@ -424,7 +430,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await page.reload();
       await expect(heading(page, 'Your rack')).toBeVisible();
       await expect(page.getByText('3 changes waiting to be sent')).toBeVisible();
-      expect(await rackNames(page, /’s rack, 3 apps$/)).toEqual(['Backup script', 'Jellyfin', 'Pi-hole']);
+      expect(await rackNames(page, / runs, 3 apps$/)).toEqual(['Backup script', 'Jellyfin', 'Pi-hole']);
       await axe(page);
 
       network.mend();
@@ -436,11 +442,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       const other = await elsewhere(browser, size);
       await signInByEmail(other.page, person.email);
       await open(other.page, '/my-rack');
-      expect(await rackNames(other.page, /’s rack, 3 apps$/)).toEqual([
-        'Backup script',
-        'Jellyfin',
-        'Pi-hole',
-      ]);
+      expect(await rackNames(other.page, / runs, 3 apps$/)).toEqual(['Backup script', 'Jellyfin', 'Pi-hole']);
       await unit(other.page, 'Pi-hole').click();
       await expect(other.page.getByRole('textbox', { name: 'Why I run it' })).toHaveValue(
         'Quietens the adverts',
@@ -646,7 +648,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await press(page, page.getByRole('button', { name: 'Change order' }));
       await press(page, page.getByRole('button', { name: 'Move Jellyfin down', exact: true }));
       await expect(page.getByText('Jellyfin, now 2 of 2')).toBeAttached();
-      expect(await rackNames(page, /’s rack, 2 apps$/)).toEqual(['Pi-hole', 'Jellyfin']);
+      expect(await rackNames(page, / runs, 2 apps$/)).toEqual(['Pi-hole', 'Jellyfin']);
 
       await press(page, unit(page, 'Jellyfin'));
       await press(page, page.getByRole('button', { name: 'Take Jellyfin out', exact: true }));
@@ -654,7 +656,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
       await press(page, page.getByRole('button', { name: 'Undo', exact: true }));
       await expect(unit(page, 'Jellyfin')).toBeVisible();
-      expect(await rackNames(page, /’s rack, 2 apps$/)).toEqual(['Pi-hole', 'Jellyfin']);
+      expect(await rackNames(page, / runs, 2 apps$/)).toEqual(['Pi-hole', 'Jellyfin']);
       // Focus must not fall back to the top of the page.
       await expect(page.locator(':focus')).not.toHaveCount(0);
       await axe(page);

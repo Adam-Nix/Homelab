@@ -63,9 +63,9 @@ export const messages = {
     stopped: (name: string) => `${name} stopped`,
   },
   example: {
-    title: (name: string) => `${name}’s rack`,
+    title: (name: string) => `What ${name} runs`,
     count: (count: number) => `${apps(count)}, newest first.`,
-    link: (name: string) => `See ${name}’s whole rack`,
+    link: (name: string) => `See everything ${name} runs`,
   },
   never: {
     title: `What ${appConfig.name} never does`,
