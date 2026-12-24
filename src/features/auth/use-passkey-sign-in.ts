@@ -4,7 +4,7 @@ import type { Output } from '~/api/contract/endpoints';
 import { signInWithPasskey } from './ceremonies';
 import { describeError } from './describe-error';
 import { signInMessages } from './sign-in-messages';
-import { autofillSupported, wasCancelled } from './passkey';
+import { autofillSupported, wasCancelled } from './passkey-support';
 
 /**
  * Signing in by button, and by picking a passkey from the e-mail field's

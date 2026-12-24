@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StoppedItem } from '~/api/contract/racks';
-import { compare, type Compared } from './differences';
+import { compare, type Compared } from './compare-versions';
 import { item, rack } from './test-rack';
 
 const holding = (...names: string[]): Compared => ({ ...rack, items: names.map(item) });

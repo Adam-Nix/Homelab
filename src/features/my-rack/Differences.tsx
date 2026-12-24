@@ -2,7 +2,7 @@ import { type ReactNode, useId } from 'react';
 import { finishNames, visibilityNames } from '~/messages/vocabulary';
 import styles from './ConflictDialog.module.css';
 import { describeHardware } from './describe-hardware';
-import { compare, type Compared } from './differences';
+import { compare, type Compared } from './compare-versions';
 import { messages } from './messages';
 
 const text = messages.conflict.differs;

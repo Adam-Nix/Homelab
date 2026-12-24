@@ -7,7 +7,8 @@ import { TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import styles from './ShareDialog.module.css';
-import { messages } from './messages';
+import { messages } from './dialog-messages';
+import { messages as rackMessages } from './messages';
 
 const text = messages.shareDialog;
 
@@ -51,7 +52,7 @@ export default function ShareDialog({
   const { owner, visibility, linkKey } = rack;
   const base = `${origin}/@${owner.handle}`;
   const url = visibility === 'link' && linkKey ? `${base}?key=${linkKey}` : base;
-  const badge = `[![${messages.title(owner.displayName, owner.handle)}](${origin}/badge/${owner.handle}.svg)](${base})`;
+  const badge = `[![${rackMessages.title(owner.displayName, owner.handle)}](${origin}/badge/${owner.handle}.svg)](${base})`;
   const isPublic = visibility === 'public';
 
   return (
@@ -75,7 +76,7 @@ export default function ShareDialog({
             onClick={() => {
               // Closing the system sheet rejects the promise. That is a choice, not a fault.
               navigator
-                .share({ url, title: messages.title(owner.displayName, owner.handle) })
+                .share({ url, title: rackMessages.title(owner.displayName, owner.handle) })
                 .catch(() => undefined);
             }}
           >

@@ -10,8 +10,8 @@ import { useToasts } from '~/components/Toasts';
 import { focusError } from '~/features/privacy-check/focus';
 import { messages as privacy } from '~/features/privacy-check/messages';
 import { ApiError, problemTypes } from '~/api/errors';
-import { messages } from './messages';
-import { isTooMany, useReport } from './use-person-actions';
+import { messages } from './dialog-messages';
+import { isTooMany, useReport } from './use-report';
 
 const text = messages.reportDialog;
 const reasons = ReportReason.options.map((value) => ({ value, label: text.reasons[value] }));

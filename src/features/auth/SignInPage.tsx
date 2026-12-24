@@ -14,7 +14,7 @@ import { describeError } from './describe-error';
 import { fieldValue, isEmail } from './field-value';
 import { messages } from './messages';
 import { signInMessages } from './sign-in-messages';
-import { passkeysSupported } from './passkey';
+import { passkeysSupported } from './passkey-support';
 import { PracticeMode } from './PracticeMode';
 import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';

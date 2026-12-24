@@ -4,7 +4,7 @@ import type { Report, ReportDecision } from '~/api/contract/account';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { Time } from '~/components/Time';
-import { messages as rackMessages } from '~/features/rack/messages';
+import { messages as rackMessages } from '~/features/rack/dialog-messages';
 import styles from './ModerationPage.module.css';
 import { ReportedText } from './ReportedText';
 import { messages } from './messages';

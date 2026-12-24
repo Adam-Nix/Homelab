@@ -1,8 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import { browserApi } from '~/api/browser-client';
-import { ApiError } from '~/api/errors';
-import type { ReportInput } from '~/api/contract/account';
 import type { PersonRef } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
 import { isSignedOut } from '~/features/auth/SignedOutHint';
@@ -76,12 +74,3 @@ export function usePersonActions(owner: PersonRef, following = false) {
     },
   };
 }
-
-export function useReport(onSent: () => void) {
-  return useMutation({
-    mutationFn: async (report: ReportInput) => (await browserApi()).createReport({ body: report }),
-    onSuccess: onSent,
-  });
-}
-
-export const isTooMany = (error: unknown) => error instanceof ApiError && error.status === 429;

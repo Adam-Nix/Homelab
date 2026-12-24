@@ -6,7 +6,7 @@ import { Button } from '~/components/Button';
 import { useHydrated } from '~/components/hydration';
 import { registerPasskey } from '../auth/ceremonies';
 import { ProblemHint } from '../auth/ProblemHint';
-import { alreadyRegistered, passkeysSupported, wasCancelled } from '../auth/passkey';
+import { alreadyRegistered, passkeysSupported, wasCancelled } from '../auth/passkey-support';
 import { keepSession } from '../auth/session-change';
 import { messages } from './messages';
 import { Section, Status } from './Section';

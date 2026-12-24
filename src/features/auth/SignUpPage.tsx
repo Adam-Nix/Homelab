@@ -9,12 +9,11 @@ import { Hint } from '~/components/Notice';
 import { AlreadyInPlain } from './AlreadyInPlain';
 import { SentPlain } from './SentPlain';
 import styles from './auth.module.css';
-import { registerPasskey } from './ceremonies';
 import { describeError, isTaken } from './describe-error';
 import { fieldValue, isEmail } from './field-value';
 import { ErrorSummary, type FieldError } from './ErrorSummary';
 import { messages } from './messages';
-import { alreadyRegistered, passkeysSupported, wasCancelled } from './passkey';
+import { alreadyRegistered, passkeysSupported, wasCancelled } from './passkey-support';
 import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
@@ -75,8 +74,11 @@ export function SignUpPage() {
   };
 
   /** `accept` is set once someone has chosen to keep a name that looked private. */
-  const passkeySend = async (accept: true | undefined) =>
-    enter(await registerPasskey({ ...who.value, acceptPrivacyWarning: accept }, inviteCode), next);
+  const passkeySend = async (accept: true | undefined) => {
+    // Comes with the first use, to keep what a visitor downloads small.
+    const { registerPasskey } = await import('./ceremonies');
+    return enter(await registerPasskey({ ...who.value, acceptPrivacyWarning: accept }, inviteCode), next);
+  };
   const emailSend = (value: string) => (accept: true | undefined) =>
     send.mutateAsync({
       email: value,
