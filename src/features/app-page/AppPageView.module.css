@@ -4,6 +4,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s6);
     max-inline-size: 96rem;
+    margin-inline: auto;
   }
 
   .intro {

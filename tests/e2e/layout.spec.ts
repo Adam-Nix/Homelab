@@ -264,3 +264,51 @@ test.describe('what the first review found', () => {
     expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
   });
 });
+
+test.describe('what the review of the whole site found', () => {
+  const usual = [
+    [390, 844],
+    [820, 1180],
+    [1366, 768],
+    [1920, 1080],
+  ] as const;
+
+  test('your own rack keeps its front panels', async ({ page, context }) => {
+    await signIn(context, 'ada');
+    await arrive(page, context, '/my-rack');
+    const panel = page.getByRole('button', { name: /^Jellyfin/ }).locator('[data-face]');
+    for (const size of usual) {
+      await resize(page, size);
+      await expect(panel, size.join('×')).toBeVisible();
+      expect((await panel.boundingBox())?.width, size.join('×')).toBeGreaterThan(20);
+    }
+  });
+
+  for (const path of ['/@ada', '/my-rack']) {
+    test(`a long word in an app’s name stays whole on ${path}`, async ({ page, context }) => {
+      await signIn(context, 'ada');
+      await arrive(page, context, path);
+      // Syncthing is new, so its unit has the least room. The words are longer than any of Ada's.
+      // Held on to, because its name changes under the test.
+      const unit = await page.getByRole('button', { name: /^Syncthing/ }).elementHandle();
+      for (const word of ['Audiobookshelf', 'changedetection.io']) {
+        for (const size of usual) {
+          await resize(page, size);
+          const lines = await unit.evaluate((node, text) => {
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            let name = walker.nextNode();
+            while (name && !/^(Syncthing|Audiobookshelf|changedetection)/.test(name.textContent ?? '')) {
+              name = walker.nextNode();
+            }
+            if (!name) return 0;
+            name.textContent = text;
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+          }, word);
+          expect(lines, `${word} at ${size.join('×')}`).toBe(1);
+        }
+      }
+    });
+  }
+});
