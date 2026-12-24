@@ -10,12 +10,13 @@ import { messages } from './messages';
 interface PeopleProps {
   changed: Roundup['people'];
   followed: PersonRef[];
+  muted: PersonRef[];
 }
 
-export function People({ changed, followed }: PeopleProps) {
+export function People({ changed, followed, muted }: PeopleProps) {
   const text = messages.people;
-  const busy = new Set(changed.map(({ person }) => person.handle));
-  const quiet = followed.filter((person) => !busy.has(person.handle));
+  const spokenFor = new Set([...changed.map(({ person }) => person), ...muted].map((one) => one.handle));
+  const quiet = followed.filter((person) => !spokenFor.has(person.handle));
   return (
     <Panel title={text.title}>
       {followed.length === 0 && (
@@ -32,6 +33,7 @@ export function People({ changed, followed }: PeopleProps) {
           <p>{text.none}</p>
         </State>
       )}
+      {followed.length > 0 && changed.length === 0 && quiet.length === 0 && <p>{text.allMuted}</p>}
       {changed.map(({ person, changes }) => (
         <div key={person.handle} className={styles.person}>
           <h3>

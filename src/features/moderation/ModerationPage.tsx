@@ -12,16 +12,16 @@ import { useDecide } from './use-decide';
 export function ModerationPage() {
   const query = useSuspenseInfiniteQuery(lists.reports(browserApi));
   const all = query.data.pages.flatMap((page) => page.data.items);
-  const open = all.filter((report) => report.status === 'open');
-  // Open reports come first, so a decided one means there are no more open ones further on.
-  const more = query.hasNextPage && all.every((report) => report.status === 'open');
   const list = useRef<HTMLUListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const gone = useRef<{ id: string; index: number } | null>(null);
 
-  const { pending, decide } = useDecide((report) => {
-    gone.current = { id: report.id, index: open.findIndex((one) => one.id === report.id) };
+  const { decided, pending, decide } = useDecide((report, index) => {
+    gone.current = { id: report.id, index };
   });
+  const open = all.filter((report) => report.status === 'open' && !decided.has(report.id));
+  // Open reports come first, so one the service calls decided means no open ones are further on.
+  const more = query.hasNextPage && all.every((report) => report.status === 'open');
 
   // The card that had focus has gone, so move to the one that took its place.
   useEffect(() => {
@@ -47,12 +47,12 @@ export function ModerationPage() {
         </State>
       ) : (
         <ul role="list" className={styles.list} ref={list}>
-          {open.map((report) => (
+          {open.map((report, index) => (
             <ReportCard
               key={report.id}
               report={report}
-              pending={pending?.report.id === report.id ? pending.action : null}
-              onDecide={(action) => decide(report, action)}
+              pending={pending.get(report.id) ?? null}
+              onDecide={(action) => decide(report, action, index)}
             />
           ))}
         </ul>
@@ -60,7 +60,11 @@ export function ModerationPage() {
       {query.isFetchNextPageError && <Hint tone="error">{messages.moreFailed}</Hint>}
       {more && (
         <div>
-          <Button busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+          {/* Asking for more while the queue is being fetched again would use the old cursor. */}
+          <Button
+            busy={query.isFetching}
+            onClick={() => void (query.isRefetchError ? query.refetch() : query.fetchNextPage())}
+          >
             {messages.more}
           </Button>
         </div>

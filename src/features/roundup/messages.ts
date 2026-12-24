@@ -50,6 +50,7 @@ export const messages = {
       names.length <= 3
         ? `Nothing new from ${list(names)}.`
         : `Nothing new from ${people(names.length)} you follow.`,
+    allMuted: 'You’ve muted everyone you follow.',
     noneTitle: 'You don’t follow anyone yet',
     none: 'Follow someone with a setup you like and their changes turn up here each week.',
     find: 'Find someone to follow',

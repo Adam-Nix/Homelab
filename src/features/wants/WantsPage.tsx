@@ -28,11 +28,26 @@ export function WantsPage() {
   /** Where the row that just went was, so focus can move to what took its place. */
   const gone = useRef<{ id: string; index: number; installed: boolean } | null>(null);
 
-  const actions = useWantList((want, outcome) => {
-    const index = items.findIndex((one) => one.id === want.id);
-    gone.current = { id: want.id, index, installed: outcome !== null };
-    setInstalled(outcome);
+  /** The app an undo has just put back. It returns under a new ID. */
+  const restored = useRef<string | null>(null);
+  const actions = useWantList({
+    onGone: (want, outcome) => {
+      const index = items.findIndex((one) => one.id === want.id);
+      gone.current = { id: want.id, index, installed: outcome !== null };
+      restored.current = null;
+      setInstalled(outcome);
+    },
+    onRestored: (want) => {
+      restored.current = want.app.id;
+    },
   });
+
+  useEffect(() => {
+    const id = restored.current;
+    if (!id || !items.some((want) => want.app.id === id)) return;
+    restored.current = null;
+    list.current?.querySelector<HTMLElement>(`[data-app="${id}"] h2`)?.focus();
+  }, [items]);
 
   useEffect(() => {
     const left = gone.current;
@@ -85,8 +100,8 @@ export function WantsPage() {
             <Row
               key={want.id}
               want={want}
-              installing={actions.installing === want.id}
-              removing={actions.removing === want.id}
+              installing={actions.installing.has(want.id)}
+              removing={actions.removing.has(want.id)}
               onInstall={() => actions.install(want)}
               onRemove={() => actions.remove(want)}
             />
@@ -108,7 +123,7 @@ interface RowProps {
 function Row({ want, installing, removing, onInstall, onRemove }: RowProps) {
   const { app, from, savedAt } = want;
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-app={app.id}>
       <span className={styles.plate}>
         <Icon name={app.category} />
       </span>

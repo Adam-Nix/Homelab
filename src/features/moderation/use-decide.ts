@@ -1,6 +1,6 @@
-import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
-import type { ApiResult } from '~/api/client';
 import type { Report } from '~/api/contract/account';
 import { ApiError } from '~/api/errors';
 import { keys } from '~/api/queries';
@@ -8,37 +8,34 @@ import { useToasts } from '~/components/Toasts';
 import type { Action } from './ReportCard';
 import { messages } from './messages';
 
-type Pages = InfiniteData<ApiResult<{ items: Report[]; nextCursor: string | null }>>;
-
 interface Decision {
   report: Report;
   action: Action;
+  /** Where its card was, for moving focus afterwards. */
+  index: number;
 }
 
-export function useDecide(onDecided: (report: Report) => void) {
+export function useDecide(onDecided: (report: Report, index: number) => void) {
   const client = useQueryClient();
   const { say } = useToasts();
+  /** Kept apart from the cache, which only ever holds what the service sent. */
+  const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
+  const [pending, setPending] = useState<ReadonlyMap<string, Action>>(new Map());
+  // Read at click time, before the state above has caught up.
+  const inFlight = useRef(new Set<string>());
 
   const mutation = useMutation({
     mutationFn: async ({ report, action }: Decision) =>
       (await browserApi()).decideReport({ params: { id: report.id }, body: { action } }),
-    onSuccess: async ({ data }, { report, action }) => {
-      onDecided(report);
-      client.setQueryData<Pages>(
-        keys.reports,
-        (old) =>
-          old && {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              data: { ...page.data, items: page.data.items.map((one) => (one.id === data.id ? data : one)) },
-            })),
-          },
-      );
+    onSuccess: async (_, { report, action, index }) => {
+      onDecided(report, index);
+      setDecided((old) => new Set(old).add(report.id));
       say(messages.done[action](report.about.displayName));
-      // What people can see of that rack has just changed.
+      // Fetched again so the cursor counts from the queue as it is now, and nothing is skipped.
+      // The rest is what people can see of that rack, which has just changed.
       await client.invalidateQueries({
-        predicate: ({ queryKey: [kind] }) => kind === 'rack' || kind === 'explore',
+        predicate: ({ queryKey: [kind] }) =>
+          kind === keys.reports[0] || kind === 'rack' || kind === 'explore',
       });
     },
     onError: async (error) => {
@@ -46,10 +43,20 @@ export function useDecide(onDecided: (report: Report) => void) {
       say(taken ? messages.alreadyDecided : messages.failed);
       if (taken) await client.invalidateQueries({ queryKey: keys.reports });
     },
+    onSettled: (_data, _error, { report }) => {
+      inFlight.current.delete(report.id);
+      setPending((old) => new Map([...old].filter(([id]) => id !== report.id)));
+    },
   });
 
   return {
-    pending: mutation.isPending ? mutation.variables : null,
-    decide: (report: Report, action: Action) => mutation.mutate({ report, action }),
+    decided,
+    pending,
+    decide: (report: Report, action: Action, index: number) => {
+      if (inFlight.current.has(report.id)) return;
+      inFlight.current.add(report.id);
+      setPending((old) => new Map(old).set(report.id, action));
+      mutation.mutate({ report, action, index });
+    },
   };
 }

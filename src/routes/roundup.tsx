@@ -9,7 +9,12 @@ import { RoundupSkeleton } from '~/features/roundup/RoundupSkeleton';
 import { messages } from '~/features/roundup/messages';
 import type { Route } from './+types/roundup';
 
-const build = (api: GetApi) => [queries.roundup(api), queries.following(api), queries.myRack(api)];
+const build = (api: GetApi) => [
+  queries.roundup(api),
+  queries.following(api),
+  queries.myRack(api),
+  queries.hidden(api),
+];
 
 export async function loader({ request }: Route.LoaderArgs) {
   return loadOnServer(request, build);

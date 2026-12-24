@@ -54,7 +54,27 @@ describe('want to try', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Jellyfin' })).toHaveFocus());
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(api.addWant).toHaveBeenCalledWith({ body: { appId: 'app_immich', from: 'mara' } });
-    expect(await screen.findByRole('heading', { name: 'Immich' })).toBeVisible();
+    expect(await screen.findByText('Immich is back on your list')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Immich' })).toHaveFocus());
+  });
+
+  it('shows every request under way as busy and ignores a second press', async () => {
+    api.installWant.mockReturnValue(new Promise(() => undefined));
+    api.removeWant.mockReturnValue(new Promise(() => undefined));
+    renderScreen(<WantsPage />);
+    for (const name of ['Immich', 'Jellyfin']) {
+      const install = await screen.findByRole('button', { name: `Installed it: ${name}` });
+      await userEvent.click(install);
+      await userEvent.click(screen.getByRole('button', { name: `Remove ${name} from your list` }));
+    }
+    for (const name of ['Immich', 'Jellyfin']) {
+      const install = screen.getByRole('button', { name: `Installed it: ${name}` });
+      expect(install).toHaveAttribute('aria-busy', 'true');
+      await userEvent.click(install);
+      await userEvent.click(screen.getByRole('button', { name: `Remove ${name} from your list` }));
+    }
+    expect(api.installWant).toHaveBeenCalledTimes(2);
+    expect(api.removeWant).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the app on the list and says so when installing fails', async () => {

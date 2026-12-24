@@ -17,6 +17,7 @@ export function RoundupPage() {
   const { data: result } = useSuspenseQuery(queries.roundup(browserApi));
   const { data: following } = useSuspenseQuery(queries.following(browserApi));
   const { data: rack } = useSuspenseQuery(queries.myRack(browserApi));
+  const { data: hidden } = useSuspenseQuery(queries.hidden(browserApi));
   const roundup = result.data;
   const { similarSetups, added, leaving } = roundup;
   const mine = new Set(rack.data.items.map((item) => item.app.id));
@@ -52,7 +53,7 @@ export function RoundupPage() {
           {similarSetups.status === 'ok' && <NotCounted roundup={roundup} apps={mine.size} />}
         </div>
         <div className={styles.column}>
-          <People changed={roundup.people} followed={following.data.people} />
+          <People changed={roundup.people} followed={following.data.people} muted={hidden.data.muted} />
           <FollowedApps apps={roundup.followedApps} />
         </div>
       </div>

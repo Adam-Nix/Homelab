@@ -6,7 +6,7 @@ import { Dialog } from '~/components/Dialog';
 import { Time } from '~/components/Time';
 import { messages as rackMessages } from '~/features/rack/messages';
 import styles from './ModerationPage.module.css';
-import { ReportedText, useReportedText } from './ReportedText';
+import { ReportedText } from './ReportedText';
 import { messages } from './messages';
 
 export type Action = ReportDecision['action'];
@@ -19,8 +19,7 @@ interface ReportCardProps {
 }
 
 export function ReportCard({ report, pending, onDecide }: ReportCardProps) {
-  const { about, item, reason, detail, reportedAt } = report;
-  const text = useReportedText(report);
+  const { about, appName, text, reason, detail, reportedAt } = report;
   const [confirming, setConfirming] = useState(false);
   const id = useId();
 
@@ -29,8 +28,12 @@ export function ReportCard({ report, pending, onDecide }: ReportCardProps) {
       <Button
         look={action === 'hide-rack' ? 'danger' : 'outline'}
         busy={pending === action}
+        // One decision closes the report, so the others wait for it.
+        aria-disabled={pending !== null || undefined}
         aria-describedby={`${id}-${action}`}
-        onClick={onClick}
+        onClick={() => {
+          if (pending === null) onClick();
+        }}
       >
         {label}
       </Button>
@@ -42,7 +45,7 @@ export function ReportCard({ report, pending, onDecide }: ReportCardProps) {
     <li className={styles.report}>
       <header className={styles.about}>
         <h2 tabIndex={-1}>{messages.about(about.displayName)}</h2>
-        <p>{item ? messages.app(item.appName) : messages.whole}</p>
+        <p>{appName === null ? messages.whole : messages.app(appName)}</p>
         <p>
           <Link to={`/@${about.handle}`}>{messages.openRack(about.displayName)}</Link>
         </p>
@@ -57,14 +60,14 @@ export function ReportCard({ report, pending, onDecide }: ReportCardProps) {
           <Time iso={reportedAt} format="full" />
         </dd>
       </dl>
-      <ReportedText text={text} />
+      <ReportedText report={report} />
       <ul role="list" className={styles.choices}>
         {choice('dismiss', messages.dismiss, messages.dismissWill, () => onDecide('dismiss'))}
-        {text.clearable &&
+        {Boolean(text) &&
           choice(
             'clear-note',
             messages.clear,
-            text.isBio ? messages.clearBioWill : messages.clearNoteWill,
+            appName === null ? messages.clearBioWill : messages.clearNoteWill,
             () => onDecide('clear-note'),
           )}
         {choice('hide-rack', messages.hide, messages.hideWill, () => setConfirming(true))}

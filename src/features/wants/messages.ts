@@ -17,6 +17,7 @@ export const messages = {
     noSource: 'No rack to credit',
     saved: 'Saved',
     install: 'Installed it',
+    restored: (name: string) => `${name} is back on your list`,
     installLabel: (name: string) => `Installed it: ${name}`,
     remove: 'Remove',
     removeLabel: (name: string) => `Remove ${name} from your list`,

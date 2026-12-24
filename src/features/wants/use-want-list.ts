@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { Want } from '~/api/contract/account';
 import type { ApiResult } from '~/api/client';
@@ -22,8 +23,37 @@ function describe(want: Want, rack: MyRack): Installed {
   return { text: messages.page.installed(want.app.name, top.creditedTo?.displayName ?? null) };
 }
 
+/** Which saved apps have a request on the way. A second press on one is ignored. */
+function useInFlight() {
+  const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
+  // Read at click time, before the state above has caught up.
+  const current = useRef(new Set<string>());
+  const publish = () => setIds(new Set(current.current));
+  return {
+    ids,
+    start: (id: string) => {
+      if (current.current.has(id)) return false;
+      current.current.add(id);
+      publish();
+      return true;
+    },
+    end: (id: string) => {
+      current.current.delete(id);
+      publish();
+    },
+  };
+}
+
+interface Outcomes {
+  onGone: (want: Want, installed: Installed | null) => void;
+  /** An undone removal. */
+  onRestored: (want: Want) => void;
+}
+
 /** The two things to do with a saved app: put it in the rack, or take it off the list. */
-export function useWantList(onGone: (want: Want, installed: Installed | null) => void) {
+export function useWantList({ onGone, onRestored }: Outcomes) {
+  const installing = useInFlight();
+  const removing = useInFlight();
   const client = useQueryClient();
   const { say } = useToasts();
 
@@ -42,8 +72,10 @@ export function useWantList(onGone: (want: Want, installed: Installed | null) =>
   const restore = useMutation({
     mutationFn: async (want: Want) =>
       (await browserApi()).addWant({ body: { appId: want.app.id, from: want.from?.handle } }),
-    onSuccess: async (result) => {
+    onSuccess: async (result, want) => {
       client.setQueryData(keys.wants, result);
+      onRestored(want);
+      say(messages.page.restored(want.app.name));
       await refreshOthers();
     },
     onError: (_, want) => say(messages.notSaved(want.app.name)),
@@ -58,6 +90,7 @@ export function useWantList(onGone: (want: Want, installed: Installed | null) =>
       await refreshOthers();
     },
     onError: (_, want) => say(messages.notRemoved(want.app.name)),
+    onSettled: (_data, _error, want) => removing.end(want.id),
   });
 
   const install = useMutation({
@@ -69,12 +102,17 @@ export function useWantList(onGone: (want: Want, installed: Installed | null) =>
       await refreshOthers();
     },
     onError: (_, want) => say(messages.page.notInstalled(want.app.name)),
+    onSettled: (_data, _error, want) => installing.end(want.id),
   });
 
   return {
-    installing: install.isPending ? install.variables.id : null,
-    removing: remove.isPending ? remove.variables.id : null,
-    install: (want: Want) => install.mutate(want),
-    remove: (want: Want) => remove.mutate(want),
+    installing: installing.ids,
+    removing: removing.ids,
+    install: (want: Want) => {
+      if (installing.start(want.id)) install.mutate(want);
+    },
+    remove: (want: Want) => {
+      if (removing.start(want.id)) remove.mutate(want);
+    },
   };
 }

@@ -4,13 +4,14 @@ import type { Report } from '~/api/contract/account';
 import { answer, renderScreen, someone } from '~/features/wants/test-screen';
 import { ModerationPage } from './ModerationPage';
 
-const api = vi.hoisted(() => ({ listReports: vi.fn(), decideReport: vi.fn(), getRack: vi.fn() }));
+const api = vi.hoisted(() => ({ listReports: vi.fn(), decideReport: vi.fn() }));
 vi.mock('~/api/browser-client', () => ({ browserApi: () => Promise.resolve(api) }));
 
 const report = (name: string): Report => ({
   id: `rep_${name}`,
   about: someone(name),
-  item: { id: 'itm', appName: 'Immich', note: `Note by ${name}` },
+  appName: 'Immich',
+  text: `Note by ${name}`,
   reason: 'spam',
   detail: '',
   reportedAt: '2026-12-20T10:00:00.000Z',
@@ -60,5 +61,52 @@ describe('review queue', () => {
     api.listReports.mockResolvedValue(answer({ items: [], nextCursor: null }));
     renderScreen(<ModerationPage />);
     expect(await screen.findByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+  });
+
+  it('keeps the rest of the queue within reach after a decision', async () => {
+    const page = (names: string[], nextCursor: string | null) =>
+      answer({ items: names.map(report), nextCursor });
+    api.listReports.mockReset();
+    api.listReports
+      .mockResolvedValueOnce(page(['Mara'], 'one'))
+      // The queue fetched again: Tomek has moved up into the first page.
+      .mockResolvedValueOnce(page(['Tomek'], 'two'))
+      .mockResolvedValueOnce(page(['Jules'], null));
+    renderScreen(<ModerationPage />);
+    await userEvent.click((await card('Mara')).getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByRole('heading', { name: 'Report about Tomek' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Nothing to review' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(await screen.findByRole('heading', { name: 'Report about Jules' })).toBeVisible();
+    expect(api.listReports).toHaveBeenLastCalledWith({ query: { cursor: 'two' } }, expect.anything());
+  });
+
+  it('offers no clearing when the app has left the rack', async () => {
+    api.listReports.mockResolvedValue(
+      answer({ items: [{ ...report('Mara'), text: null }], nextCursor: null }),
+    );
+    renderScreen(<ModerationPage />);
+    const mara = await card('Mara');
+    expect(mara.getByText('The app has left the rack since, and its note with it.')).toBeVisible();
+    expect(mara.queryByRole('button', { name: 'Clear the text' })).toBeNull();
+    expect(mara.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+    expect(mara.getByRole('button', { name: 'Hide the rack' })).toBeVisible();
+    expect(mara.getByRole('link', { name: 'Mara’s rack, if it can still be opened' })).toBeVisible();
+  });
+
+  it('blocks every action on a card while its decision is pending, and only there', async () => {
+    api.decideReport.mockReturnValue(new Promise(() => undefined));
+    renderScreen(<ModerationPage />);
+    const mara = await card('Mara');
+    await userEvent.click(mara.getByRole('button', { name: 'Dismiss' }));
+    for (const name of ['Dismiss', 'Clear the text', 'Hide the rack']) {
+      expect(mara.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    }
+    await userEvent.click(mara.getByRole('button', { name: 'Clear the text' }));
+    await userEvent.click(mara.getByRole('button', { name: 'Hide the rack' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.decideReport).toHaveBeenCalledTimes(1);
+    const tomek = await card('Tomek');
+    expect(tomek.getByRole('button', { name: 'Dismiss' })).not.toHaveAttribute('aria-disabled');
   });
 });

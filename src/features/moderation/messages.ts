@@ -15,10 +15,10 @@ export const messages = {
   note: (app: string) => `Note on ${app}`,
   noNote: (app: string) => `${app} has no note.`,
   bio: 'Profile text',
+  appLeft: 'The app has left the rack since, and its note with it.',
   noBio: 'The profile text is empty.',
-  bioLoading: 'Loading the profile text',
-  bioFailed: 'The profile text didn’t load. Open the rack to read it.',
-  openRack: (name: string) => `Open ${possessive(name)} rack`,
+  /** Not a promise: the rack may since have been hidden. */
+  openRack: (name: string) => `${possessive(name)} rack, if it can still be opened`,
   dismiss: 'Dismiss',
   dismissWill: 'Closes the report. Nothing on the rack changes.',
   clear: 'Clear the text',

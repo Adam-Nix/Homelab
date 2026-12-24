@@ -3,7 +3,12 @@ import type { Roundup } from '~/api/contract/account';
 import { answer, appRef, renderScreen, someone } from '~/features/wants/test-screen';
 import { RoundupPage } from './RoundupPage';
 
-const api = vi.hoisted(() => ({ getRoundup: vi.fn(), getFollowing: vi.fn(), getMyRack: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getRoundup: vi.fn(),
+  getFollowing: vi.fn(),
+  getMyRack: vi.fn(),
+  getHiddenPeople: vi.fn(),
+}));
 vi.mock('~/api/browser-client', () => ({ browserApi: () => Promise.resolve(api) }));
 
 const week = { weekStart: '2026-12-17T00:00:00.000Z', weekEnd: '2026-12-24T00:00:00.000Z' };
@@ -31,7 +36,8 @@ const little: Roundup = {
   people: [],
 };
 
-function open(roundup: Roundup, followed: string[], mine: string[] = []) {
+function open(roundup: Roundup, followed: string[], mine: string[] = [], muted: string[] = []) {
+  api.getHiddenPeople.mockResolvedValue(answer({ blocked: [], muted: muted.map(someone) }));
   api.getRoundup.mockResolvedValue(answer(roundup));
   api.getFollowing.mockResolvedValue(answer({ people: followed.map(someone), apps: [] }));
   api.getMyRack.mockResolvedValue(answer({ items: mine.map((name) => ({ app: appRef(name) })) }));
@@ -59,5 +65,11 @@ describe('weekly roundup', () => {
     expect(screen.getByText('Too few racks run Frigate.')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'What they added' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Find someone to follow' })).toHaveAttribute('href', '/explore');
+  });
+
+  it('leaves muted people out of those with nothing new', async () => {
+    open(plenty, ['Mara', 'Tomek', 'Priya'], [], ['Priya']);
+    expect(await screen.findByText('Nothing new from Tomek.')).toBeVisible();
+    expect(screen.queryByText(/Priya/)).toBeNull();
   });
 });
