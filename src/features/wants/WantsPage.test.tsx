@@ -106,8 +106,9 @@ describe('want to try', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: 'Remove Immich from your list' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
-    const undo = screen.getAllByRole('button', { name: 'Undo' });
-    await userEvent.click(undo[undo.length - 1] as HTMLElement);
+    const [undo] = screen.getAllByRole('button', { name: 'Undo' }).slice(-1);
+    if (!undo) throw new Error('No undo');
+    await userEvent.click(undo);
     expect(await screen.findByRole('heading', { name: 'Immich' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull();
   });
