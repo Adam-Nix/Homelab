@@ -37,6 +37,13 @@ function mark({ corner = 0, scale = 1 } = {}) {
   return svg(512, `${rect(0, 0, 512, 512, colour.ground, corner)}<g transform="${centred}">${rack}</g>`);
 }
 
+/** At tab size the faceplates blur, so this keeps only the three tabs, as the header does. */
+const small = svg(
+  16,
+  rect(0, 0, 16, 16, colour.chassis, 3) +
+    colour.tabs.map((tab, i) => rect(2, 1 + i * 5, 12, 4, tab)).join(''),
+);
+
 /** For launcher shortcuts: the same pictograms as the app's own. */
 const shortcut = (path: string) =>
   svg(
@@ -57,7 +64,7 @@ const png = (source: string, size: number) =>
 
 /** An .ico file is a small index followed by the pictures, which may be PNGs. */
 function ico(sizes: number[], source: string) {
-  const images = sizes.map((size) => png(source, size));
+  const images = sizes.map((size) => png(size === 16 ? small : source, size));
   const header = Buffer.alloc(6 + 16 * images.length);
   header.writeUInt16LE(1, 2);
   header.writeUInt16LE(images.length, 4);
@@ -81,7 +88,7 @@ const plain = mark({ corner: 72 });
 const maskable = mark({ scale: 0.82 });
 
 const files: Record<string, string | Buffer> = {
-  'icon.svg': plain,
+  'icon.svg': small,
   'icon-192.png': png(plain, 192),
   'icon-512.png': png(plain, 512),
   'maskable-192.png': png(maskable, 192),

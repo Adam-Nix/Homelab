@@ -7,6 +7,8 @@ let client: Promise<ApiClient> | undefined;
 
 /** Called whenever the session is read. Changes are sent with its token. */
 export function setRequestSession(next: Pick<Session, 'csrfToken' | 'person'>) {
+  // A session read from a saved copy has no token. It must not replace a working one.
+  if (!next.csrfToken && next.person?.handle === session?.person?.handle) return;
   session = next;
 }
 
@@ -31,7 +33,12 @@ export function browserApi(): Promise<ApiClient> {
     ({ createHttpClient }) =>
       createHttpClient({
         baseUrl: `${location.origin}/v1`,
-        fetch: (request) => fetch(request),
+        fetch: async (request) => {
+          const response = await fetch(request);
+          // Tells the unsaved-typing guard that what was sent is now kept.
+          if (request.method !== 'GET' && response.ok) window.dispatchEvent(new Event('app:saved'));
+          return response;
+        },
         csrfToken: () => session?.csrfToken ?? null,
         renewCsrfToken,
       }),

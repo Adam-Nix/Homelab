@@ -70,16 +70,21 @@ export function decline() {
   changed();
 }
 
-export async function install() {
+/** How the offer ended, for a line that says so. */
+export type Outcome = 'added' | 'later';
+
+export async function install(): Promise<Outcome | null> {
   const event = offered;
-  if (!event) return;
+  if (!event) return null;
   offered = null;
   const { outcome } = await event.prompt();
-  if (outcome === 'dismissed') decline();
-  else {
-    installed = true;
-    changed();
+  if (outcome === 'dismissed') {
+    decline();
+    return 'later';
   }
+  installed = true;
+  changed();
+  return 'added';
 }
 
 export function useInstall() {

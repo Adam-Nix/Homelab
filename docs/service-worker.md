@@ -49,6 +49,9 @@ address with a `token` or `key` parameter. `/og` and `/badge` are not touched.
 The worker also fetches on its own: your rack and `/my-rack` once you are signed in, and the data behind
 a rack page it has just saved. A successful change to your rack replaces the saved `/v1/me/rack`.
 
+A page served from a saved copy has `<meta name="saved-at">` added to its head; the stylesheet shows the
+"saved on this device" notice only then, so no device clock is involved.
+
 A page that cannot be fetched or found is redirected to `/offline?from=…`. It is not served under the
 asked-for address, because the page would not match the address bar.
 

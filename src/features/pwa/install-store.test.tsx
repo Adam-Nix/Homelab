@@ -38,6 +38,8 @@ describe('offering to install', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add to home screen' }));
     expect(event.prompt).toHaveBeenCalledOnce();
     expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getByRole('status')).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('browser’s menu');
     expect(localStorage.getItem(declinedKey)).toBe('yes');
     offer('accepted');
     expect(installWay()).toBeNull();

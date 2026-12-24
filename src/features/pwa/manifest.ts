@@ -1,5 +1,6 @@
 /** The web app manifest. Built from the app's settings, so the name lives in one place. */
 import { appConfig } from '~/app.config';
+import screenshots from './screenshots.json';
 
 const png = (src: string, size: number, purpose?: 'maskable') => ({
   src,
@@ -12,14 +13,6 @@ const shortcut = (name: string, url: string, icon: string) => ({
   name,
   url,
   icons: [png(`/icons/shortcut-${icon}.png`, 96)],
-});
-
-const screenshot = (file: string, sizes: string, form_factor: 'narrow' | 'wide', label: string) => ({
-  src: `/icons/screenshots/${file}.png`,
-  sizes,
-  type: 'image/png',
-  form_factor,
-  label,
 });
 
 /** `share` is left out while the worker is switched off, as only the worker can take shared text. */
@@ -47,12 +40,12 @@ export function manifest({ share }: { share: boolean }) {
       shortcut('Add an app', '/my-rack/add', 'add'),
       shortcut('Explore', '/explore', 'explore'),
     ],
-    screenshots: [
-      screenshot('narrow-1', '1080x1920', 'narrow', 'Your server drawn as a rack'),
-      screenshot('narrow-2', '1080x1920', 'narrow', 'Racks that other people run'),
-      screenshot('wide-1', '1920x1080', 'wide', 'Your rack with its notes and changes'),
-      screenshot('wide-2', '1920x1080', 'wide', 'Exploring what other people run'),
-    ],
+    // Written by scripts/take-manifest-screenshots.ts.
+    screenshots: screenshots.map(({ file, ...about }) => ({
+      src: `/icons/screenshots/${file}.png`,
+      type: 'image/png',
+      ...about,
+    })),
     ...(share
       ? {
           share_target: {

@@ -150,7 +150,7 @@ function dataStrategy(cacheName: string, max: number, extra: Partial<Parameters<
 }
 
 function pageStrategy(cacheName: string, max: number, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
-  const strategies = networkFirst(cacheName, { max, key: pageKey, ...extra });
+  const strategies = networkFirst(cacheName, { max, key: pageKey, mark: true, ...extra });
   return async (options: Handled) => {
     const strategy = await pick(cacheName, strategies, pageKey(options.request.url));
     return strategy.handle(options).catch(() => toOffline(options.request.url));

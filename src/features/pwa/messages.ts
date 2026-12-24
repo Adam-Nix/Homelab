@@ -1,4 +1,5 @@
 import { appConfig } from '~/app.config';
+import { racks } from '~/messages/plural';
 
 export const messages = {
   update: {
@@ -10,13 +11,15 @@ export const messages = {
   },
   saved: {
     page: 'You’re looking at a page saved on this device on',
-    offline: 'You’re offline. Some of this may be out of date, and some pages won’t open.',
+    offline: 'You’re offline. Some pages won’t open until you’re back.',
   },
   install: {
     title: 'Keep your rack on your home screen',
     why: `${appConfig.name} then opens like any other app, and your rack still opens with no connection.`,
     add: 'Add to home screen',
     no: 'No thanks',
+    added: 'Added to your home screen.',
+    later: 'You can add it later from your browser’s menu.',
     steps: ['Tap the Share button in Safari.', 'Choose Add to Home Screen.', 'Tap Add.'],
   },
   push: {
@@ -25,6 +28,7 @@ export const messages = {
     on: 'Turn on notifications',
     off: 'Turn off notifications',
     isOn: 'Notifications are on for this device.',
+    isOff: 'Notifications are off for this device.',
     practice: 'Practice mode: your choice is kept, but no real message will arrive.',
     denied:
       'Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.',
@@ -50,6 +54,7 @@ export const messages = {
     yours: 'Open your rack',
     racks: 'Racks saved on this device',
     looking: 'Looking for saved racks',
+    found: (count: number) => `${racks(count)} saved on this device.`,
     none: 'No racks are saved on this device yet. Each one you open is kept for next time.',
     savedOn: 'Saved',
   },

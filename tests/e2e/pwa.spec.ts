@@ -107,6 +107,37 @@ test('“Later” puts the new version away', async ({ page, own }) => {
   await expect(page.getByText('A new version is ready.')).toBeHidden();
 });
 
+test('the update bar moves nothing and never covers what has focus', async ({ page, own }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await openControlled(page, '/help');
+  await page.reload();
+  const heading = page.getByRole('heading', { level: 1 });
+  const before = await heading.boundingBox();
+  await release(own, (file) => appendFile(file, '\n// next release\n'));
+  await askForUpdate(page);
+  const bar = page.locator('[data-update-bar]');
+  await expect(bar).toBeVisible();
+  expect(await heading.boundingBox()).toEqual(before);
+
+  // Tall enough to scroll, with a control that starts out underneath the bar.
+  await page.evaluate(() => {
+    const main = document.querySelector('main');
+    for (let i = 0; i < 30; i += 1) {
+      const button = document.createElement('button');
+      button.textContent = `Row ${i}`;
+      button.style.display = 'block';
+      button.style.blockSize = '44px';
+      main?.append(button);
+    }
+  });
+  for (let i = 0; i < 30; i += 1) {
+    const row = page.getByRole('button', { name: `Row ${i}`, exact: true });
+    await row.focus();
+    const [control, covering] = [await row.boundingBox(), await bar.boundingBox()];
+    expect((control?.y ?? 0) + (control?.height ?? 0), `Row ${i}`).toBeLessThanOrEqual(covering?.y ?? 0);
+  }
+});
+
 test('the switch-off build removes the worker and everything it saved', async ({ page, own }) => {
   await openControlled(page, '/help');
   await page.reload();

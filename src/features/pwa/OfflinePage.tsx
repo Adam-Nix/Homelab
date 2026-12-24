@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { keys } from '~/api/queries';
 import { useSite } from '~/app/site';
 import { ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
@@ -30,7 +32,19 @@ function useBackOnline() {
   return online;
 }
 
+/**
+ * The page was saved without cookies, so it starts as a visitor's. Asking again
+ * lets the saved session answer, and the navigation becomes your own.
+ */
+function useOwnSession() {
+  const client = useQueryClient();
+  useEffect(() => {
+    void client.refetchQueries({ queryKey: keys.session });
+  }, [client]);
+}
+
 export function OfflinePage() {
+  useOwnSession();
   const saved = useSaved();
   const back = useBackOnline();
   const [search] = useSearchParams();
@@ -72,7 +86,18 @@ export function OfflinePage() {
 }
 
 function SavedRacks({ racks }: { racks: Saved['racks'] | undefined }) {
-  if (!racks) return <p role="status">{text.looking}</p>;
+  return (
+    <>
+      <p role="status" className="visuallyHidden">
+        {racks && racks.length > 0 && text.found(racks.length)}
+      </p>
+      <RackList racks={racks} />
+    </>
+  );
+}
+
+function RackList({ racks }: { racks: Saved['racks'] | undefined }) {
+  if (!racks) return <p>{text.looking}</p>;
   if (racks.length === 0) return <p>{text.none}</p>;
   return (
     <ul role="list" className={styles.racks}>

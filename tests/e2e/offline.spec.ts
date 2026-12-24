@@ -28,23 +28,61 @@ test('a rack you looked at opens with no connection and says it is a saved copy'
 
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
-  await expect(page.getByText('You’re offline. Some of this may be out of date')).toBeVisible();
+  await expect(page.getByText('You’re offline. Some pages won’t open')).toBeVisible();
   await page.getByRole('button', { name: /Immich/ }).click();
   await expect(page).toHaveURL(/app=/);
 });
 
-test('a saved page says when it was saved', async ({ page, context, own }) => {
-  await openControlled(page, '/help');
-  await page.goto('/@mara');
-  await expect.poll(() => savedPaths(page)).toContain('private-rack-pages /@mara');
-  await goOffline(context, own);
-  // Two minutes later, by the page's clock.
+const savedLine = 'You’re looking at a page saved on this device on';
+
+test('a saved page says so until you move on, and a fresh one never does', async ({ page, context, own }) => {
+  // A device clock running fast says nothing about where a page came from.
   await page.addInitScript(() => {
-    const later = performance.timeOrigin + 120_000;
+    const later = performance.timeOrigin + 600_000;
     Object.defineProperty(performance, 'timeOrigin', { get: () => later });
   });
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByText(savedLine)).toBeHidden();
+  await expect.poll(() => savedPaths(page)).toContain('private-rack-pages /@mara');
+  await goOffline(context, own);
+
   await page.reload();
-  await expect(page.getByText('You’re looking at a page saved on this device on')).toBeVisible();
+  await expect(page.getByText(savedLine)).toBeVisible();
+  await expect(page.locator('head meta[name="saved-at"]')).toHaveCount(1);
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();
+  await expect(page).toHaveURL('/help');
+  await expect(page.getByText(savedLine)).toBeHidden();
+});
+
+test('a saved rack says it is a copy only once', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
+  await goOffline(context, own);
+  // Old enough that the rack is asked for again, and answered from the copy.
+  await page.addInitScript(() => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 120_000;
+  });
+  await page.reload();
+  await expect(page.getByText('You’re looking at a saved copy from')).toBeVisible();
+  const said = page.getByText(/saved copy|page saved on this device|out of date/);
+  await expect(said.filter({ visible: true })).toHaveCount(1);
+});
+
+test('the offline page knows you are signed in', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/session');
+  await goOffline(context, own);
+  await page.goto('/want-to-try');
+  await expect(page).toHaveURL(/\/offline/);
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+  ).toBeVisible();
 });
 
 test('an unknown page offline opens the offline page, which leads to saved racks', async ({

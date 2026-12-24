@@ -2,11 +2,13 @@
   .offer {
     display: grid;
     gap: var(--s3);
+    inline-size: 100%;
     max-inline-size: var(--measure);
-    padding: var(--s4) var(--s5);
+    padding: var(--s4);
     border: 2px solid var(--ink);
     border-radius: var(--corner);
     background: var(--panel);
+    container-type: inline-size;
   }
 
   .offer h2 {
@@ -18,9 +20,28 @@
     list-style: decimal;
   }
 
+  /* Full width until there is room for the buttons side by side. */
   .actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: var(--s2);
+  }
+
+  .actions svg {
+    display: none;
+  }
+
+  @container (inline-size >= 24em) {
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .actions svg {
+      display: block;
+    }
+  }
+
+  .status:empty {
+    position: absolute;
   }
 }

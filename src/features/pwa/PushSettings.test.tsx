@@ -54,6 +54,19 @@ describe('push settings', () => {
     expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toBeInTheDocument();
   });
 
+  it('keeps focus on the one button, and says what happened in one region', async () => {
+    browser('default', 'granted');
+    render(<PushSettings />);
+    const button = await screen.findByRole('button', { name: 'Turn on notifications' });
+    const region = screen.getByRole('status');
+    await userEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Turn off notifications' })).toBe(button);
+    expect(region).toHaveTextContent('Notifications are on for this device.');
+    await userEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toHaveFocus();
+    expect(region).toHaveTextContent('Notifications are off for this device.');
+  });
+
   it('explains a block instead of offering a button', async () => {
     browser('denied');
     render(<PushSettings />);

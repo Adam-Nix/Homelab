@@ -9,6 +9,8 @@ export interface Keeping {
   max: number;
   /** Says so on an answer that comes from the saved copy. */
   label?: boolean;
+  /** Writes into a page that it is the saved copy, for the page to say so. */
+  mark?: boolean;
   /** Reads a fresh answer before it is kept. Gives the epoch it moved to, if it was believed. */
   observe?: (response: Response, startedIn: number) => Promise<number | null>;
   /** The service says this is no longer to be seen. */
@@ -22,7 +24,7 @@ export interface Keeping {
 const matching = { ignoreVary: true };
 
 export function keeping(cacheName: string, options: Keeping): WorkboxPlugin {
-  const { max, label, observe, gone, allow, kept, key } = options;
+  const { max, label, mark, observe, gone, allow, kept, key } = options;
   return {
     handlerWillStart: ({ state }) => {
       if (state) state.epoch = currentEpoch();
@@ -64,12 +66,18 @@ export function keeping(cacheName: string, options: Keeping): WorkboxPlugin {
       await trim(cache, max);
       await kept?.(request, state.epoch as number);
     },
-    cachedResponseWillBeUsed: ({ cachedResponse }) => {
+    cachedResponseWillBeUsed: async ({ cachedResponse }) => {
       const storedAt = cachedResponse?.headers.get(storedAtHeader);
-      if (!label || !cachedResponse || !storedAt) return Promise.resolve(cachedResponse);
+      if (!(label || mark) || !cachedResponse || !storedAt) return cachedResponse;
       const headers = new Headers(cachedResponse.headers);
-      headers.set(savedAtHeader, storedAt);
-      return Promise.resolve(new Response(cachedResponse.body, { status: cachedResponse.status, headers }));
+      if (label) headers.set(savedAtHeader, storedAt);
+      let body: BodyInit | null = cachedResponse.body;
+      if (mark) {
+        const meta = `<meta name="saved-at" content="${storedAt}">`;
+        body = (await cachedResponse.text()).replace('</head>', `${meta}</head>`);
+        headers.delete('Content-Length');
+      }
+      return new Response(body, { status: cachedResponse.status, headers });
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
@@ -13,6 +13,7 @@ function usePush() {
   const [state, setState] = useState<PushState>('checking');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [turnedOff, setTurnedOff] = useState(false);
 
   useEffect(() => {
     const read = needsInstallForPush() ? Promise.resolve<PushState>('install-first') : currentState();
@@ -25,6 +26,7 @@ function usePush() {
     change()
       .then((next) => {
         setState(next);
+        setTurnedOff(change === turnOff);
         // The browser's own question was closed without an answer.
         if (change === turnOn && next === 'off') setNote(text.dismissed);
       })
@@ -36,6 +38,7 @@ function usePush() {
     state,
     busy,
     note,
+    turnedOff,
     enable: () => run(turnOn, text.failed),
     disable: () => run(turnOff, text.offFailed),
   };
@@ -49,29 +52,44 @@ const explanations = {
 
 /** For the settings page. The browser is only asked for permission after a tap. */
 export function PushSettings() {
-  const { state, busy, note, enable, disable } = usePush();
+  const { state, busy, note, turnedOff, enable, disable } = usePush();
   const { mock } = useSite();
+  const status = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const usable = state === 'off' || state === 'on';
+
+  // Refusing the browser's question takes the button away, so focus goes to the reason.
+  useEffect(() => {
+    if (state === 'denied' && pressed.current) status.current?.focus();
+  }, [state]);
 
   return (
     <div className={styles.push}>
       <h3>{text.title}</h3>
       <p>{text.why}</p>
-      {(state === 'unsupported' || state === 'install-first' || state === 'denied') && (
-        <Hint tone="warning">{explanations[state]}</Hint>
-      )}
-      {state === 'on' && <p role="status">{text.isOn}</p>}
-      {state === 'off' && (
-        <Button busy={busy} onClick={enable} data-needs-script>
-          {text.on}
+      {usable && (
+        // One button throughout, so that focus stays on it.
+        <Button
+          busy={busy}
+          onClick={() => {
+            pressed.current = true;
+            if (state === 'on') disable();
+            else enable();
+          }}
+          data-needs-script
+        >
+          {state === 'on' ? text.off : text.on}
         </Button>
       )}
-      {state === 'on' && (
-        <Button busy={busy} onClick={disable}>
-          {text.off}
-        </Button>
-      )}
-      <div role="status">{note && <Hint tone="warning">{note}</Hint>}</div>
-      {mock && (state === 'off' || state === 'on') && <Hint>{text.practice}</Hint>}
+      <div role="status" tabIndex={-1} ref={status}>
+        {(state === 'unsupported' || state === 'install-first' || state === 'denied') && (
+          <Hint tone="warning">{explanations[state]}</Hint>
+        )}
+        {state === 'on' && <p>{text.isOn}</p>}
+        {state === 'off' && turnedOff && <p>{text.isOff}</p>}
+        {note && <Hint tone="warning">{note}</Hint>}
+      </div>
+      {mock && usable && <Hint>{text.practice}</Hint>}
     </div>
   );
 }

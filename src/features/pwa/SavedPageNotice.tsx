@@ -1,14 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 import { useSite } from '~/app/site';
 import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
-import { useHydrated } from '~/components/hydration';
 import styles from './Notices.module.css';
 import { messages } from './messages';
-
-/** A page made this long before it opened did not come straight from the server. */
-const fresh = 60_000;
 
 function useOnline() {
   return useSyncExternalStore(
@@ -25,27 +21,43 @@ function useOnline() {
   );
 }
 
-/** Says when the page is a saved copy, or the connection has gone. */
+/** True once the person has gone on from the page that was loaded. */
+function useMovedOn() {
+  const { pathname } = useLocation();
+  const [landed] = useState(pathname);
+  const [moved, setMoved] = useState(false);
+  if (pathname !== landed && !moved) setMoved(true);
+  useEffect(() => {
+    // Without the mark the notice stays hidden, even if this component starts afresh.
+    if (moved) document.querySelector('meta[name="saved-at"]')?.remove();
+  }, [moved]);
+  return moved;
+}
+
+/**
+ * Says when the page is a saved copy, or the connection has gone. The first is
+ * in every page from the server and hidden by the stylesheet, so it is there as
+ * soon as a saved copy is shown: the service worker adds the mark it looks for.
+ */
 export function SavedPageNotice() {
   const { renderedAt } = useSite();
-  const hydrated = useHydrated();
   const online = useOnline();
-  const { pathname } = useLocation();
-  const made = Date.parse(renderedAt);
-  const saved = hydrated && performance.timeOrigin - made > fresh;
+  const moved = useMovedOn();
   // The offline page says all this itself.
-  if (pathname === '/offline' || (!saved && online)) return null;
+  const offlinePage = useLocation().pathname === '/offline';
 
   return (
-    <div className={styles.saved} role="status" data-print="hide">
-      <Icon name="offline" size="s" />
-      <div>
-        {saved && (
+    <div data-print="hide">
+      {renderedAt && !moved && !offlinePage && (
+        <div className={styles.savedPage}>
+          <Icon name="offline" size="s" />
           <p>
             {messages.saved.page} <Time iso={renderedAt} format="full" />.
           </p>
-        )}
-        {!online && <p>{messages.saved.offline}</p>}
+        </div>
+      )}
+      <div role="status">
+        {!online && !offlinePage && <p className={styles.offline}>{messages.saved.offline}</p>}
       </div>
     </div>
   );
