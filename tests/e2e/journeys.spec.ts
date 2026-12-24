@@ -10,6 +10,7 @@ import type { BrowserContextOptions, Browser, Locator, Page } from '@playwright/
 import { baseURL } from '../support/base-url';
 import { allow, expect, expectNoAxeViolations, signIn, test, watchConsole } from '../support/fixtures';
 import { problemsIn } from '../support/console';
+import { savedPaths, setOffline } from './pwa-server';
 
 const sizes = {
   desktop: { viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false },
@@ -29,13 +30,37 @@ function someone(journey: number): Person {
 }
 
 /**
- * axe once colours have stopped fading. A finding fails the test without ending
- * it, so that the rest of the journey is still walked.
+ * Waits until nothing is still fading: two readings of the controls' colours a
+ * frame apart are the same, and no transition is running.
  */
-async function axe(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined))),
+const settled = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const read = () =>
+          [...document.querySelectorAll('a, button, button span')]
+            .map((node) => {
+              const { color, backgroundColor, opacity } = getComputedStyle(node);
+              return `${color} ${backgroundColor} ${opacity}`;
+            })
+            .join();
+        const first = read();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const fading = document
+              .getAnimations()
+              .some((one) => one instanceof CSSTransition && one.playState === 'running');
+            resolve(!fading && read() === first);
+          }),
+        );
+      }),
   );
+
+/** A finding fails the test without ending it, so that the rest of the journey is still walked. */
+async function axe(page: Page) {
+  // A browser may light up whatever a redraw leaves under the pointer a moment later.
+  await page.mouse.move(0, 0);
+  await settled(page);
   await expectNoAxeViolations(page).catch((error: unknown) => {
     expect.soft(String(error), 'axe').toBe('');
   });
@@ -84,12 +109,23 @@ async function signInByEmail(page: Page, email: string) {
   await expect(page).not.toHaveURL(/\/auth\//);
 }
 
+/**
+ * Picks by keyboard once the list has narrowed to what was typed. A click can
+ * land on a list that is being redrawn.
+ */
+async function pickFirst(page: Page, app: string) {
+  await expect(page.getByRole('option').first()).toHaveAccessibleName(new RegExp(`^${app}`));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Add to rack' })).toBeFocused();
+}
+
 /** Adds catalogue apps the way the "Add an app" page does. The first named ends lowest. */
 async function addApps(page: Page, ...apps: string[]) {
   await open(page, '/my-rack/add');
   for (const app of apps) {
     await page.getByRole('combobox', { name: 'Find an app' }).fill(app);
-    await page.getByRole('option', { name: new RegExp(`^${app}`) }).click();
+    await pickFirst(page, app);
     await page.getByRole('button', { name: 'Add to rack' }).click();
     await expect(page.getByText(`${app} is at the top of your rack.`)).toBeVisible();
   }
@@ -110,12 +146,12 @@ async function elsewhere(browser: Browser, size: BrowserContextOptions, at = bas
   };
 }
 
+/** Read from the text itself: engines differ in where `innerText` breaks a line. */
 const rackNames = async (page: Page, label: RegExp) => {
-  const names = await page
-    .getByRole('list', { name: label })
-    .getByRole('button', { name: / of \d+/ })
-    .allInnerTexts();
-  return names.map((text) => text.split('\n')[0]?.trim() ?? '');
+  const list = page.getByRole('list', { name: label });
+  await expect(list).toBeVisible();
+  const names = await list.getByRole('button', { name: / of \d+/ }).allTextContents();
+  return names.map((text) => text.split(',')[0]?.trim() ?? '');
 };
 
 /** Taking out is offered on the opened unit. */
@@ -162,6 +198,8 @@ async function link() {
 
 async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
+  // Tab passes over a button that is not ready, and not every browser comes round again.
+  await expect(target).toBeEnabled();
   for (let presses = 0; presses < 120; presses += 1) {
     if (await target.evaluate((node) => node === document.activeElement)) return;
     await page.keyboard.press('Tab');
@@ -177,6 +215,8 @@ async function press(page: Page, target: Locator, key = 'Enter') {
 for (const [sizeName, size] of Object.entries(sizes)) {
   test.describe(sizeName, () => {
     test.use(size);
+    // Long walks, and CI has two slow workers.
+    test.describe.configure({ timeout: 120_000 });
 
     test('1: a visitor keeps the practice rack by signing up', async ({ page }) => {
       const person = someone(1);
@@ -326,8 +366,13 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       const network = await link();
       const here = await elsewhere(browser, size, network.url);
       const { page, context } = here;
-      // The browser reports every request the lost connection swallows.
-      allow(context, /Failed to load resource/, /ERR_(INTERNET_DISCONNECTED|EMPTY_RESPONSE|FAILED)/);
+      // The browser reports every request the lost connection swallows, Firefox in its own words.
+      allow(
+        context,
+        /Failed to load resource/,
+        /ERR_(INTERNET_DISCONNECTED|EMPTY_RESPONSE|FAILED)/,
+        /A ServiceWorker passed a promise to FetchEvent\.respondWith\(\) that rejected/,
+      );
 
       const person = await newAccount(page, 4);
       await addApps(page, 'Jellyfin', 'Pi-hole');
@@ -342,9 +387,11 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await open(page, '/my-rack/add');
       await open(page, '/my-rack');
       await expect(unit(page, 'Jellyfin')).toBeVisible();
+      await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+      await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
 
       network.cut();
-      await context.setOffline(true);
+      await setOffline(context, true);
 
       await page.getByRole('button', { name: 'Change order' }).click();
       await page.getByRole('button', { name: 'Move Jellyfin up', exact: true }).click();
@@ -381,7 +428,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
 
       network.mend();
-      await context.setOffline(false);
+      await setOffline(context, false);
       await expect(page.getByText(/changes? waiting to be sent|Sending your changes/)).toHaveCount(0, {
         timeout: 20_000,
       });
@@ -449,7 +496,9 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await signIn(busy.context, 'priya');
       await open(busy.page, '/roundup');
       await expect(heading(busy.page, 'Weekly roundup')).toBeVisible();
-      const bases = await busy.page.getByText(/\d+ of \d+ setups like yours/).allInnerTexts();
+      const figures = busy.page.getByText(/\d+ of \d+ setups like yours/);
+      await expect(figures.first()).toBeVisible();
+      const bases = await figures.allTextContents();
       expect(bases.length).toBeGreaterThan(0);
       for (const line of bases) {
         expect(Number(/ of (\d+)/.exec(line)?.[1]), line).toBeGreaterThanOrEqual(20);
@@ -587,11 +636,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await press(page, page.getByRole('link', { name: 'Add an app' }).first());
       await tabTo(page, page.getByRole('combobox', { name: 'Find an app' }));
       await page.keyboard.type('Jellyfin');
-      // The list narrows a moment after typing stops.
-      await expect(page.getByRole('option').first()).toHaveAccessibleName(/^Jellyfin/);
-      await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('button', { name: 'Add to rack' })).toBeFocused();
+      await pickFirst(page, 'Jellyfin');
       await page.keyboard.press('Enter');
       await expect(page.getByText('Jellyfin is at the top of your rack.')).toBeVisible();
       await axe(page);
