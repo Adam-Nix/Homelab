@@ -1,6 +1,6 @@
 import type { Session } from '~/api/contract/account';
 import { appConfig } from '~/app.config';
-import { createAccount, handleTaken } from '../accounts';
+import { createAccount, handleInUse, handleTaken } from '../accounts';
 import { safeNext, sendLink, takeToken } from '../email-links';
 import { notificationsFor } from '../notify';
 import { checkCredential, newChallenge, rpId } from '../passkeys';
@@ -48,7 +48,7 @@ export const authRoutes = [
 
   on('checkHandle', visitor, ({ params }) => ({
     handle: params.handle,
-    available: !store().people.has(params.handle),
+    available: !handleInUse(params.handle),
   })),
 
   on('passkeyRegisterOptions', visitor, ({ request, me, body }) => {
@@ -58,7 +58,7 @@ export const authRoutes = [
       screen([['displayName', body.displayName]], body.acceptPrivacyWarning);
     }
     // Someone signed in may add a passkey to their own account.
-    if (store().people.has(body.handle) && me?.handle !== body.handle) throw handleTaken();
+    if (handleInUse(body.handle) && me?.handle !== body.handle) throw handleTaken();
     const { challengeId, challenge } = newChallenge('webauthn.create', body);
     return {
       challengeId,
@@ -120,7 +120,7 @@ export const authRoutes = [
     const known = [...store().people.values()].some((person) => person.email === email);
     if (body.signUp) screen([['displayName', body.signUp.displayName]], body.signUp.acceptPrivacyWarning);
     // Checked first, so that the refusal does not depend on whether the address has an account.
-    if (body.signUp && store().people.has(body.signUp.handle)) throw handleTaken();
+    if (body.signUp && handleInUse(body.signUp.handle)) throw handleTaken();
     // An address that already has an account is simply signed in, and the reply never says which.
     const signUp = known ? null : (body.signUp ?? null);
     const expiresAt = sendLink(email, known || signUp ? { signUp, next: safeNext(body.next) } : null);

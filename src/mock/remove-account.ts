@@ -5,6 +5,13 @@ import { store } from './store';
 export function removeAccount({ handle, email }: PersonRecord): void {
   const state = store();
   state.people.delete(handle);
+  state.retiredHandles.add(handle);
+  // What they typed in goes too. Nobody else could point at it.
+  for (const [id, owner] of state.appOwners) {
+    if (owner !== handle) continue;
+    state.appOwners.delete(id);
+    state.apps.delete(id);
+  }
   const not = (other: string) => other !== handle;
   const uncredit = (item: { creditedTo: string | null }) => {
     if (item.creditedTo === handle) item.creditedTo = null;

@@ -4,6 +4,7 @@ import compression from 'compression';
 import express from 'express';
 import type { ServerBuild } from 'react-router';
 import { packedFiles } from './packed-files.ts';
+import { refuseMethods } from './refused-methods.ts';
 
 const port = Number(process.env.PORT ?? 3000);
 const client = path.resolve(import.meta.dirname, '../build/client');
@@ -42,6 +43,7 @@ app.use((_, response, next) => {
   });
   next();
 });
+app.use(refuseMethods);
 // The same figure as `bodyLimit` in the app, which also counts bodies that declare no length.
 app.use((request, response, next) => {
   if (Number(request.headers['content-length']) <= 1_000_000 || !request.headers['content-length']) {

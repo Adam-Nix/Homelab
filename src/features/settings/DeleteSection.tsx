@@ -32,14 +32,14 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
       } catch (error) {
         // A refusal is an answer. Anything else may have deleted the account before the reply was lost.
         if (error instanceof ApiError && error.status < 500) throw error;
-        const found = await (async () => {
-          const { data } = await api.getSession();
-          if (data.person) return 'kept';
-          // Nobody signed in proves nothing, as sessions run out. A free handle does.
-          return (await api.checkHandle({ params: { handle } })).data.available ? 'gone' : 'unsure';
-        })().catch(() => 'unsure' as const);
-        if (found === 'kept') throw error;
-        if (found === 'unsure') throw new Unsure();
+        // Still signed in means still there. Signed out proves nothing: sessions run out, and a
+        // deleted handle reads as taken for good. Better to say so than to clear this device.
+        const stillThere = await api.getSession().then(
+          ({ data }) => data.person !== null,
+          () => false,
+        );
+        if (stillThere) throw error;
+        throw new Unsure();
       }
     },
     onSuccess: onDeleted,
@@ -61,6 +61,7 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
           <li key={item}>{item}</li>
         ))}
       </ul>
+      <p>{text.handleKept}</p>
       <form ref={form} method="post" onSubmit={submit} noValidate>
         <SummarisedErrors value={error ? [error] : []}>
           <ErrorSummary

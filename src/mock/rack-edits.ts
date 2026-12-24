@@ -33,6 +33,15 @@ const cableFor = (name: string) => {
   return Cable.options[hash % Cable.options.length] ?? 'grey';
 };
 
+/**
+ * The app with this id, if `me` may point at it: a catalogue app, or one they typed in. Another
+ * person’s typed-in app is theirs, and goes when their account does.
+ */
+export function usableApp(me: PersonRecord, id: string): AppRef | undefined {
+  const app = store().apps.get(id);
+  return app && (app.slug !== null || store().appOwners.get(id) === me.handle) ? app : undefined;
+}
+
 /** The app an `AddItem` names, and whether the rack already has it. */
 export function resolveApp(me: PersonRecord, input: AddItem, prefix = '') {
   if ((input.appId === undefined) === (input.custom === undefined)) {
@@ -51,7 +60,7 @@ export function resolveApp(me: PersonRecord, input: AddItem, prefix = '') {
     };
     return { app, inRack: me.rack.items.some((item) => fold(item.app.name) === fold(name)) };
   }
-  const app = store().apps.get(input.appId ?? '');
+  const app = usableApp(me, input.appId ?? '');
   if (!app) throw invalidField(`${prefix}appId`, 'That app is not one we know.');
   return { app, inRack: me.rack.items.some((item) => item.app.id === app.id) };
 }
@@ -73,6 +82,7 @@ export function putOnTop(me: PersonRecord, app: AppRef, note: string, from: Pers
     creditedTo: from?.handle ?? null,
   };
   store().apps.set(app.id, app);
+  if (app.slug === null) store().appOwners.set(app.id, me.handle);
   me.rack.items.unshift(item);
   // An app that is running again is neither wanted nor stopped.
   me.rack.stopped = me.rack.stopped.filter((stopped) => stopped.app.id !== app.id);

@@ -10,9 +10,9 @@ The front end is finished against a mock. This is what the real service has to d
 
 ### Switching from the mock
 
-Set `API_MODE=real` and `API_ORIGIN=https://your-service` and restart. Nothing else changes. The app's own server passes `/v1/*` through, so the browser only ever talks to one origin and cookies stay first-party. It sends the visitor's address in `X-Forwarded-For`. Trust that header only from this server.
+Set `API_MODE=real` and `API_ORIGIN=https://your-service` and restart. Nothing else changes. The app's own server passes `/v1/*` through, so the browser only ever talks to one origin and cookies stay first-party. It does the same for the pages it draws itself. Each time it sends the visitor’s address in `X-Forwarded-For`, and the address they typed in `X-Forwarded-Host` and `X-Forwarded-Proto`; the `Host` header names your service. Trust these only from this server, so let nothing else reach the service. Tell the service the site’s public origin in its own configuration, and use that for the `Origin` check, passkeys and the links in e-mail. Behind a reverse proxy, set `TRUST_PROXY=1` on this app.
 
-`src/mock/service.test.ts` describes the behaviour below as tests. Point its client at your service to use it as a checklist.
+`src/mock/service.test.ts` describes the behaviour below as tests. It cannot be run against your service: it calls the mock directly, resets its store and reads sign-in links from its outbox. Use it as a list of cases to write.
 
 ## Rules every endpoint follows
 
@@ -118,6 +118,9 @@ Any endpoint can also answer 400, 422, 429 and 500.
 - Explore leaves out racks with no apps, from the list and from every count made from it.
 - The roundup never counts the reader’s own rack, so a screen says “other racks” for a figure about an app the reader runs.
 - A moderator hiding a rack sets `hidden_at` and raises `racks.version`. The owner’s own answers (`GET /me/rack`, and `GET /racks/:handle` as the owner) carry `hidden: true`. No other answer says anything about it.
+- An app somebody typed in (`slug` null) is theirs alone. `POST /me/rack/items`, `POST /me/wants` and `movedToAppId` accept catalogue apps and the caller’s own, and answer 422 for anyone else’s, as for an unknown id. Imports and copies from another rack send a typed-in app as `custom`, which makes the caller their own.
+- Restoring a stopped app puts the item back under the id it had (`stopped_items.old_item_id`). Edits still waiting on a device point at that id, and so do reports.
+- Keep any time the browser sends back to the millisecond (`timestamptz(3)`). That is `at` on a notification, returned as `upTo`: with microseconds the newest one would never count as read.
 - A link-only rack opens with its key and nothing more: it is never listed, counted, followed or compared.
 - Adding an app removes it from "stopped using", and taking one out remembers its position, note and credit for undo.
 
@@ -156,7 +159,7 @@ Two more protections for a small community. Work the figures out once a night in
 
 ## Keeping and deleting
 
-- **Deleting an account** removes the person and, through the foreign keys, their rack, lists, follows, notifications, sessions and push subscriptions. Credits to them become empty. The handle goes to `retired_handles`. Do it at once, not after a grace period: the screen promises that.
+- **Deleting an account** removes the person and, through the foreign keys, their rack, lists, follows, notifications, sessions and push subscriptions. Credits to them become empty. The handle goes to `retired_handles` for good: `GET /handles/:handle` says it is not available, and signing up with it answers 409, as for a handle in use. The settings page says so. Do it at once, not after a grace period: the screen promises that.
 - **Backups:** the privacy page says how long deleted data can remain in them. Keep to 30 days, or change the page.
 - **Logs:** request path without its query, status, time taken and reference. No bodies, notes, e-mail addresses, tokens or link keys. Keep them 14 days.
 - **Export** returns everything in `AccountExport`, for the signed-in person only.

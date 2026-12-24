@@ -37,7 +37,11 @@ export interface State {
   catalogue: CatalogueEntry[];
   /** Catalogue apps and the ones people typed in themselves, by id. */
   apps: Map<string, AppRef>;
+  /** Which person typed an app in. Catalogue apps are not listed. */
+  appOwners: Map<string, string>;
   people: Map<string, PersonRecord>;
+  /** Handles of deleted accounts, so that nobody can take over an old address. */
+  retiredHandles: Set<string>;
   reports: ReportRecord[];
   hardwareChanges: Map<string, { id: string; at: string }[]>;
   sessions: Map<string, { handle: string; csrf: string; expiresAt: number }>;
