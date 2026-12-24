@@ -48,6 +48,17 @@ describe('display names', () => {
     expect(await problem(path, body(key))).toBe('/problems/looks-secret');
   });
 
+  it('are not screened again for a passkey added by the person who has the name', async () => {
+    const me = browser();
+    await me.seeded('ada');
+    await me.api.editSettings({ body: { displayName: 'nas.local', acceptPrivacyWarning: true } });
+    const own = { handle: 'ada', displayName: 'nas.local' };
+    await expect(me.api.passkeyRegisterOptions({ body: own })).resolves.toBeDefined();
+    const other = { handle: 'ada', displayName: 'box.local' };
+    const held = await refusal(me.api.passkeyRegisterOptions({ body: other }));
+    expect(held.type).toBe('/problems/looks-private');
+  });
+
   it('are screened when changed', async () => {
     const me = browser();
     await me.seeded('ada');

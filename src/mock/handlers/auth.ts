@@ -53,7 +53,10 @@ export const authRoutes = [
 
   on('passkeyRegisterOptions', visitor, ({ request, me, body }) => {
     limitSignIns();
-    screen([['displayName', body.displayName]], body.acceptPrivacyWarning);
+    // A name they already go by was settled when they took it.
+    if (body.displayName !== me?.displayName) {
+      screen([['displayName', body.displayName]], body.acceptPrivacyWarning);
+    }
     // Someone signed in may add a passkey to their own account.
     if (store().people.has(body.handle) && me?.handle !== body.handle) throw handleTaken();
     const { challengeId, challenge } = newChallenge('webauthn.create', body);

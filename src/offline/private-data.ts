@@ -1,4 +1,5 @@
 import { browserQueryClient } from '~/app/query-client';
+import { clearDraft, dropOthersHeldDraft } from '~/features/draft/draft-rack';
 import { askToForget } from '~/features/pwa/registration';
 import { tellOtherTabs } from './channel';
 import { marks } from './marks';
@@ -49,7 +50,11 @@ async function clear(emptyCache: () => void, announce = true) {
  * when deleting the account, and when a different person turns out to be signed
  * in. False if something could not be removed; it is tried again later.
  */
-export const clearPrivateData = () => clear(() => browserQueryClient().clear());
+export const clearPrivateData = () =>
+  clear(() => {
+    browserQueryClient().clear();
+    clearDraft();
+  });
 
 /** As above, keeping the session: it is what just said who is here now. */
 const clearForGuard = () =>
@@ -96,7 +101,10 @@ export async function guardAccount(handle: string | null): Promise<void> {
       if (previous) await putAway();
       return;
     }
-    if (previous && previous !== handle && !(await clearForGuard())) return;
+    if (previous && previous !== handle) {
+      if (!(await clearForGuard())) return;
+      dropOthersHeldDraft(handle);
+    }
     marks.adopt(handle);
   } catch (error) {
     console.error(error);

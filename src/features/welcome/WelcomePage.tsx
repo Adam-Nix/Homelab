@@ -96,13 +96,15 @@ export function WelcomePage() {
             }}
           >
             <p>{messages.visibility.lead}</p>
-            <Choice
-              legend={messages.visibility.legend}
-              name="visibility"
-              value={visibility}
-              options={visibilityOptions}
-              onChange={setChosen}
-            />
+            <fieldset className={styles.fields} disabled={!hydrated}>
+              <Choice
+                legend={messages.visibility.legend}
+                name="visibility"
+                value={visibility}
+                options={visibilityOptions}
+                onChange={setChosen}
+              />
+            </fieldset>
           </form>
         )}
         {step === last && <DoneStep rack={mine.rack} />}
@@ -110,7 +112,7 @@ export function WelcomePage() {
       </section>
       <div className={styles.actions}>
         {step === 1 && (
-          <Button look="main" onClick={() => go(2)}>
+          <Button look="main" disabled={!hydrated} onClick={() => go(2)}>
             {mine.rack.items.length > 0 ? messages.carryOn : messages.skip}
           </Button>
         )}
@@ -119,11 +121,13 @@ export function WelcomePage() {
             <Button look="main" type="submit" form={formId} busy={busy} disabled={!hydrated}>
               {messages.save}
             </Button>
-            <Button onClick={() => go(step + 1)}>{messages.skip}</Button>
+            <Button disabled={!hydrated} onClick={() => go(step + 1)}>
+              {messages.skip}
+            </Button>
           </>
         )}
         {step > 1 && (
-          <Button look="plain" icon="back" onClick={() => go(step - 1)}>
+          <Button look="plain" icon="back" disabled={!hydrated} onClick={() => go(step - 1)}>
             {messages.back}
           </Button>
         )}

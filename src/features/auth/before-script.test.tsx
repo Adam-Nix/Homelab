@@ -3,6 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { browserApi } from '~/api/browser-client';
+import { keys, queries } from '~/api/queries';
+import { SettingsPage } from '../settings/SettingsPage';
+import { WelcomePage } from '../welcome/WelcomePage';
 import { AppearanceSection } from '../settings/AppearanceSection';
 import { NotificationsSection } from '../settings/NotificationsSection';
 import { VisibilitySection } from '../settings/VisibilitySection';
@@ -16,20 +20,20 @@ import { SignInPage } from './SignInPage';
 import { SignUpPage } from './SignUpPage';
 
 vi.mock('~/offline/use-my-rack', () => ({
-  useMyRack: () => ({ rack: { visibility: 'private', items: [] }, edit: vi.fn() }),
+  useMyRack: () => ({
+    rack: {
+      owner: { handle: 'jo', displayName: 'Jo' },
+      visibility: 'link',
+      linkKey: 'k',
+      finish: 'charcoal',
+      hardware: [],
+      items: [],
+      stopped: [],
+    },
+    edit: vi.fn(),
+  }),
 }));
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(() => new Promise(() => undefined)) }));
-
-/** The page as the server sends it, before any script has run. */
-function served(element: ReactNode) {
-  const router = createMemoryRouter([{ path: '/', element }]);
-  const html = renderToString(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return new DOMParser().parseFromString(html, 'text/html');
-}
 
 const settings = {
   handle: 'ada',
@@ -45,6 +49,30 @@ const settings = {
     push: false,
   },
 };
+
+/** What the server would have loaded for these pages. */
+function seeded() {
+  const client = new QueryClient();
+  const person = { handle: 'bo', displayName: 'Bo', sample: true };
+  client.setQueryData(keys.settings, { data: settings });
+  client.setQueryData(keys.hidden, { data: { blocked: [person], muted: [person] } });
+  const app = { id: 'a', slug: 'jellyfin', name: 'Jellyfin', category: 'media', images: [] };
+  client.setQueryData(queries.apps(browserApi, { limit: 60 }).queryKey, {
+    data: { items: [app], nextCursor: null },
+  } as never);
+  return client;
+}
+
+/** The page as the server sends it, before any script has run. */
+function served(element: ReactNode, path = '/') {
+  const router = createMemoryRouter([{ path: '/', element }], { initialEntries: [path] });
+  const html = renderToString(
+    <QueryClientProvider client={seeded()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return new DOMParser().parseFromString(html, 'text/html');
+}
 
 describe('before the script is ready', () => {
   it.each([
@@ -94,6 +122,20 @@ describe('before the script is ready', () => {
   ])('“%s” cannot be pressed to no effect', (name, element) => {
     const button = [...served(element).querySelectorAll('button')].find((one) => one.textContent === name);
     expect(button?.disabled).toBe(true);
+  });
+
+  it.each([
+    ['settings', () => <SettingsPage onLeave={vi.fn()} />, '/'],
+    ['first run, apps', () => <WelcomePage />, '/'],
+    ['first run, hardware', () => <WelcomePage />, '/?step=2'],
+    ['first run, who can see it', () => <WelcomePage />, '/?step=3'],
+    ['first run, done', () => <WelcomePage />, '/?step=4'],
+  ])('%s has no control that would take a press or a choice and lose it', (_, element, path) => {
+    const page = served(element(), path);
+    const controls = [...page.querySelectorAll('button, input, select, textarea')];
+    expect(controls.length).toBeGreaterThan(0);
+    const live = controls.filter((one) => !one.matches('[disabled], [readonly], fieldset[disabled] *'));
+    expect(live.map((one) => one.outerHTML.slice(0, 120))).toEqual([]);
   });
 
   it('says an invite code does not work, in the page itself', () => {

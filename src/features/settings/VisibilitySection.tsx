@@ -50,14 +50,14 @@ export function VisibilitySection() {
               setState({});
             }}
           />
+          {rack.visibility === 'link' && (
+            <CopyField
+              label={text.linkLabel}
+              value={`${origin}/@${rack.owner.handle}?key=${rack.linkKey}`}
+              action={text.copy}
+            />
+          )}
         </fieldset>
-        {rack.visibility === 'link' && (
-          <CopyField
-            label={text.linkLabel}
-            value={`${origin}/@${rack.owner.handle}?key=${rack.linkKey}`}
-            action={text.copy}
-          />
-        )}
         {state.error !== undefined && <ProblemHint error={state.error} />}
         <Button type="submit" look="main" busy={state.busy} disabled={!hydrated}>
           {text.save}

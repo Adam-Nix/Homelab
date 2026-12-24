@@ -2,7 +2,8 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { setRequestSession } from '~/api/browser-client';
 import { keys } from '~/api/queries';
 import { browserQueryClient } from '~/app/query-client';
-import { countWaiting } from '~/offline/private-data';
+import { clearPrivateData, countWaiting } from '~/offline/private-data';
+import { readDraft, readHeldDraft, saveDraft, saveHeldDraft } from '../draft/draft-rack';
 import { marks } from '~/offline/marks';
 import { openQueue } from '~/offline/queue';
 import { clearAndLeave, enterSession } from './session-change';
@@ -96,6 +97,25 @@ describe('changing who is signed in', () => {
     await leaveWaiting();
     await enterSession(new QueryClient(), session('mara'));
     expect(await countWaiting()).toBe(1);
+  });
+
+  const picked = { finish: 'charcoal' as const, items: [] };
+
+  it('drops the last person’s held draft when another arrives, not a visitor’s own', async () => {
+    marks.adopt('mara');
+    saveHeldDraft({ ...picked, owner: 'mara' });
+    saveDraft(picked);
+    await enterSession(new QueryClient(), session('ada'));
+    expect(readHeldDraft('mara')).toBeNull();
+    expect(readDraft()).not.toBeNull();
+  });
+
+  it('empties both drafts with the rest of the device', async () => {
+    saveHeldDraft({ ...picked, owner: 'mara' });
+    saveDraft(picked);
+    await clearPrivateData();
+    expect(readDraft()).toBeNull();
+    expect(readHeldDraft('mara')).toBeNull();
   });
 
   it('clears the device, then shows mounted readers a visitor', async () => {
