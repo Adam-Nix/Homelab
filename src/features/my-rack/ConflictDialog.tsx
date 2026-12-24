@@ -1,21 +1,18 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { MyRack } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { Hint } from '~/components/Notice';
-import {
-  categoryNames,
-  finishNames,
-  hardwareNames,
-  reasonNames,
-  systemNames,
-  visibilityNames,
-} from '~/messages/vocabulary';
+import { categoryNames, finishNames, reasonNames, visibilityNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './ConflictDialog.module.css';
+import { describeHardware } from './describe-hardware';
 import { messages } from './messages';
 
 const text = messages.conflict;
+
+// Fetched only when there is something to compare. If that fails, both versions still show in full.
+const Differences = lazy(() => import('./Differences').catch(() => ({ default: () => null })));
 
 interface ConflictDialogProps {
   conflict: NonNullable<MyRackState['conflict']>;
@@ -42,19 +39,25 @@ export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogP
 
   return (
     <Dialog title={text.title} onClose={onClose}>
-      <p>{text.body}</p>
-      <div className={styles.versions}>
-        <Version title={text.mine} rack={conflict.mine} />
-        <Version title={text.theirs} rack={conflict.theirs} />
-      </div>
-      {failed && <Hint tone="error">{text.failed}</Hint>}
-      <div className={styles.choices}>
-        <Button look="main" busy={busy === 'mine'} onClick={() => void keep('mine')}>
-          {text.keepMine}
-        </Button>
-        <Button busy={busy === 'theirs'} onClick={() => void keep('theirs')}>
-          {text.keepTheirs}
-        </Button>
+      <div className={styles.content}>
+        <p>{text.body}</p>
+        <Suspense>
+          <Differences mine={conflict.mine} theirs={conflict.theirs} />
+        </Suspense>
+        <div className={styles.versions}>
+          <Version title={text.mine} rack={conflict.mine} />
+          <Version title={text.theirs} rack={conflict.theirs} />
+        </div>
+        {/* Stays at the foot of the dialog, however long the two versions are. */}
+        <div className={styles.choices}>
+          {failed && <Hint tone="error">{text.failed}</Hint>}
+          <Button look="main" busy={busy === 'mine'} onClick={() => void keep('mine')}>
+            {text.keepMine}
+          </Button>
+          <Button busy={busy === 'theirs'} onClick={() => void keep('theirs')}>
+            {text.keepTheirs}
+          </Button>
+        </div>
       </div>
     </Dialog>
   );
@@ -63,16 +66,6 @@ export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogP
 /** Someone's own app is only what they said about it, so that is shown too. */
 const about = ({ slug, category, summary }: MyRack['items'][number]['app']) =>
   slug === null && [categoryNames[category], summary].filter(Boolean).join('. ');
-
-const describe = ({ kind, system, memoryGb, storageTb }: MyRack['hardware'][number]) =>
-  [
-    hardwareNames[kind],
-    systemNames[system],
-    memoryGb !== null && text.memory(memoryGb),
-    storageTb !== null && text.storage(storageTb),
-  ]
-    .filter(Boolean)
-    .join(', ');
 
 /** Everything a change can touch, so that two versions only look alike when they are. */
 function Version({ title, rack }: { title: string; rack: MyRack }) {
@@ -116,7 +109,7 @@ function Version({ title, rack }: { title: string; rack: MyRack }) {
         <dt>{text.hardware}</dt>
         {rack.hardware.length === 0 && <dd>{text.noHardware}</dd>}
         {rack.hardware.map((host) => (
-          <dd key={host.id}>{describe(host)}</dd>
+          <dd key={host.id}>{describeHardware(host)}</dd>
         ))}
       </dl>
     </section>

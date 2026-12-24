@@ -39,9 +39,40 @@
     color: var(--ink-quiet);
   }
 
+  /* A column of its own: a sticky item can't leave its row in the dialog's grid. */
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+  }
+
+  .differences {
+    display: grid;
+    gap: var(--s2);
+    overflow-wrap: anywhere;
+  }
+
+  .differences ul {
+    display: grid;
+    gap: var(--s1);
+    padding-inline-start: var(--s5);
+    list-style: disc;
+  }
+
+  /* Reaches down over the dialog's bottom padding, so nothing shows beneath it. */
   .choices {
+    position: sticky;
+    inset-block-end: 0;
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);
+    margin-block-end: calc(-1 * max(var(--s5), env(safe-area-inset-bottom)));
+    padding-block: var(--s3) max(var(--s3), env(safe-area-inset-bottom));
+    border-block-start: 2px solid var(--ink);
+    background: var(--panel);
+  }
+
+  .choices > p {
+    flex-basis: 100%;
   }
 }
