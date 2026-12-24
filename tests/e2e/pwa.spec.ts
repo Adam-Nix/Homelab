@@ -224,14 +224,17 @@ test('a pushed message shows fixed wording and ignores anything else', async ({ 
 
   await push('{"kind":"nonsense","body":"private words"}');
   await push('not json');
-  await push('{"kind":"followed","url":"https://elsewhere.example","body":"private words"}');
-  const shown = () =>
-    page.evaluate(async () => {
+  const shown = async () => {
+    // Sent again each time, because the developer tools can lose one while the worker starts.
+    // One of a kind replaces the last, so there is never more than one to see.
+    await push('{"kind":"followed","url":"https://elsewhere.example","body":"private words"}');
+    return page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       return (await registration.getNotifications()).map(({ body, data }) => ({
         body,
         data: data as unknown,
       }));
     });
+  };
   await expect.poll(shown).toEqual([{ body: 'Someone followed you.', data: { path: '/notifications' } }]);
 });

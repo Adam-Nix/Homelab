@@ -116,7 +116,7 @@
     color: var(--ink);
 
     /* Follows the reader's own text size until the longest label would no longer fit its quarter. */
-    font-size: min(var(--text-xs), 5.4vi);
+    font-size: min(var(--text-xs), 4.8vi);
     font-stretch: 88%;
     font-weight: var(--weight-strong);
     line-height: 1.1;
