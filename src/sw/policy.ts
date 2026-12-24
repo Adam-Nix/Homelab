@@ -1,0 +1,80 @@
+/** What may be kept on this device, and how. Pure, so that it can be tested on its own. */
+export type Kind =
+  /** Left to the browser entirely. */
+  | 'untouched'
+  /** A page that is fetched but never kept. */
+  | 'network-page'
+  | 'offline-page'
+  | 'page'
+  | 'rack-page'
+  | 'catalogue'
+  | 'rack'
+  | 'session'
+  | 'data';
+
+export interface Asked {
+  method: string;
+  url: URL;
+  mode: string;
+}
+
+const secretParams = ['token', 'key'];
+export const hasSecret = (url: URL) => secretParams.some((name) => url.searchParams.has(name));
+
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+const neverData = [
+  '/v1/moderation',
+  '/v1/me/export',
+  '/v1/me/push-subscriptions',
+  '/v1/mock',
+  '/v1/auth',
+  '/v1/push',
+];
+
+function classifyPage(url: URL): Kind {
+  const path = url.pathname;
+  if (['/v1', '/og', '/badge', '/healthz'].some((prefix) => under(path, prefix))) return 'untouched';
+  if (hasSecret(url) || path === '/auth/email' || under(path, '/moderation')) return 'network-page';
+  if (path === '/offline') return 'offline-page';
+  return /^\/@[^/]+\/?$/.test(path) ? 'rack-page' : 'page';
+}
+
+function classifyData(url: URL): Kind {
+  const path = url.pathname;
+  if (hasSecret(url) || neverData.some((prefix) => under(path, prefix))) return 'untouched';
+  if (under(path, '/v1/apps')) return 'catalogue';
+  if (path === '/v1/session') return 'session';
+  if (/^\/v1\/racks\/[^/]+$/.test(path)) return 'rack';
+  if (under(path, '/v1/racks') || under(path, '/v1/me')) return 'data';
+  return 'untouched';
+}
+
+export function classify({ method, url, mode }: Asked, origin: string): Kind {
+  if (method !== 'GET' || url.origin !== origin) return 'untouched';
+  if (mode === 'navigate') return classifyPage(url);
+  return under(url.pathname, '/v1') ? classifyData(url) : 'untouched';
+}
+
+/** Only a complete, successful answer that does not forbid it is ever kept. */
+export function isStorable(response: { status: number; headers: Headers }) {
+  return response.status === 200 && !/no-store/i.test(response.headers.get('Cache-Control') ?? '');
+}
+
+/** An answer that says the saved copy must not be shown again. */
+export const isGone = (status: number) => [401, 403, 404, 410].includes(status);
+
+/** The server in front is up but the service is not. A saved copy is better than that. */
+export const isUnreachable = (status: number) => status >= 502 && status <= 504;
+
+/**
+ * The address a page is kept under. `source` only says how the app was opened,
+ * and `app` only says which unit of a rack is pulled out.
+ */
+export function pageKey(address: string) {
+  const url = new URL(address);
+  url.searchParams.delete('source');
+  if (/^\/@[^/]+\/?$/.test(url.pathname)) url.searchParams.delete('app');
+  url.hash = '';
+  return url.href;
+}
