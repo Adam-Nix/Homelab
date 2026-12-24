@@ -5,7 +5,6 @@ import { Button } from '~/components/Button';
 import { SummarisedErrors, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
-import { AlreadyIn } from './AlreadyIn';
 import styles from './auth.module.css';
 import { registerPasskey } from './ceremonies';
 import { describeError, isTaken } from './describe-error';
@@ -21,6 +20,9 @@ import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
 const EmailSent = lazy(() => import('./EmailSent'));
+const DraftNote = lazy(() => import('./DraftNote'));
+// Hardly anyone arrives here signed in.
+const AlreadyIn = lazy(() => import('./AlreadyIn').then((found) => ({ default: found.AlreadyIn })));
 const text = messages.signUp;
 
 export function SignUpPage() {
@@ -43,7 +45,11 @@ export function SignUpPage() {
   const [way, setWay] = useState<'passkey' | 'email'>('email');
 
   if (session.person && !send.sent && !busy) {
-    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
+    return (
+      <Suspense>
+        <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />
+      </Suspense>
+    );
   }
 
   const errorFor = (name: string) => errors.find((one) => one.name === name)?.message ?? null;
@@ -132,6 +138,8 @@ export function SignUpPage() {
         <h1>{text.title}</h1>
         <p className={styles.lead}>{text.lead}</p>
         {inviteCode && <p className={styles.strong}>{text.invited}</p>}
+        {/* Only the browser knows about it. */}
+        <Suspense>{hydrated && <DraftNote />}</Suspense>
       </header>
       <div className={styles.column}>
         {send.sent ? (

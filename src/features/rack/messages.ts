@@ -1,3 +1,4 @@
+import { appConfig } from '~/app.config';
 import { apps, people, plural } from '~/messages/plural';
 
 export const messages = {
@@ -57,6 +58,11 @@ export const messages = {
     title: 'Stopped using',
     movedTo: 'Moved to',
     none: (name: string) => `${name} hasn’t given up on anything yet.`,
+  },
+  /** For readers who have no account, many of whom followed a friend’s link. */
+  newcomer: {
+    what: `${appConfig.name} is where people show what they run on their home servers.`,
+    make: 'Make your rack',
   },
   empty: {
     title: 'Nothing in the rack yet',

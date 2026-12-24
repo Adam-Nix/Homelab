@@ -42,6 +42,15 @@
     gap: var(--s2);
   }
 
+  /* On a line of its own, so that its height as a target does not split the sentence. */
+  .newcomer a {
+    display: flex;
+    inline-size: fit-content;
+    align-items: center;
+    min-block-size: var(--target);
+    font-weight: var(--weight-strong);
+  }
+
   .key {
     font-size: var(--text-s);
   }

@@ -34,6 +34,7 @@ export const messages = {
   review: {
     title: (count: number) =>
       count === 0 ? 'No apps we know in that file' : `Found ${apps(count)}. Tick the ones to add.`,
+    nothingNew: 'Nothing new to add',
     nothingYet: 'Nothing is added until you tick it and press the button.',
     tickAll: 'Tick all',
     untickAll: 'Untick all',

@@ -1,4 +1,6 @@
-import { people, racks } from '~/messages/plural';
+import { people, plural, racks } from '~/messages/plural';
+
+const otherRacks = (count: number) => plural(count, { one: 'other rack', other: 'other racks' });
 
 const list = (names: string[]) => new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);
 
@@ -29,17 +31,23 @@ export const messages = {
   youRun: 'You run this',
   followed: {
     title: 'Apps you follow',
-    /** `count` racks took the app in this week; `basis` run it now. */
-    line: (count: number, basis: number) =>
-      count === 0
-        ? `: no new racks this week. ${racks(basis)} ${basis === 1 ? 'runs' : 'run'} it.`
-        : `: ${racks(count)} added it this week. ${racks(basis)} ${basis === 1 ? 'runs' : 'run'} it.`,
+    /**
+     * `count` racks took the app in this week; `basis` run it now. The reader’s own rack is in
+     * neither, so when they run it too these are the “other” racks.
+     */
+    line: (count: number, basis: number, mine: boolean) => {
+      const counted = (number: number) => (mine ? otherRacks(number) : racks(number));
+      const running = `${counted(basis)} ${basis === 1 ? 'runs' : 'run'} it.`;
+      return count === 0
+        ? `: no new racks this week. ${running}`
+        : `: ${counted(count)} added it this week. ${running}`;
+    },
   },
   short: {
     title: 'Not enough to count yet',
     rule: (minimum: number) => `We only show a figure when at least ${minimum} racks are behind it.`,
     similar: 'So far there aren’t that many setups like yours.',
-    apps: (names: string[]) => `Too few racks run ${list(names)}.`,
+    apps: (names: string[], mine: boolean) => `Too few ${mine ? 'other racks' : 'racks'} run ${list(names)}.`,
     emptyRack: 'Your rack is empty. Setups count as similar when they share at least two apps with yours.',
     fewApps: 'Setups count as similar when they share at least two apps with yours, so adding more can help.',
     add: 'Add apps',

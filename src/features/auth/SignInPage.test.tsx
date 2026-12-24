@@ -14,12 +14,14 @@ const api = {
   passkeySignInOptions: () => Promise.resolve({ data: { challengeId: 'c', publicKey: { challenge: 'AQ' } } }),
 };
 
-function open() {
+function open(address = '/') {
   // Only the calls this page makes.
   vi.mocked(browserApi).mockResolvedValue(api as unknown as Awaited<ReturnType<typeof browserApi>>);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={createMemoryRouter([{ path: '/', element: <SignInPage /> }])} />
+      <RouterProvider
+        router={createMemoryRouter([{ path: '/', element: <SignInPage /> }], { initialEntries: [address] })}
+      />
     </QueryClientProvider>,
   );
   return userEvent.setup();
@@ -27,6 +29,18 @@ function open() {
 
 describe('signing in', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['/?why=follow', /^Sign in to follow\./],
+    ['/?why=compare', /^Sign in to compare that rack with yours\./],
+    ['/', /^Use the passkey on this device/],
+    ['/?why=Your+account+is+locked', /^Use the passkey on this device/],
+    ['/?why=constructor', /^Use the passkey on this device/],
+  ])('says why it is asking at %s, in words of its own', (address, lead) => {
+    open(address);
+    expect(screen.getByText(lead)).toBeVisible();
+    expect(screen.queryByText(/locked/)).not.toBeInTheDocument();
+  });
 
   it('offers only email where passkeys do not work', () => {
     open();

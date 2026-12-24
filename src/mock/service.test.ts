@@ -80,6 +80,17 @@ describe('the table of operations', () => {
     expect(wrong.headers.get('Content-Type')).toBe('application/problem+json');
   });
 
+  it('leaves racks with no apps out of explore', async () => {
+    const me = browser();
+    await me.seeded('ada');
+    const bo = store().people.get('bo');
+    if (!bo) throw new Error('Bo is not in the sample.');
+    const found = async () =>
+      (await me.api.exploreRacks({ query: { q: bo.handle } })).data.items.map((one) => one.owner.handle);
+    bo.rack.items = [];
+    expect(await found()).not.toContain('bo');
+  });
+
   it('gives contract-shaped replies across the whole sample', async () => {
     const me = browser();
     await me.seeded('ada');

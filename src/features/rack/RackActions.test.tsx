@@ -64,11 +64,14 @@ beforeAll(() => {
 
 it('gives a visitor a link to sign in rather than a button that fails', () => {
   show(rack('ada'), { signedIn: false });
-  expect(screen.getByRole('link', { name: 'Follow' })).toHaveAttribute('href', '/sign-in?next=%2F%40ada');
+  expect(screen.getByRole('link', { name: 'Follow' })).toHaveAttribute(
+    'href',
+    '/sign-in?next=%2F%40ada&why=follow',
+  );
   // Signing in comes back to this rack, asking for the comparison.
   expect(screen.getByRole('link', { name: 'Compare with mine' })).toHaveAttribute(
     'href',
-    '/sign-in?next=%2F%40ada%3Fcompare',
+    '/sign-in?next=%2F%40ada%3Fcompare&why=compare',
   );
 });
 

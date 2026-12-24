@@ -62,7 +62,7 @@ export function ImportReview(props: ImportReviewProps) {
   return (
     <div className={styles.form}>
       <h2 ref={heading} tabIndex={-1}>
-        {text.title(found.apps.length)}
+        {offered.length === 0 && owned.length > 0 ? text.nothingNew : text.title(found.apps.length)}
       </h2>
       {offered.length > 0 && (
         <>

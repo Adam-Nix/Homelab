@@ -43,6 +43,17 @@ describe('signing up', () => {
     expect(await screen.findByText('@jo-byrne is free.')).toBeVisible();
   });
 
+  it('says that the practice rack comes along, when there is one', async () => {
+    const app = (id: string) => ({
+      app: { id, slug: id, name: id, summary: '', category: 'media', cable: 'blue', caution: null },
+      note: '',
+    });
+    localStorage.setItem('draft-rack', JSON.stringify({ items: [app('a'), app('b')], finish: 'charcoal' }));
+    open();
+    expect(await screen.findByText('The 2 apps in your practice rack come with you.')).toBeVisible();
+    localStorage.clear();
+  });
+
   it('says when a handle is taken', async () => {
     const user = open();
     await user.type(name(), 'Mara');
