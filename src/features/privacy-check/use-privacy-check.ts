@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ApiError, problemTypes } from '~/api/errors';
 import { checkText } from '~/privacy/guard';
 import { messages } from './messages';
@@ -18,7 +18,8 @@ export interface PrivacyCheck {
    * here or by the server. Other failures are thrown for the caller to report.
    */
   save: (send: Send) => Promise<boolean>;
-  saveAnyway: () => Promise<boolean>;
+  /** Give it the send of this render, so that it carries what is on screen now. */
+  saveAnyway: (send: Send) => Promise<boolean>;
   id: string;
 }
 
@@ -32,7 +33,6 @@ export function usePrivacyCheck(...values: string[]): PrivacyCheck {
   const text = values.join('\n');
   const findings = useMemo(() => checkText(text), [text]);
   const [held, setHeld] = useState<Held | null>(null);
-  const last = useRef<Send | null>(null);
   const id = useId();
 
   const what = messages.what(findings.map((finding) => finding.kind));
@@ -41,7 +41,6 @@ export function usePrivacyCheck(...values: string[]): PrivacyCheck {
   const current = held?.text === text ? held.why : null;
 
   const attempt = async (send: Send, accept: true | undefined) => {
-    last.current = send;
     if (blocked) {
       setHeld({ text, why: 'block' });
       return false;
@@ -76,6 +75,6 @@ export function usePrivacyCheck(...values: string[]): PrivacyCheck {
     error: current ? errors[current] : null,
     canSaveAnyway: current === 'warn' || current === 'server',
     save: (send) => attempt(send, undefined),
-    saveAnyway: async () => (last.current ? attempt(last.current, true) : false),
+    saveAnyway: (send) => attempt(send, true),
   };
 }

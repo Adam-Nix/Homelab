@@ -26,6 +26,8 @@ export const messages = {
     unreadable: `That couldn’t be read as YAML. Check the indentation and try again. ${emptied}`,
     'no-services': `There’s no services section in that, so it may not be a Compose file. ${emptied}`,
     timeout: `That file took too long to read, so we stopped. ${emptied}`,
+    'no-reader':
+      'The part that reads files didn’t load, so nothing was read. What you pasted is still here. Try again.',
     catalogue: 'The app list didn’t load, so nothing was read. It needs a connection. Try again.',
     file: 'That file couldn’t be opened. Try another, or paste its contents.',
   } satisfies Record<ImportError, string>,
@@ -43,12 +45,13 @@ export const messages = {
     unmatched: 'Images we don’t recognise',
     unmatchedNote: 'Add any that matter by hand. Databases and helpers can usually be left out.',
     byHand: 'Add by hand',
-    byHandName: (image: string) => `Add ${image} by hand`,
+    byHandName: (image: string) => `Add by hand: ${image}`,
     again: 'Start again',
   },
   done: (count: number) => `Added ${apps(count)} to your rack.`,
   doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent when you’re back online.`,
   failed: 'The apps weren’t added. Your ticks are still here, so try again.',
   back: 'Back to your rack',
+  linkFailed: 'That wasn’t saved. Try again in a moment.',
   nothingShared: 'Nothing was shared with us. Paste your file here.',
 } as const;

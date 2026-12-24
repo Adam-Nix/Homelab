@@ -1,3 +1,9 @@
+/** `${NAME:-fallback}` stands for its fallback, which may hold another of the same. */
+function withDefaults(reference: string): string {
+  const next = reference.replace(/\$\{[A-Za-z_]\w*:?-([^{}]*)\}/g, '$1');
+  return next === reference ? next : withDefaults(next);
+}
+
 /**
  * Cuts an image reference down to its repository name: no registry, tag, digest
  * or variable. Anything that is not shaped like a name is dropped, so nothing
@@ -6,7 +12,7 @@
 export function imageName(reference: string): string | null {
   if (reference.length > 500) return null;
   // Variables go first, because their defaults contain colons of their own.
-  const plain = reference.trim().replace(/\$\{[^{}]*\}|\$[A-Za-z_]\w*/g, '');
+  const plain = withDefaults(reference.trim()).replace(/\$\{[^{}]*\}|\$[A-Za-z_]\w*/g, '');
   const [undigested = ''] = plain.split('@', 1);
   const parts = undigested.split('/').filter(Boolean);
   const last = parts.pop()?.split(':', 1)[0];

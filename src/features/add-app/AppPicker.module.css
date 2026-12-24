@@ -160,10 +160,6 @@
     color: var(--good);
   }
 
-  .empty {
-    padding: var(--s3);
-  }
-
   .custom {
     display: grid;
     gap: var(--s3);

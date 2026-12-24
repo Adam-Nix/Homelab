@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StoppedItem } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Time } from '~/components/Time';
@@ -48,10 +48,21 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
   const row = useRef<HTMLLIElement>(null);
   const { name } = item.app;
 
-  const close = () => {
-    setMode('idle');
-    requestAnimationFrame(() => row.current?.querySelector('button')?.focus());
-  };
+  const opened = useRef<'edit' | 'forget' | null>(null);
+
+  // The pressed button is replaced, so focus goes to what took its place, and back again.
+  useEffect(() => {
+    const target =
+      mode === 'edit'
+        ? 'select'
+        : mode === 'forget'
+          ? '[data-keep]'
+          : opened.current && `[data-opens="${opened.current}"]`;
+    if (target) row.current?.querySelector<HTMLElement>(target)?.focus();
+    opened.current = mode === 'idle' ? null : mode;
+  }, [mode]);
+
+  const close = () => setMode('idle');
 
   return (
     <li ref={row} className={styles.entry}>
@@ -98,13 +109,21 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
             >
               {text.forgetConfirm}
             </Button>
-            <Button onClick={close}>{text.keep}</Button>
+            <Button data-keep onClick={close}>
+              {text.keep}
+            </Button>
           </div>
         </>
       )}
       {mode === 'idle' && (
         <div className={styles.actions}>
-          <Button look="plain" aria-label={text.edit(name)} onClick={() => setMode('edit')} data-needs-script>
+          <Button
+            look="plain"
+            aria-label={text.edit(name)}
+            data-opens="edit"
+            onClick={() => setMode('edit')}
+            data-needs-script
+          >
             {text.editShort}
           </Button>
           <Button
@@ -122,6 +141,7 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
           <Button
             look="plain"
             aria-label={text.forget(name)}
+            data-opens="forget"
             onClick={() => setMode('forget')}
             data-needs-script
           >

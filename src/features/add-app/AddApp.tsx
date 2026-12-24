@@ -1,16 +1,19 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
-import type { AddItem } from '~/api/contract/racks';
+import type { AddItem, StoppedItem } from '~/api/contract/racks';
 import { ApiError } from '~/api/errors';
 import { Button, ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import { Bone } from '~/components/Skeleton';
 import { NoteField } from '~/features/my-rack/NoteField';
+import { SyncStatus } from '~/features/my-rack/SyncStatus';
 import { useEdit } from '~/features/my-rack/use-edit';
 import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
+import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { categoryNames } from '~/messages/vocabulary';
+import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './AddApp.module.css';
 import { messages } from './messages';
@@ -24,9 +27,15 @@ interface Picked {
   app: AppRef;
 }
 
+interface Added {
+  app: AppRef;
+  /** Its "stopped using" entry from before it was added again. */
+  earlier?: StoppedItem;
+}
+
 interface Status {
   said: string;
-  added?: AppRef;
+  added?: Added;
 }
 
 /** Pick an app, say why if you like, add it, and do the next one. */
@@ -34,24 +43,41 @@ export function AddApp({ state }: { state: MyRackState }) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [status, setStatus] = useState<Status>({ said: '' });
   const picker = useRef<HTMLDivElement>(null);
+  const said = useRef<HTMLDivElement>(null);
   const { run } = useEdit(state);
+  const returning = useRef(false);
+
+  // Back to the search box once it is on the page again.
+  useEffect(() => {
+    if (picked || !returning.current) return;
+    returning.current = false;
+    picker.current?.querySelector('input')?.focus();
+  }, [picked]);
 
   const ready = () => {
+    returning.current = true;
     setPicked(null);
-    requestAnimationFrame(() => picker.current?.querySelector('input')?.focus());
   };
 
-  const undo = async (app: AppRef) => {
-    const mine = (name: { app: AppRef }) => name.app.name === app.name;
-    const item = state.rack.items.find(mine);
+  const undo = async ({ app, earlier }: Added) => {
+    const item = state.rack.items.find((one) => appKey(one.app) === appKey(app));
     if (!item) return;
+    // The button goes, so focus moves to where the result is said.
+    said.current?.focus();
     setStatus({ said: '' });
     const failed = text.failed(app.name);
+    const before = new Set(state.rack.stopped.map((one) => one.id));
     const removed = await run({ kind: 'remove', itemId: item.id }, failed);
-    const stopped = removed?.rack.stopped.find(mine);
-    if (!stopped) return;
-    // Taking an add back should leave no "stopped using" entry behind.
-    await run({ kind: 'forget', stoppedId: stopped.id }, failed);
+    const made = removed?.rack.stopped.find((one) => !before.has(one.id));
+    if (!removed || !made) return;
+    // Taking an add back leaves the "stopped using" list as it was before it.
+    if (earlier && !removed.rack.stopped.some((one) => one.id === earlier.id)) {
+      const { reason, note, movedTo } = earlier;
+      const input = { reason, note, movedToAppId: movedTo?.id ?? null, acceptPrivacyWarning: true };
+      await run({ kind: 'reason', stoppedId: made.id, input, movedTo }, failed);
+    } else {
+      await run({ kind: 'forget', stoppedId: made.id }, failed);
+    }
     setStatus({ said: text.undone(app.name) });
   };
 
@@ -68,7 +94,8 @@ export function AddApp({ state }: { state: MyRackState }) {
           </ButtonLink>
         </div>
       </header>
-      <div role="status" className={styles.status}>
+      <SyncStatus state={state} />
+      <div role="status" className={styles.status} ref={said} tabIndex={-1}>
         {status.said && <p>{status.said}</p>}
         {status.added && (
           <Button look="plain" onClick={() => status.added && void undo(status.added)}>
@@ -82,9 +109,10 @@ export function AddApp({ state }: { state: MyRackState }) {
             picked={picked}
             state={state}
             onCancel={ready}
-            onAdded={(waiting) => {
-              const { name } = picked.app;
-              setStatus({ said: waiting ? text.waiting(name) : text.added(name), added: picked.app });
+            onAdded={(waiting, earlier) => {
+              const { app } = picked;
+              const { name } = app;
+              setStatus({ said: waiting ? text.waiting(name) : text.added(name), added: { app, earlier } });
               ready();
             }}
           />
@@ -107,7 +135,7 @@ export function AddApp({ state }: { state: MyRackState }) {
 interface ConfirmProps {
   picked: Picked;
   state: MyRackState;
-  onAdded: (waiting: boolean) => void;
+  onAdded: (waiting: boolean, earlier?: StoppedItem) => void;
   onCancel: () => void;
 }
 
@@ -125,6 +153,7 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
   const send = async (accept: true | undefined) => {
     setBusy(true);
     setFailed('');
+    const earlier = state.rack.stopped.find((one) => appKey(one.app) === appKey(app));
     try {
       const outcome = await state.edit({
         kind: 'add',
@@ -132,7 +161,7 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
         input: { ...input, note: note.trim(), acceptPrivacyWarning: accept ?? input.acceptPrivacyWarning },
         app,
       });
-      onAdded(outcome.status === 'waiting');
+      onAdded(outcome.status === 'waiting', earlier);
     } catch (error) {
       // The privacy check handles its own refusals.
       if (error instanceof ApiError && error.status === 422) throw error;
@@ -149,7 +178,11 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
       className={styles.confirm}
       onSubmit={(event) => {
         event.preventDefault();
-        privacy.save(send).catch(() => setFailed(text.failed(app.name)));
+        const { currentTarget } = event;
+        privacy
+          .save(send)
+          .then((saved) => saved || focusError(currentTarget))
+          .catch(() => setFailed(text.failed(app.name)));
       }}
     >
       <h2 className={styles.app}>
@@ -161,7 +194,7 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
         {app.summary && `. ${app.summary}`}
       </p>
       <PublicCaution
-        app={app}
+        apps={[app]}
         visibility={state.rack.visibility}
         onLinkOnly={() => void run({ kind: 'rack', input: { visibility: 'link' } }, text.failed(app.name))}
       />
@@ -177,7 +210,7 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
         <Button type="submit" look="main" icon="add" busy={busy} data-first>
           {text.add}
         </Button>
-        <SaveAnyway privacy={privacy} busy={busy} />
+        <SaveAnyway privacy={privacy} send={send} busy={busy} />
         <Button onClick={onCancel}>{text.other}</Button>
       </div>
     </form>

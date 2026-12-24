@@ -3,7 +3,6 @@ export const messages = {
   searchHint: 'Type a name, such as Jellyfin, or what it does.',
   open: 'Show all apps',
   results: 'Apps',
-  searching: 'Searching…',
   nothing: (query: string) => `Nothing matches “${query}”. You can type it in yourself.`,
   offline: 'Search needs a connection. You can still type an app in yourself.',
   failed: 'Search isn’t answering. Try again in a moment, or type the app in yourself.',

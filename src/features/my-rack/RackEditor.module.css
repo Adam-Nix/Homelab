@@ -1,18 +1,29 @@
 @layer components {
-  /* The rows are taller than on the public rack, so the rails are a little narrower. */
-  .editor {
-    --rail: 1.5rem;
+  .whole {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+
+  .tools {
+    display: flex;
+    justify-content: flex-end;
   }
 
   .row {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     border-block: 2px solid transparent;
     border-radius: var(--corner-metal);
+    /* What covers the bottom of the screen, for scrolling and for dragging past it. */
+    scroll-margin-block-end: var(--bar-block-end);
   }
 
   .row[data-drag='lifted'] {
-    opacity: 0.5;
+    position: relative;
+    z-index: 2;
+    background: var(--rack-chassis);
+    box-shadow: 0 0 0 2px var(--unit-focus);
   }
 
   .row[data-drag='before'] {
@@ -24,11 +35,26 @@
   }
 
   .editor .unit {
-    flex: 1 1 100%;
-    inline-size: auto;
+    flex: 1 1 0;
+    min-inline-size: 0;
   }
 
-  /* A strip of controls under each faceplate, moving beside it when there is room. */
+  /* While the order is being changed, the uprights give their room to the buttons. */
+  .editor[data-order] {
+    --rail: 0.5rem;
+  }
+
+  .editor[data-order]::before,
+  .editor[data-order]::after {
+    display: none;
+  }
+
+  .editor[data-order] .unit {
+    gap: var(--s2);
+    padding-inline-end: var(--s1);
+    translate: none;
+  }
+
   .controls {
     --action: var(--unit-ink);
     --action-strong: var(--unit-ink);
@@ -36,8 +62,7 @@
     --focus: var(--unit-focus);
 
     display: flex;
-    flex: 1 1 100%;
-    justify-content: flex-end;
+    flex: none;
     color: var(--unit-ink);
   }
 
@@ -49,9 +74,9 @@
     display: grid;
     flex: none;
     place-items: center;
-    inline-size: var(--target);
+    inline-size: 1.75rem;
     min-block-size: var(--target);
-    margin-inline-end: auto;
+    color: var(--unit-ink);
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -59,6 +84,16 @@
 
   .row[data-drag='lifted'] .grip {
     cursor: grabbing;
+  }
+
+  /* The name needs the room that the front panel would take. */
+  @container rack (inline-size < 30rem) {
+    .editor[data-order] .face,
+    .editor[data-order] .unit svg,
+    .editor[data-order] .new,
+    .editor[data-order] .unit > :last-child {
+      display: none;
+    }
   }
 
   .gap {
@@ -97,6 +132,8 @@
   }
 
   @media print {
+    .tools,
+    .grip,
     .controls,
     .gap {
       display: none;

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Button as AriaButton,
   ComboBox,
@@ -53,7 +53,8 @@ function useSearch(query: string) {
     apps: search.data?.data.items ?? [],
     offline,
     failed: search.isError && !offline,
-    pending: search.isPending || q !== query.trim(),
+    // While the last answer still stands in for the new one, nothing can be said about it.
+    pending: search.isPending || search.isPlaceholderData || q !== query.trim(),
   };
 }
 
@@ -63,6 +64,14 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
   const [typing, setTyping] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { apps, offline, failed, pending } = useSearch(query);
+  const returning = useRef(false);
+
+  // Back to the search box once it is on the page again.
+  useEffect(() => {
+    if (typing || !returning.current) return;
+    returning.current = false;
+    input.current?.focus();
+  }, [typing]);
 
   const pick = (app: CatalogueApp) => {
     setQuery('');
@@ -80,8 +89,8 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
           onPick(add, app);
         }}
         onCancel={() => {
+          returning.current = true;
           setTyping(false);
-          requestAnimationFrame(() => input.current?.focus());
         }}
       />
     );
@@ -115,25 +124,14 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
             <Icon name="chevron" />
           </AriaButton>
         </div>
-        <Popover className={styles.popover}>
-          <ListBox<CatalogueApp>
-            className={styles.list}
-            aria-label={messages.results}
-            renderEmptyState={() => (
-              <p className={styles.empty}>
-                {offline
-                  ? messages.offline
-                  : failed
-                    ? messages.failed
-                    : pending
-                      ? messages.searching
-                      : messages.nothing(query.trim())}
-              </p>
-            )}
-          >
-            {(app) => <Result app={app} inRack={ownAppIds.includes(app.id)} />}
-          </ListBox>
-        </Popover>
+        {/* An empty list would only cover what is below it; the line under the box says why. */}
+        {apps.length > 0 && (
+          <Popover className={styles.popover}>
+            <ListBox<CatalogueApp> className={styles.list} aria-label={messages.results}>
+              {(app) => <Result app={app} inRack={ownAppIds.includes(app.id)} />}
+            </ListBox>
+          </Popover>
+        )}
       </ComboBox>
       <div role="status">
         {offline ? (

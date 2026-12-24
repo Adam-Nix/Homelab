@@ -79,6 +79,25 @@
     position: absolute;
   }
 
+  .line {
+    min-block-size: 1lh;
+    font-weight: var(--weight-strong);
+  }
+
+  .refused {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .refused:empty {
+    position: absolute;
+  }
+
+  .words {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   .facts {
     display: flex;
     flex-wrap: wrap;

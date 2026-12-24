@@ -3,7 +3,14 @@ import type { MyRack } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { Hint } from '~/components/Notice';
-import { finishNames, hardwareNames, visibilityNames } from '~/messages/vocabulary';
+import {
+  categoryNames,
+  finishNames,
+  hardwareNames,
+  reasonNames,
+  systemNames,
+  visibilityNames,
+} from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './ConflictDialog.module.css';
 import { messages } from './messages';
@@ -53,6 +60,21 @@ export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogP
   );
 }
 
+/** Someone's own app is only what they said about it, so that is shown too. */
+const about = ({ slug, category, summary }: MyRack['items'][number]['app']) =>
+  slug === null && [categoryNames[category], summary].filter(Boolean).join('. ');
+
+const describe = ({ kind, system, memoryGb, storageTb }: MyRack['hardware'][number]) =>
+  [
+    hardwareNames[kind],
+    systemNames[system],
+    memoryGb !== null && text.memory(memoryGb),
+    storageTb !== null && text.storage(storageTb),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+/** Everything a change can touch, so that two versions only look alike when they are. */
 function Version({ title, rack }: { title: string; rack: MyRack }) {
   return (
     <section className={styles.version}>
@@ -65,10 +87,26 @@ function Version({ title, rack }: { title: string; rack: MyRack }) {
           {rack.items.map((item) => (
             <li key={item.id}>
               <strong>{item.app.name}</strong>
+              {about(item.app) && <span>{about(item.app)}</span>}
               {item.note && <span>{item.note}</span>}
             </li>
           ))}
         </ol>
+      )}
+      <h4>{text.stopped}</h4>
+      {rack.stopped.length === 0 ? (
+        <p>{text.noStopped}</p>
+      ) : (
+        <ul>
+          {rack.stopped.map(({ id, app, reason, note, movedTo }) => (
+            <li key={id}>
+              <strong>{app.name}</strong>
+              {reason && <span>{reasonNames[reason]}</span>}
+              {note && <span>{note}</span>}
+              {movedTo && <span>{messages.stopped.movedTo(movedTo.name)}</span>}
+            </li>
+          ))}
+        </ul>
       )}
       <dl>
         <dt>{text.visibility}</dt>
@@ -76,7 +114,10 @@ function Version({ title, rack }: { title: string; rack: MyRack }) {
         <dt>{text.finish}</dt>
         <dd>{finishNames[rack.finish]}</dd>
         <dt>{text.hardware}</dt>
-        <dd>{rack.hardware.map((host) => hardwareNames[host.kind]).join(', ') || text.noHardware}</dd>
+        {rack.hardware.length === 0 && <dd>{text.noHardware}</dd>}
+        {rack.hardware.map((host) => (
+          <dd key={host.id}>{describe(host)}</dd>
+        ))}
       </dl>
     </section>
   );

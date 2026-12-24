@@ -41,7 +41,12 @@ async function paste(text: string, ownAppIds: string[] = []) {
   const onConfirm = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ComposeImport ownAppIds={ownAppIds} onConfirm={onConfirm} />
+      <ComposeImport
+        ownAppIds={ownAppIds}
+        onConfirm={onConfirm}
+        visibility="public"
+        onLinkOnly={() => undefined}
+      />
     </QueryClientProvider>,
   );
   const field = screen.getByRole('textbox', { name: 'Your Compose file' });

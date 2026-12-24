@@ -4,6 +4,7 @@ import type { AddItem } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { SelectField, TextField } from '~/components/Field';
 import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
+import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { categoryNames } from '~/messages/vocabulary';
 import styles from './AppPicker.module.css';
@@ -27,15 +28,15 @@ export function TypeItIn({ initialName, onPick, onCancel, busy }: TypeItInProps)
   const [missing, setMissing] = useState(false);
   const privacy = usePrivacyCheck(name, summary);
 
-  const use = () => {
-    if (!name.trim()) {
-      setMissing(true);
-      return;
-    }
-    void privacy.save((accept) => {
-      const app = customApp(name, category, summary);
-      onPick(addInputFor(app, accept), app);
-    });
+  const send = (accept: true | undefined) => {
+    const app = customApp(name, category, summary);
+    onPick(addInputFor(app, accept), app);
+  };
+
+  const use = async (form: HTMLFormElement) => {
+    if (!name.trim()) setMissing(true);
+    else if (await privacy.save(send)) return;
+    focusError(form);
   };
 
   return (
@@ -44,7 +45,7 @@ export function TypeItIn({ initialName, onPick, onCancel, busy }: TypeItInProps)
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        use();
+        void use(event.currentTarget);
       }}
     >
       <fieldset>
@@ -91,7 +92,7 @@ export function TypeItIn({ initialName, onPick, onCancel, busy }: TypeItInProps)
         <Button type="submit" look="main" busy={busy}>
           {text.use}
         </Button>
-        <SaveAnyway privacy={privacy} busy={busy} />
+        <SaveAnyway privacy={privacy} send={send} busy={busy} />
         <Button look="plain" onClick={onCancel}>
           {text.cancel}
         </Button>

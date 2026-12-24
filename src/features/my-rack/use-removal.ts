@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { RackItem } from '~/api/contract/racks';
+import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
 import { messages } from './messages';
 import { useEdit } from './use-edit';
@@ -12,29 +13,29 @@ export function useRemoval(state: MyRackState, page: RefObject<HTMLElement | nul
   const { run } = useEdit(state);
   const { items, stopped } = state.rack;
   const [removed, setRemoved] = useState<{ item: RackItem; index: number } | null>(null);
-  const focus = useRef<{ appId: string } | { index: number } | null>(null);
+  const focus = useRef<{ key: string } | { index: number } | null>(null);
 
   useEffect(() => {
     const wanted = focus.current;
     if (!wanted) return;
     const item =
-      'appId' in wanted
-        ? items.find((one) => one.app.id === wanted.appId)
+      'key' in wanted
+        ? items.find((one) => appKey(one.app) === wanted.key)
         : items[Math.min(wanted.index, items.length - 1)];
     // An app being put back is not in the list yet; wait for it.
-    if (!item && 'appId' in wanted) return;
+    if (!item && 'key' in wanted) return;
     focus.current = null;
-    const unit = item && page.current?.querySelector<HTMLElement>(`[data-unit="${CSS.escape(item.id)}"]`);
+    const unit =
+      item && page.current?.querySelector<HTMLElement>(`[data-unit="${CSS.escape(appKey(item.app))}"]`);
     (unit ?? page.current?.querySelector<HTMLElement>('h1'))?.focus();
   });
 
-  const gone = removed && !items.some((item) => item.app.id === removed.item.app.id);
+  const key = removed && appKey(removed.item.app);
+  const gone = removed && !items.some((item) => appKey(item.app) === key);
 
   return {
     /** The open question, once the app has left the rack. */
-    question: gone
-      ? { ...removed, stopped: stopped.find((one) => one.app.id === removed.item.app.id) }
-      : null,
+    question: gone ? { ...removed, stopped: stopped.find((one) => appKey(one.app) === key) } : null,
     remove: (item: RackItem, index: number) => {
       setRemoved({ item, index });
       void run({ kind: 'remove', itemId: item.id }, messages.failed.remove(item.app.name)).then((done) => {
@@ -48,7 +49,7 @@ export function useRemoval(state: MyRackState, page: RefObject<HTMLElement | nul
     undo: (stoppedId: string) => {
       if (!removed) return;
       const { app } = removed.item;
-      focus.current = { appId: app.id };
+      focus.current = { key: appKey(app) };
       setRemoved(null);
       void run({ kind: 'restore', stoppedId }, messages.failed.undo(app.name));
     },

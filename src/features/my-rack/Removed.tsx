@@ -20,26 +20,28 @@ interface RemovedProps {
 
 /** Asked after the fact, in the slot the app left. Ignoring it is fine. */
 export function Removed({ stopped, name, state, onUndo, onDone }: RemovedProps) {
+  const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { say } = useToasts();
-  // The button that was pressed has gone, so reading carries on from here.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  // The button that was pressed has gone, so reading carries on from here, in view.
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    const shown = section.current;
+    if (shown && 'scrollIntoView' in shown) shown.scrollIntoView({ block: 'nearest' });
+  }, []);
 
-  const others = (
-    <>
-      <Button onClick={onDone}>{text.skip}</Button>
-      <Button look="plain" onClick={onUndo}>
-        {text.undo}
-      </Button>
-    </>
-  );
+  const skip = <Button onClick={onDone}>{text.skip}</Button>;
 
   return (
-    <section className={styles.stack} aria-label={text.taken(name)}>
+    <section ref={section} className={styles.stack} aria-label={text.taken(name)}>
       <h2 ref={heading} tabIndex={-1} className={styles.question}>
         {text.title(name)}
       </h2>
-      <p>{text.taken(name)}</p>
+      {/* Undo comes first, so that it is in view whatever the size of the screen. */}
+      <div className={styles.between}>
+        <p>{text.taken(name)}</p>
+        <Button onClick={onUndo}>{text.undo}</Button>
+      </div>
       {stopped ? (
         <ReasonForm
           key={stopped.app.id}
@@ -50,10 +52,10 @@ export function Removed({ stopped, name, state, onUndo, onDone }: RemovedProps) 
             onDone();
           }}
         >
-          {others}
+          {skip}
         </ReasonForm>
       ) : (
-        <div className={styles.actions}>{others}</div>
+        <div className={styles.actions}>{skip}</div>
       )}
     </section>
   );

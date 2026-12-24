@@ -5,6 +5,7 @@ import { ButtonLink } from '~/components/Button';
 import { Bone } from '~/components/Skeleton';
 import { useToasts } from '~/components/Toasts';
 import { addInputFor } from '~/features/add-app/custom-app';
+import { SyncStatus } from '~/features/my-rack/SyncStatus';
 import { useEdit } from '~/features/my-rack/use-edit';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './ImportPage.module.css';
@@ -16,9 +17,10 @@ interface ImportPageProps {
   state: MyRackState;
   /** `null` means the page was opened to receive shared text, and none came. */
   sharedText?: string | null;
+  onSharedTextTaken?: () => void;
 }
 
-export function ImportPage({ state, sharedText }: ImportPageProps) {
+export function ImportPage({ state, sharedText, onSharedTextTaken }: ImportPageProps) {
   const { run, busy } = useEdit(state);
   const { say } = useToasts();
   const navigate = useNavigate();
@@ -47,6 +49,7 @@ export function ImportPage({ state, sharedText }: ImportPageProps) {
           </ButtonLink>
         </div>
       </header>
+      <SyncStatus state={state} />
       <div className={styles.panel}>
         {sharedText === null && <p>{messages.nothingShared}</p>}
         <Suspense fallback={<Bone size="unit" />}>
@@ -54,6 +57,9 @@ export function ImportPage({ state, sharedText }: ImportPageProps) {
             ownAppIds={state.rack.items.map((item) => item.app.id)}
             busy={busy || sending}
             initialText={sharedText ?? undefined}
+            onFilled={onSharedTextTaken}
+            visibility={state.rack.visibility}
+            onLinkOnly={() => void run({ kind: 'rack', input: { visibility: 'link' } }, messages.linkFailed)}
             onConfirm={(apps) => void add(apps)}
           />
         </Suspense>

@@ -27,4 +27,5 @@ export const messages = {
       'Your rack is public, so anyone can see how you reach your server from outside. That tells an attacker what to look for.',
   },
   linkOnly: 'Make my rack link-only',
+  nowLinkOnly: 'Your rack is now only for people with your private link.',
 } as const;
