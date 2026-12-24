@@ -1,0 +1,97 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--s4) var(--s6);
+    align-items: start;
+    max-inline-size: 144rem;
+  }
+
+  .side {
+    display: grid;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .main,
+  .results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .main {
+    gap: var(--s5);
+  }
+
+  .browse,
+  .apps {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .browse ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .browse a {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    min-block-size: var(--target);
+    padding-inline: var(--s3);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
+  }
+
+  .browse a:hover {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  .apps ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0 var(--s4);
+    padding: var(--s2) var(--s4);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .apps a {
+    display: flex;
+    gap: var(--s3);
+    align-items: stretch;
+    block-size: 100%;
+    padding-block: var(--s2);
+    text-decoration: none;
+  }
+
+  .apps strong {
+    display: block;
+    text-decoration: underline;
+  }
+
+  .apps small {
+    display: block;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  @container main (inline-size >= 56rem) {
+    .page {
+      grid-template-columns: 18rem minmax(0, 1fr);
+    }
+
+    .head {
+      grid-column: 1 / -1;
+    }
+  }
+}

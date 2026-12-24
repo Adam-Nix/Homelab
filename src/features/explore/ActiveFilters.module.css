@@ -1,0 +1,38 @@
+@layer components {
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
+  }
+
+  .chip,
+  .clear {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  .chip {
+    padding: var(--s1) var(--s3);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    line-height: 1.25;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .chip:hover {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  .clear {
+    padding-inline: var(--s2);
+    font-weight: var(--weight-strong);
+  }
+}
