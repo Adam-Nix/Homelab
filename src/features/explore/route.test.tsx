@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { clientLoader, meta } from '~/routes/explore';
+import { ApiError } from '~/api/errors';
+import { loadOnServer } from '~/app/route-data.server';
+import { clientLoader, loader, meta } from '~/routes/explore';
 import { Results } from './Results';
 import { exploreList, readCursor } from './queries';
 
@@ -50,6 +53,43 @@ describe('pages without script', () => {
     expect(JSON.stringify(tags)).not.toContain('canonical');
   });
 });
+
+describe('a cursor the service refuses', () => {
+  const refused = { type: '/problems/validation', title: 'x', status: 400 };
+
+  it('sends the server back to the first page of the same filters', async () => {
+    vi.mocked(loadOnServer).mockRejectedValue({ init: { status: 400 } });
+    const request = new Request('http://localhost/explore?q=dns&cursor=abc');
+    // Only the part of the arguments that the loader reads.
+    const thrown: unknown = await loader({ request } as never).catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get('location')).toBe('/explore?q=dns');
+  });
+
+  it('does the same within the app', async () => {
+    exploreRacks.mockImplementation(({ query }: { query: { cursor?: string } }) =>
+      query.cursor ? Promise.reject(new ApiError(refused)) : Promise.resolve(page),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/explore?cursor=abc']}>
+          <Routes>
+            <Route path="/explore" element={<Stale />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('at /explore')).toBeInTheDocument();
+  });
+});
+
+function Stale() {
+  const [search] = useSearchParams();
+  const cursor = readCursor(search);
+  if (!cursor) return <p>at /explore{search.toString()}</p>;
+  return <Results filters={{}} apps={[]} cursor={cursor} onRemove={() => undefined} />;
+}
 
 describe('the route in the browser', () => {
   it('does not throw when the racks cannot be loaded', async () => {

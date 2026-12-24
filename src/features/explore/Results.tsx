@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { Navigate } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import { messages as appMessages } from '~/app/messages';
 import type { CatalogueApp } from '~/api/contract/catalogue';
@@ -62,6 +63,10 @@ export function Results({ filters, apps, cursor, onRemove }: ResultsProps) {
 
   if (!query.data) {
     if (!query.isError) return <RowSkeletons />;
+    // Moving within the app meets the same stale cursor without the server's redirect.
+    if (cursor && query.error instanceof ApiError && query.error.status === 400) {
+      return <Navigate to={explorePath(filters)} replace />;
+    }
     return <Failed error={query.error} onRetry={() => void query.refetch()} />;
   }
 

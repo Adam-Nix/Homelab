@@ -7,6 +7,7 @@ export const messages = {
   notSaved: (name: string) => `${name} wasn’t saved. Try again in a moment.`,
   removed: (name: string) => `${name} is off your list`,
   notRemoved: (name: string) => `${name} is still on your list. Try again in a moment.`,
+  alreadyRemoved: (name: string) => `${name} was already removed from your list.`,
   page: {
     title: 'Want to try',
     intro: 'Apps you’ve saved, and where each idea came from.',

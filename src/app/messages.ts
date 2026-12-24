@@ -40,6 +40,7 @@ export const messages = {
   },
   /** Beside a button, when the session has ended under it. */
   signedOut: 'You’ve been signed out. Sign in again, then try once more.',
+  offlineChange: 'You’re offline. Check your connection, then try again.',
   errors: {
     missing: {
       title: 'There’s nothing at this address',

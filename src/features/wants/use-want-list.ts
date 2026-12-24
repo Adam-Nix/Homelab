@@ -4,10 +4,11 @@ import { browserApi } from '~/api/browser-client';
 import type { Want } from '~/api/contract/account';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { ApiResult } from '~/api/client';
+import { ApiError } from '~/api/errors';
 import type { MyRack } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
 import { useToasts } from '~/components/Toasts';
-import { isSignedOut } from '~/features/auth/SignedOutHint';
+import { isSignedOut, whyNot } from '~/features/auth/SignedOutHint';
 import { rackChangedElsewhere } from '~/offline/rack-changed';
 import { messages } from './messages';
 
@@ -72,6 +73,16 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       (old) => old && { ...old, data: { items: old.data.items.filter((one) => one.id !== id) } },
     );
 
+  /** Taken off elsewhere, in another tab say: the list here is out of date. */
+  const alreadyGone = (error: unknown, want: Want) => {
+    if (!(error instanceof ApiError && error.status === 404)) return false;
+    forget(want.id);
+    onGone(want, null);
+    say(messages.alreadyRemoved(want.app.name));
+    void client.invalidateQueries({ queryKey: keys.wants });
+    return true;
+  };
+
   const refreshOthers = () =>
     client.invalidateQueries({
       predicate: ({ queryKey: [kind, part] }) =>
@@ -96,7 +107,7 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       await refreshOthers();
     },
     onError: (error, want) => {
-      if (!isSignedOut(error)) say(messages.notSaved(want.app.name));
+      if (!isSignedOut(error)) say(whyNot(error, messages.notSaved(want.app.name)));
     },
   });
 
@@ -110,7 +121,8 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       await refreshOthers();
     },
     onError: (error, want) => {
-      if (!isSignedOut(error)) say(messages.notRemoved(want.app.name));
+      if (!isSignedOut(error) && !alreadyGone(error, want))
+        say(whyNot(error, messages.notRemoved(want.app.name)));
     },
     onSettled: (_data, _error, want) => removing.end(want.id),
   });
@@ -124,7 +136,8 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       await refreshOthers();
     },
     onError: (error, want) => {
-      if (!isSignedOut(error)) say(messages.page.notInstalled(want.app.name));
+      if (!isSignedOut(error) && !alreadyGone(error, want))
+        say(whyNot(error, messages.page.notInstalled(want.app.name)));
     },
     onSettled: (_data, _error, want) => installing.end(want.id),
   });

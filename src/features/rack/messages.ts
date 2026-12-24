@@ -27,12 +27,7 @@ export const messages = {
     credit: 'Idea from',
     appPage: (name: string) => `See who else runs ${name}`,
     custom: 'Typed in by hand, so it has no page of its own.',
-    want: 'Want to try',
-    wanted: 'On your list',
     yours: 'You run this too',
-    wantFailed: (name: string) => `${name} wasn’t saved. Try again in a moment.`,
-    wantDone: (name: string) => `${name} is on your list`,
-    wantUndone: (name: string) => `${name} is off your list`,
   },
   stats: {
     apps: (count: number) => plural(count, { one: 'app', other: 'apps' }),
