@@ -318,6 +318,8 @@ test.describe('on a phone', () => {
 async function refusal(page: Page, path: string) {
   const response = await page.goto(path);
   await page.waitForLoadState('networkidle');
+  // Leaving while the scripts still arrive would end them with an error.
+  await hydrated(page);
   await expect(heading(page, 'There’s no rack here')).toBeVisible();
   return {
     status: response?.status(),
