@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { appConfig } from '../../src/app.config';
 
 /** Every one of these is in the pasted file, and none may leave the field. */
 const markers = [
@@ -32,7 +33,7 @@ services:
 
 /** A new account, so its rack is empty and everything found can be ticked. */
 async function signUp(context: BrowserContext, origin: string) {
-  const handle = `importer-${Date.now() % 1_000_000}`;
+  const handle = `importer-${crypto.randomUUID().slice(0, 8)}`;
   const email = `${handle}@example.test`;
   const headers = { origin };
   await context.request.post('/v1/auth/email-links', {
@@ -77,37 +78,105 @@ const stored = (page: Page) =>
     return JSON.stringify(kept);
   });
 
-test('a pasted compose file stays on the device', async ({ page, context, baseURL }) => {
-  await signUp(context, baseURL ?? '');
+/** Records everything that leaves the page from now on. The returned check looks for every marker. */
+function watch(page: Page, context: BrowserContext) {
   const sent: string[] = [];
   const logged: string[] = [];
   context.on('request', (request) => {
     sent.push(request.url(), JSON.stringify(request.headers()), request.postData() ?? '');
   });
   page.on('console', (message) => logged.push(message.text()));
+  page.on('pageerror', (error) => logged.push(error.message));
+  return async () => {
+    await page.waitForLoadState('networkidle');
+    const everything = [
+      sent.join('\n'),
+      await stored(page),
+      JSON.stringify(await context.cookies()),
+      logged.join('\n'),
+    ];
+    for (const marker of markers) {
+      for (const [index, where] of everything.entries()) {
+        expect(where.toLowerCase(), `${marker} in place ${index}`).not.toContain(marker.toLowerCase());
+      }
+    }
+    expect(sent.length).toBeGreaterThan(0);
+  };
+}
 
+async function openImport(page: Page) {
   await page.goto('/my-rack/import', { waitUntil: 'networkidle' });
+  return page.getByRole('textbox', { name: 'Your Compose file' });
+}
+
+/** Pastes, asks for the apps, and hands back the very box that was pasted into. */
+async function paste(page: Page, text: string) {
   const field = page.getByRole('textbox', { name: 'Your Compose file' });
-  await field.fill(compose);
+  await field.fill(text);
+  const box = await field.elementHandle();
   await page.getByRole('button', { name: 'Find my apps' }).click();
+  return () => box.evaluate((element) => (element as HTMLTextAreaElement).value);
+}
+
+test('a pasted compose file stays on the device', async ({ page, context, baseURL }) => {
+  await signUp(context, baseURL ?? '');
+  const expectNoLeak = watch(page, context);
+  await openImport(page);
+  const left = await paste(page, compose);
 
   await expect(page.getByRole('checkbox', { name: /Jellyfin/ })).not.toBeChecked();
+  // The box has left the page, and was emptied first.
+  expect(await left()).toBe('');
   await expect(page.getByText('someone/markerimage')).toBeVisible();
   // Go through to the end, so that whatever confirming sends is checked too.
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(field).toHaveValue('');
-  await field.fill(compose);
-  await page.getByRole('button', { name: 'Find my apps' }).click();
+  await paste(page, compose);
   await page.getByRole('button', { name: 'Tick all' }).click();
   await page.getByRole('button', { name: 'Add 1 app' }).click();
   await expect(page).toHaveURL(/\/my-rack$/);
-  await page.waitForLoadState('networkidle');
+  await expectNoLeak();
+});
 
-  const everything = [sent.join('\n'), await stored(page), JSON.stringify(await context.cookies())];
-  for (const marker of markers) {
-    for (const [index, where] of [...everything, logged.join('\n')].entries()) {
-      expect(where.toLowerCase(), `${marker} in place ${index}`).not.toContain(marker.toLowerCase());
-    }
-  }
-  expect(sent.length).toBeGreaterThan(0);
+const failures = [
+  { name: 'cannot be read', text: `${compose}\n  broken: [`, message: /couldn’t be read as YAML/ },
+  {
+    name: 'is too big',
+    text: `${compose}\n#${'x'.repeat(appConfig.compose.maxBytes)}`,
+    message: /That file is over/,
+  },
+];
+
+for (const { name, text, message } of failures) {
+  test(`a file that ${name} is emptied from the box and goes nowhere`, async ({ page, context, baseURL }) => {
+    await signUp(context, baseURL ?? '');
+    const expectNoLeak = watch(page, context);
+    const field = await openImport(page);
+    const left = await paste(page, text);
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(field).toHaveValue('');
+    expect(await left()).toBe('');
+    await expectNoLeak();
+  });
+}
+
+test.describe('when the reader never answers', () => {
+  // A service worker would answer for the reader's code before the stand-in could.
+  test.use({ serviceWorkers: 'block' });
+
+  test('the box is emptied and nothing goes anywhere', async ({ page, context, baseURL }) => {
+    let standIns = 0;
+    await context.route(/compose\.worker[^/]*\.js/, (route) => {
+      standIns += 1;
+      return route.fulfill({ contentType: 'text/javascript', body: 'self.onmessage = () => {};' });
+    });
+    await signUp(context, baseURL ?? '');
+    const expectNoLeak = watch(page, context);
+    const field = await openImport(page);
+    const left = await paste(page, compose);
+    await expect(page.getByText(/took too long to read/)).toBeVisible({ timeout: 15_000 });
+    await expect(field).toHaveValue('');
+    expect(await left()).toBe('');
+    expect(standIns).toBe(1);
+    await expectNoLeak();
+  });
 });

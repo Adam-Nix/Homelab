@@ -27,6 +27,17 @@ describe('imageName', () => {
   });
 });
 
+describe('a variable with a default', () => {
+  it.each([
+    ['${IMMICH_IMAGE:-ghcr.io/immich-app/immich-server:release}', 'immich-app/immich-server'],
+    ['${IMAGE-nginx}:1.2', 'nginx'],
+    ['${A:-${B:-redis:7}}', 'redis'],
+    ['linuxserver/sonarr:${TAG:-latest}', 'linuxserver/sonarr'],
+  ])('reads %s', (reference, name) => {
+    expect(imageName(reference)).toBe(name);
+  });
+});
+
 describe('parseImages', () => {
   it('keeps image names and nothing else', () => {
     const result = parseImages(`

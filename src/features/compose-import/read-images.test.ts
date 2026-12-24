@@ -32,6 +32,14 @@ describe('readImages', () => {
     expect(worker.terminate).toHaveBeenCalled();
   });
 
+  it('blames a worker that cannot load on itself, not on the file', async () => {
+    const { worker, create } = fakeWorker();
+    const reading = readImages('services: {}', 1000, create);
+    const failed = worker.onerror as unknown as (event: Event) => void;
+    failed(new Event('error'));
+    await expect(reading).resolves.toEqual({ ok: false, error: 'no-reader' });
+  });
+
   it('does not start a worker for an oversized file', async () => {
     const { worker, create } = fakeWorker();
     await expect(readImages('x'.repeat(300_000), 1000, create)).resolves.toMatchObject({ ok: false });

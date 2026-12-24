@@ -19,4 +19,11 @@
     border-radius: var(--corner);
     background: var(--panel);
   }
+
+  /* Very large text on a small phone: the content needs the room more than the margins do. */
+  @container main (inline-size < 14rem) {
+    .panel {
+      padding-inline: var(--s2);
+    }
+  }
 }

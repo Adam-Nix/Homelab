@@ -63,6 +63,8 @@
 
     display: flex;
     flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     color: var(--unit-ink);
   }
 
@@ -84,6 +86,24 @@
 
   .row[data-drag='lifted'] .grip {
     cursor: grabbing;
+  }
+
+  /* Too narrow for both side by side: the buttons go under the name. */
+  @container rack (inline-size < 15rem) {
+    .editor[data-order] .row {
+      flex-wrap: wrap;
+    }
+
+    .editor[data-order] .controls {
+      flex: 1 1 100%;
+    }
+  }
+
+  /* A narrow rack keeps its room for names; the front panels are only decoration. */
+  @container rack (inline-size < 24rem) {
+    .editor .face {
+      display: none;
+    }
   }
 
   /* The name needs the room that the front panel would take. */

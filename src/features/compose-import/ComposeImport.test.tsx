@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ComposeImport from './ComposeImport';
@@ -83,6 +83,40 @@ describe('ComposeImport', () => {
     const { field } = await paste('services: [');
     expect(await screen.findByText(/couldn’t be read as YAML/)).toBeInTheDocument();
     expect(field).toHaveValue('');
+  });
+
+  it('keeps the text, and says why, when the reader cannot be loaded', async () => {
+    class Broken extends InlineWorker {
+      onerror: ((event: Event) => void) | null = null;
+      override postMessage() {
+        queueMicrotask(() => this.onerror?.(new Event('error', { cancelable: true })));
+      }
+    }
+    vi.stubGlobal('Worker', Broken);
+    const { field } = await paste(file);
+    expect(await screen.findByText(/part that reads files didn’t load/)).toBeInTheDocument();
+    expect(field).toHaveValue(file);
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
+  it('puts focus in the field on starting again', async () => {
+    const { user } = await paste(file);
+    await user.click(await screen.findByRole('button', { name: 'Start again' }));
+    expect(screen.getByRole('textbox', { name: 'Your Compose file' })).toHaveFocus();
+  });
+
+  it('warns before a password manager goes into a public rack', async () => {
+    listApps.mockResolvedValue({
+      data: {
+        items: [{ ...app('vaultwarden', 'Vaultwarden'), caution: 'password-manager' }],
+        nextCursor: null,
+      },
+    });
+    const { user } = await paste('services:\n  a: {image: vaultwarden/vaultwarden}');
+    const box = await screen.findByRole('checkbox', { name: /Vaultwarden/ });
+    expect(screen.queryByRole('button', { name: 'Make my rack link-only' })).not.toBeInTheDocument();
+    await user.click(box);
+    expect(screen.getByRole('button', { name: 'Make my rack link-only' })).toBeInTheDocument();
   });
 
   it('keeps the text when the app list cannot be fetched', async () => {

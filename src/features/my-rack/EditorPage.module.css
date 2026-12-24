@@ -48,6 +48,11 @@
     flex-wrap: wrap;
     gap: var(--s2);
     margin-block-start: var(--s2);
+    overflow-wrap: anywhere;
+  }
+
+  .common li {
+    max-inline-size: 100%;
   }
 
   .settings {
@@ -58,7 +63,7 @@
   }
 
   /* Rack beside everything else. An open drawer goes first, next to its unit. */
-  @container main (inline-size >= 42rem) {
+  @container main (inline-size >= 36rem) {
     .page {
       grid-template-columns: minmax(20rem, 1.15fr) minmax(0, 1fr);
       grid-template-rows: auto auto 1fr;

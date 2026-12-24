@@ -45,9 +45,17 @@
     display: flex;
     gap: var(--s3);
     align-items: center;
+    overflow-wrap: anywhere;
   }
 
   .quiet {
     color: var(--ink-quiet);
+  }
+
+  /* Very large text on a small phone: the content needs the room more than the margins do. */
+  @container main (inline-size < 14rem) {
+    .panel {
+      padding-inline: var(--s2);
+    }
   }
 }

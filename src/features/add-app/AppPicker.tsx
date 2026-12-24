@@ -112,7 +112,7 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
         }}
         disabledKeys={ownAppIds}
         allowsCustomValue
-        allowsEmptyCollection
+        // An empty list closes, so that it never covers what is below; the line under the box says why.
       >
         <Label>{messages.search}</Label>
         <Text slot="description" className={styles.hint}>
@@ -124,14 +124,11 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
             <Icon name="chevron" />
           </AriaButton>
         </div>
-        {/* An empty list would only cover what is below it; the line under the box says why. */}
-        {apps.length > 0 && (
-          <Popover className={styles.popover}>
-            <ListBox<CatalogueApp> className={styles.list} aria-label={messages.results}>
-              {(app) => <Result app={app} inRack={ownAppIds.includes(app.id)} />}
-            </ListBox>
-          </Popover>
-        )}
+        <Popover className={styles.popover}>
+          <ListBox<CatalogueApp> className={styles.list} aria-label={messages.results}>
+            {(app) => <Result app={app} inRack={ownAppIds.includes(app.id)} />}
+          </ListBox>
+        </Popover>
       </ComboBox>
       <div role="status">
         {offline ? (

@@ -19,7 +19,8 @@
 
   .choices {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+    overflow-wrap: anywhere;
     column-gap: var(--s4);
     border-block: 2px solid var(--ink);
   }
