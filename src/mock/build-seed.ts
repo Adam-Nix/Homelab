@@ -1,5 +1,6 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import { catalogue } from './catalogue';
+import { neighbours } from './neighbours';
 import { people } from './people';
 import { code, createRandom } from './prng';
 import type { ItemRecord, PersonRecord, PersonSeed, ReportRecord } from './records';
@@ -43,7 +44,7 @@ export function buildSeed(now: number): State {
   const moderator = people.find((seed) => seed.moderator);
 
   const records = new Map<string, PersonRecord>();
-  for (const seed of people) {
+  for (const seed of [...people, ...neighbours]) {
     const items: ItemRecord[] = seed.apps.map((written) => {
       const entry = typeof written === 'string' ? { app: written } : written;
       return {
@@ -155,6 +156,7 @@ export function buildSeed(now: number): State {
         id: id('rep'),
         aboutHandle: about.handle,
         itemId: item?.id ?? null,
+        appName: item?.app.name ?? null,
         reason,
         detail,
         reportedAt: ago(index + 1),

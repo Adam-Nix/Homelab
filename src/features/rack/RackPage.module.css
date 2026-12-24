@@ -64,9 +64,9 @@
   }
 
   /* Rack beside everything else. An open drawer goes first, next to its unit. */
-  @container main (inline-size >= 36rem) {
+  @container main (inline-size >= 42rem) {
     .page {
-      grid-template-columns: minmax(18rem, 1.15fr) minmax(0, 1fr);
+      grid-template-columns: minmax(21rem, 1.15fr) minmax(0, 1fr);
       grid-template-rows: auto auto 1fr;
     }
 

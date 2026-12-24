@@ -199,6 +199,13 @@
 
   @media (width >= 48rem) {
     :root {
+      --bar-block-end: env(safe-area-inset-bottom);
+    }
+  }
+
+  /* The bar joins the end of the page when there is little height. */
+  @media (width < 48rem) and (height < 26rem) {
+    :root {
       --bar-block-end: 0px;
     }
   }
