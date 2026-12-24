@@ -51,10 +51,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     locale: pickLocale(request.headers.get('Accept-Language')),
     renderedAt: new Date().toISOString(),
   };
-  // Without a session answer the page still works: the browser asks again.
-  const { dehydrated } = await loadOnServer(request, (api) => [queries.session(api)]).catch(
-    (): RouteData => ({ dehydrated: null }),
-  );
+  // The offline page is saved without cookies and shown to whoever is here, so it says nothing
+  // about who that is. Without an answer a page still works: the browser asks.
+  const forNobody = new URL(request.url).pathname === '/offline';
+  const { dehydrated } = await loadOnServer(request, (api) =>
+    forNobody ? [] : [queries.session(api)],
+  ).catch((): RouteData => ({ dehydrated: null }));
   return { dehydrated, site, preferences: readPreferences(request.headers.get('Cookie')) };
 }
 

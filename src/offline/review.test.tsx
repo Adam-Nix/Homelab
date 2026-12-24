@@ -9,6 +9,7 @@ import { browserQueryClient } from '~/app/query-client';
 import { answerFromMock } from '~/mock/service.server';
 import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
+import { marks } from './marks';
 import { clearPrivateData, countWaiting, guardAccount } from './private-data';
 import { type QueuedEdit, dropQueue, openQueue } from './queue';
 import { rackChangedElsewhere } from './rack-changed';
@@ -558,4 +559,40 @@ it('builds the next edit on a change made elsewhere in the app', async () => {
   rackChangedElsewhere(client, reply);
   expect(client.getQueryData(keys.myRack)).toEqual(reply);
   await vi.waitFor(async () => expect((await record()).server?.etag).toBe(reply.etag));
+});
+
+describe('a page that arrives with a session in it', () => {
+  function Root() {
+    useAccountGuard();
+    return null;
+  }
+  const nobody = { person: null, role: 'visitor', csrfToken: '', unreadNotifications: 0 };
+  const arriveWithNobody = () => {
+    // As hydration leaves it: an answer that nobody in this tab asked for.
+    client.setQueryData(keys.session, { data: nobody, etag: null, savedAt: null });
+    render(
+      <QueryClientProvider client={client}>
+        <Root />
+      </QueryClientProvider>,
+    );
+  };
+  const settled = () => vi.waitFor(() => expect(client.isFetching()).toBe(0));
+
+  it('is not taken as signing out when nothing can be asked', async () => {
+    marks.adopt('mara');
+    down = true;
+    // Failing once is enough to show what a failure does.
+    client.setQueryDefaults(keys.session, { retry: false });
+    arriveWithNobody();
+    await settled();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(marks.signedOut()).toBe(false);
+  });
+
+  it('gives way to a live answer that nobody is signed in', async () => {
+    marks.adopt('mara');
+    jar.clear();
+    arriveWithNobody();
+    await vi.waitFor(() => expect(marks.signedOut()).toBe(true));
+  });
 });

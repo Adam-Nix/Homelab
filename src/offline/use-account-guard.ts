@@ -11,9 +11,17 @@ import { marks } from './marks';
  */
 export function useAccountGuard(): void {
   const client = useQueryClient();
-  const { data } = useQuery(queries.session(browserApi));
-  // A saved copy may name whoever was here before, so only a live answer counts.
-  const handle = data && !data.savedAt ? (data.data.person?.handle ?? null) : undefined;
+  const { data, isFetchedAfterMount, isError } = useQuery({
+    ...queries.session(browserApi),
+    // Asked again wherever the answer could matter: someone is named, or was here before.
+    refetchOnMount: ({ state }) =>
+      state.data?.data.person || marks.lastSeen() || marks.clearPending() ? 'always' : false,
+    refetchOnReconnect: 'always',
+  });
+  // What a page arrives with is not an answer: the offline page is made for nobody, and a
+  // saved page names whoever was here then. Nor is a saved copy. Only one asked for counts.
+  const live = isFetchedAfterMount && !isError && data && !data.savedAt;
+  const handle = live ? (data.data.person?.handle ?? null) : undefined;
 
   useEffect(() => watchForClearing(client), [client]);
 

@@ -35,4 +35,12 @@ describe('asking the worker to forget', () => {
     await vi.advanceTimersByTimeAsync(2000);
     await expect(answer).resolves.toBe(false);
   });
+
+  it('is done when the browser refuses workers', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { getRegistration: () => Promise.reject(new DOMException('No.', 'SecurityError')) },
+    });
+    await expect(askToForget()).resolves.toBe(true);
+  });
 });
