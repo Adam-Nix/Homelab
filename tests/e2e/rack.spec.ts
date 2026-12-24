@@ -260,6 +260,10 @@ test.describe('beside the rack', () => {
     await signIn(context, 'greta');
     await open(page, '/@ravi');
     await signIn(context, 'tariq', { fresh: true });
+    // Safari's engine can go on sending the old cookie for a moment.
+    await expect
+      .poll(() => page.evaluate(async () => (await fetch('/v1/session')).text()))
+      .toContain('"tariq"');
     allowStatus(context, 403);
     await button(page, 'Follow').click();
     await expect(page.getByText('That didn’t go through.')).toBeVisible();

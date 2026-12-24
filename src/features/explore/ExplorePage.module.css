@@ -70,6 +70,16 @@
     gap: var(--s2);
   }
 
+  .browse li {
+    max-inline-size: 100%;
+  }
+
+  /* A long word breaks rather than push the page sideways at double text size. */
+  .browse a span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
   .browse a {
     display: inline-flex;
     gap: var(--s2);

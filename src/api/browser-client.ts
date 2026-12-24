@@ -1,6 +1,7 @@
 import type { ApiClient } from './client';
 import type { Session } from './contract/account';
 import { OfflineError } from './errors';
+import type * as ClientFile from './http-client';
 
 let session: Pick<Session, 'csrfToken' | 'person'> | null = null;
 let client: Promise<ApiClient> | undefined;
@@ -28,7 +29,15 @@ async function renewCsrfToken(sent: string) {
   return data.csrfToken;
 }
 
-const loadClient = () => import('./http-client');
+let brought: typeof ClientFile | undefined;
+
+/**
+ * For pages that change things: they bring the file along, so it cannot be lost on its own.
+ * Safari does not ask again for a file it lost with the connection until the page is reloaded.
+ */
+export const bringClient = (file: typeof ClientFile) => void (brought = file);
+
+const loadClient = async () => brought ?? import('./http-client');
 
 /** A connection that has only just come back can still lose a request, so once is not enough. */
 async function loadClientTwice() {

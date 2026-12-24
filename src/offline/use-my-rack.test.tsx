@@ -14,6 +14,7 @@ import { useMyRack } from './use-my-rack';
 const net = vi.hoisted(() => ({ api: null as ApiClient | null, down: false }));
 
 vi.mock('~/api/browser-client', () => ({
+  bringClient: () => undefined,
   setRequestSession: () => undefined,
   pinnedApi: () => Promise.resolve(net.api),
   browserApi: () => {

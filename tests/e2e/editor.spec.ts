@@ -145,8 +145,7 @@ for (const [device, viewport] of [
       ['Keep my account’s', 'written elsewhere'],
     ] as const) {
       test(`${choice}, after a reload while the question is open`, async ({ page, context }) => {
-        allowStatus(context, 412);
-        allow(context, /net::ERR_INTERNET_DISCONNECTED/);
+        expectClashes(context);
         await signUp(context, 1);
         await open(page);
         await units(page).first().click();

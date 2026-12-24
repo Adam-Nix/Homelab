@@ -1,11 +1,14 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { browserApi } from '~/api/browser-client';
+import { bringClient, browserApi } from '~/api/browser-client';
+import * as clientFile from '~/api/http-client';
 import { queries } from '~/api/queries';
 import { stuckChange } from './stuck';
 import type { MyRackState, RackEdit } from './rack-edit';
 import { applyQueued, questionId, thisVersion } from './resolve';
 import { accountStore, baseFor, serverSnapshot } from './store';
+
+bringClient(clientFile);
 
 /** Your rack, and the one way to change it. Suspends until the rack is here. */
 export function useMyRack(): MyRackState {
