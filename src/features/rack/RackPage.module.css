@@ -87,6 +87,9 @@
       position: sticky;
       z-index: 1;
       inset-block-start: var(--s4);
+      max-block-size: calc(100dvb - 2 * var(--s4));
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   }
 

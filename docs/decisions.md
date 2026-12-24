@@ -37,3 +37,13 @@ Newest last. Each says what was chosen, why, and what it costs.
 25. **The framework ships as one file.** It compresses smaller than in pieces and stays cached when the app changes.
 26. **Sixty-two plain sample people stand behind the trends.** The forty-two written ones are too few for any app to reach twenty people who stopped using it, so the pages about giving up had nothing to show.
 27. **The 130 KB budget is measured in Brotli,** because that is what the server sends to every current browser over HTTPS. Over plain HTTP browsers only accept gzip, which is about 15% larger: a rack page is then about 139 KB. `npm run budget:size` prints both.
+
+## Joining the parts
+
+28. **The shell is one named file, listed by hand in `vite.config.ts`.** Left alone, the build spread it over a dozen small files and every public page went over the size limit.
+29. **When code is lost on the way, it is asked for once more, and then "Try again" loads the page afresh.** Safari never asks twice for a file that failed.
+30. **No `interactive-widget` in the viewport tag.** Safari warns about it on every page. The bottom bar already hides while a phone keyboard is open.
+31. **Only a session answer the page asked for can clear private data.** What a page arrives with may be old, or made for nobody.
+32. **Typing counts as unsaved until its field is empty or gone.** A successful request does not say which form it saved. One needless question is better than lost words.
+33. **"Try again" on a failed page is a link until the script arrives, then a button.** It works either way.
+34. **The browser tests let three harmless messages through:** two that appear when the service worker starts halfway through a page, and one Safari prints when a reload cuts that start short. Anything else in the console fails a test.

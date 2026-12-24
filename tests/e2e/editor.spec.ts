@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { baseURL } from '../support/base-url';
 import { expect, test } from '../support/fixtures';
+import { hydrated } from '../support/hydrated';
 
 const headers = { origin: baseURL };
 
@@ -32,11 +33,13 @@ async function signUp(context: BrowserContext, apps: number) {
     },
   });
   expect(imported.ok()).toBe(true);
+  return handle;
 }
 
-async function open(page: Page) {
-  await page.goto('/my-rack');
+async function open(page: Page, path = '/my-rack') {
+  await page.goto(path);
   await page.waitForLoadState('networkidle');
+  await hydrated(page);
 }
 
 const units = (page: Page) => page.locator('[data-unit]');
@@ -68,24 +71,27 @@ for (const viewport of [
   test.describe(`a long rack at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('the drawer’s Close button is reached and used without moving the page', async ({
-      page,
-      context,
-    }) => {
-      await signUp(context, 40);
-      await open(page);
-      const unit = units(page).nth(30);
-      await unit.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-      const at = () => page.evaluate(() => window.scrollY);
-      const before = await at();
-      await unit.press('Enter');
-      const close = page.getByRole('button', { name: 'Close', exact: true });
-      await page.keyboard.press('Tab');
-      await expect(close).toBeFocused();
-      expect(await at()).toBe(before);
-      await page.keyboard.press('Enter');
-      await expect(unit).toBeFocused();
-      expect(await at()).toBe(before);
-    });
+    for (const whose of ['your rack', 'a public rack']) {
+      test(`the drawer’s Close button is reached and used without moving the page, on ${whose}`, async ({
+        page,
+        context,
+      }) => {
+        const handle = await signUp(context, 40);
+        await open(page, whose === 'your rack' ? '/my-rack' : `/@${handle}`);
+        const unit = units(page).nth(30);
+        await unit.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+        const at = () => page.evaluate(() => window.scrollY);
+        const before = await at();
+        await unit.press('Enter');
+        const close = page.getByRole('button', { name: 'Close', exact: true });
+        await expect(page.locator('h2:focus')).toBeVisible();
+        await page.keyboard.press('Tab');
+        await expect(close).toBeFocused();
+        expect(await at()).toBe(before);
+        await page.keyboard.press('Enter');
+        await expect(unit).toBeFocused();
+        expect(await at()).toBe(before);
+      });
+    }
   });
 }

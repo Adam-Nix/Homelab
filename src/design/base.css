@@ -104,7 +104,9 @@
     background: var(--ground);
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    scroll-padding-block: 5rem calc(var(--bar-block-end) + 1rem);
+
+    /* No more than what sticks to the top, or focusing something in it would scroll the page. */
+    scroll-padding-block: var(--s4) calc(var(--bar-block-end) + 1rem);
   }
 
   /* On very wide screens everything grows a little, so text is not tiny in a corner. */
