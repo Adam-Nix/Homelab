@@ -1,5 +1,5 @@
 import type { Rack } from '~/api/contract/racks';
-import { hardwareNames, systemNames } from '~/messages/vocabulary';
+import { categoryNames, hardwareNames, systemNames } from '~/messages/vocabulary';
 import { messages } from './messages';
 import { cables, finishes, ground, ink, type Hardware } from './palette';
 import { canDraw, clip, escapeXml, textWidth, wrap } from './svg-text';
@@ -31,7 +31,7 @@ function appUnit(item: Rack['items'][number], y: number, colours: Hardware) {
   const vents = Array.from({ length: 8 }, (_, index) =>
     box(unit.x + unit.width - 100 + index * 10, y + 14, 4, 24, colours.vent),
   ).join('');
-  const name = canDraw(app.name) ? app.name : app.category;
+  const name = canDraw(app.name) ? app.name : categoryNames[app.category];
   return [
     box(unit.x, y, unit.width, unit.height, colours.face),
     box(unit.x, y, 14, unit.height, cables[app.cable], `stroke="${colours.tabEdge}"`),
@@ -113,7 +113,7 @@ export function rackSvg(data: Rack) {
     words(124, 96, messages.brand, { size: 32, fill: finishes.charcoal.unitInk, label: true }),
     ...lines.map((line, index) => words(64, first + index * size, line, { size, fill: ink, label: true })),
     words(64, first + (lines.length - 1) * size + 76, count, { size: 40, fill: ink }),
-    words(64, 570, `@${owner.handle}`, { size: 30, fill: ink }),
+    words(64, 570, clip(`@${owner.handle}`, 30, nameRoom), { size: 30, fill: ink }),
     drawRack(data),
     '</svg>',
   ].join('');

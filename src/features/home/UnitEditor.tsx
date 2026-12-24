@@ -29,7 +29,12 @@ export default function UnitEditor({ id, draft, appId, phone, change, onClose }:
   const index = draft.items.findIndex((item) => item.app.id === appId);
   const beside = useRef<HTMLDivElement>(null);
   // Beside the rack, focus follows the drawer out. A sheet manages its own.
-  useEffect(() => beside.current?.querySelector('h2')?.focus(), []);
+  useEffect(() => {
+    // The drawer stays on screen by itself, so focusing it must not move the page.
+    beside.current?.querySelector('h2')?.focus({ preventScroll: true });
+    // Where it is stacked under the rack instead, this brings it into view.
+    beside.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   const item = draft.items[index];
   if (!item) return null;
   const body: ReactNode = <Body draft={draft} index={index} change={change} onClose={onClose} item={item} />;
@@ -38,7 +43,7 @@ export default function UnitEditor({ id, draft, appId, phone, change, onClose }:
       <div id={id}>{body}</div>
     </Dialog>
   ) : (
-    <div ref={beside}>
+    <div ref={beside} className={styles.beside}>
       <Drawer id={id} title={item.app.name} onClose={onClose}>
         {body}
       </Drawer>

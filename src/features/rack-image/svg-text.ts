@@ -16,8 +16,14 @@ export function escapeXml(text: string) {
   );
 }
 
-/** The bundled fonts only cover Latin letters and common punctuation. */
-export const canDraw = (text: string) => /^[ -~\u00A0-\u017F\u1E00-\u1EFF\u2013-\u2026\u20AC]*$/.test(text);
+/**
+ * True when the bundled fonts have every character. They are cut down to
+ * Western European letters and some punctuation; a test reads the font files.
+ */
+export const canDraw = (text: string) =>
+  /^[ -~\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018-\u201A\u201C-\u201E\u2022\u2026\u2039\u203A\u20AC\u2122\u2191\u2193\u2212]*$/.test(
+    text,
+  );
 
 function widthOf(char: string) {
   if (/[ijlI.,'’:;!| ]/.test(char)) return 0.32;

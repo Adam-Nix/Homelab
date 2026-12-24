@@ -21,7 +21,9 @@ export function HomePage() {
             <p>{messages.yours.text}</p>
           </div>
         ) : (
-          <p className={styles.intro}>{messages.intro}</p>
+          <p className={styles.intro} data-needs-script>
+            {messages.intro}
+          </p>
         )}
       </header>
       <DraftSection />

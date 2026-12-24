@@ -1,12 +1,15 @@
 @layer components {
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--s5);
     max-inline-size: 64rem;
   }
 
   .top {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
     justify-items: start;
   }
@@ -34,6 +37,7 @@
 
   .panel section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s3) var(--s6);
     padding-block: var(--s5);
   }

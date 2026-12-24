@@ -1,5 +1,6 @@
 @layer components {
   .example {
+    container: example / inline-size;
     display: grid;
     gap: var(--s2);
   }
@@ -12,7 +13,7 @@
 
   .panel {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 3px;
     padding: var(--s3);
     border: 2px solid var(--rack-outline);
@@ -26,7 +27,7 @@
     grid-template-rows: auto auto 1fr;
     justify-items: start;
     gap: var(--s2);
-    padding: var(--s2) var(--s3) var(--s3);
+    padding: var(--s2) var(--s2) var(--s3);
     border-radius: var(--corner-metal);
     background: var(--unit-face);
     font-weight: var(--weight-strong);
@@ -75,6 +76,40 @@
 
   .cable[data-cable='lime'] {
     background: var(--cable-lime);
+  }
+
+  .panel .blank {
+    display: none;
+    opacity: 0.55;
+  }
+
+  .panel .blank[data-rows~='2'] {
+    display: block;
+  }
+
+  @container example (inline-size >= 30rem) {
+    .panel {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .panel .blank {
+      display: none;
+    }
+
+    .panel .blank[data-rows~='4'] {
+      display: block;
+    }
+  }
+
+  @container example (inline-size >= 60rem) {
+    .panel {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    .panel .blank,
+    .panel .blank[data-rows~='4'] {
+      display: block;
+    }
   }
 
   .link {

@@ -11,6 +11,7 @@ export const messages = {
   rack: {
     label: (count: number) => `Your practice rack, ${apps(count)}`,
     empty: 'The rack is empty. Add an app and it lands in the top slot.',
+    noScript: 'Changing the rack needs JavaScript.',
     hint: 'Open an app to move it, write a note or take it out.',
     blocked: 'Your browser won’t store this rack, so it lasts until you close the page.',
   },
@@ -54,6 +55,8 @@ export const messages = {
     figures: 'Counted from public racks.',
     single: (minimum: number) =>
       `A figure needs ${people(minimum)} who stopped, and these don’t have that many yet. So here is what one person said about each.`,
+    mixed: (minimum: number) =>
+      `Figures are counted from public racks. Where fewer than ${people(minimum)} stopped an app, you get what one person said instead.`,
     figure: (count: number, basis: number, app: string, reason: string) =>
       `${count} of ${people(basis)} who stopped ${app} said: ${reason.toLowerCase()}.`,
     stopped: (name: string) => `${name} stopped`,
@@ -62,7 +65,6 @@ export const messages = {
     title: (name: string) => `${name}’s rack`,
     count: (count: number) => `${apps(count)}, newest first.`,
     link: (name: string) => `See ${name}’s whole rack`,
-    more: (count: number) => `and ${count} more`,
   },
   never: {
     title: `What ${appConfig.name} never does`,
@@ -77,7 +79,7 @@ export const messages = {
       },
       {
         what: 'It never asks for addresses.',
-        more: 'No IP addresses, hostnames, domains, ports, exact versions or locations. If you type one into a note, it warns you.',
+        more: 'No IP addresses, hostnames, domains, ports, exact versions or locations. A note that seems to hold an address, domain, e-mail address or port gets a warning, and one that seems to hold a key or password isn’t saved.',
       },
     ],
   },

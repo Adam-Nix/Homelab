@@ -10,8 +10,8 @@ import { messages } from './messages';
 import { homeQueries } from './queries';
 
 const text = messages.example;
-/** One row of a patch panel. */
-const ports = 8;
+/** Ports to a row at each width, matching the stylesheet. */
+const rows = [8, 4, 2];
 
 /** A real rack to look at, laid out as a patch panel with a labelled port for each app. */
 export function ExampleRack() {
@@ -20,6 +20,8 @@ export function ExampleRack() {
   if (error instanceof ApiError && error.status === 404) return null;
   const rack = data?.data;
   const name = rack?.owner.displayName;
+  const count = rack?.items.length ?? 0;
+  const spare = (row: number) => (row - (count % row)) % row;
 
   return (
     <section className={styles.example} aria-labelledby="example-title">
@@ -35,14 +37,22 @@ export function ExampleRack() {
           {rack.owner.bio && <p className={styles.bio}>{rack.owner.bio}</p>}
           <p>{text.count(rack.items.length)}</p>
           <ul role="list" className={styles.panel} data-finish={rack.finish}>
-            {rack.items.slice(0, ports).map((item) => (
+            {rack.items.map((item) => (
               <li key={item.id}>
                 <span className={styles.cable} data-cable={item.app.cable} />
                 <Icon name={item.app.category} />
                 <span>{item.app.name}</span>
               </li>
             ))}
-            {rack.items.length > ports && <li>{text.more(rack.items.length - ports)}</li>}
+            {/* Blank ports finish the last row, however many there are to a row. */}
+            {Array.from({ length: spare(8) }, (_, index) => (
+              <li
+                key={index}
+                className={styles.blank}
+                data-rows={rows.filter((row) => index < spare(row)).join(' ')}
+                aria-hidden="true"
+              />
+            ))}
           </ul>
           <p>
             <Link to={`/@${rack.owner.handle}`} className={styles.link}>

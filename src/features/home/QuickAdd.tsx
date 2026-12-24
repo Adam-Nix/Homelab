@@ -11,19 +11,9 @@ import { messages } from './messages';
 const AppPicker = lazy(() => import('~/features/add-app/AppPicker'));
 
 const text = messages.add;
-const common = [
-  'immich',
-  'vaultwarden',
-  'nextcloud',
-  'adguard-home',
-  'uptime-kuma',
-  'paperless-ngx',
-  'plex',
-  'syncthing',
-];
-
 interface QuickAddProps {
-  apps: CatalogueApp[] | undefined;
+  offered: CatalogueApp[];
+  pending: boolean;
   error: Error | null;
   busy: boolean;
   retry: () => void;
@@ -31,16 +21,15 @@ interface QuickAddProps {
   onAdd: (app: AppRef, note?: string) => void;
 }
 
-export function QuickAdd({ apps, error, busy, retry, ownIds, onAdd }: QuickAddProps) {
+export function QuickAdd({ offered, pending, error, busy, retry, ownIds, onAdd }: QuickAddProps) {
   const [searching, setSearching] = useState(false);
-  const offered = common.flatMap((slug) => apps?.find((app) => app.slug === slug) ?? []);
   const pick = (input: AddItem, app: AppRef) => onAdd(app, input.note);
 
   return (
     <section className={styles.add} aria-labelledby="add-title" data-needs-script>
       <h2 id="add-title">{text.title}</h2>
-      {!apps && error && <Failed error={error} busy={busy} retry={retry} />}
-      {!apps && !error && (
+      {error && <Failed error={error} busy={busy} retry={retry} />}
+      {pending && offered.length === 0 && (
         <Skeleton label={messages.failed.loading}>
           <Bone size="unit" />
           <Bone size="unit" />

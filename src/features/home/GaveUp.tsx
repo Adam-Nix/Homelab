@@ -18,6 +18,13 @@ function topReason({ stopReasons }: AppPage) {
   return top ? { ...top, basis: stopReasons.basis } : null;
 }
 
+/** Says what kind of thing follows: figures, single people, or some of each. */
+function introduction(withFigure: number, rows: number) {
+  if (withFigure === rows) return text.figures;
+  const minimum = appConfig.minimumRacksForFigures;
+  return withFigure === 0 ? text.single(minimum) : text.mixed(minimum);
+}
+
 /** A trend where enough people back it; otherwise one person, named as one person. */
 export function GaveUp() {
   const results = useQueries({ queries: homeQueries.gaveUp(browserApi) });
@@ -34,11 +41,7 @@ export function GaveUp() {
   return (
     <section className={styles.gaveUp} aria-labelledby="gave-up-title">
       <h2 id="gave-up-title">{text.title}</h2>
-      {rows.length > 0 && (
-        <p>
-          {rows.every((row) => row.reason) ? text.figures : text.single(appConfig.minimumRacksForFigures)}
-        </p>
-      )}
+      {rows.length > 0 && <p>{introduction(rows.filter((row) => row.reason).length, rows.length)}</p>}
       {waiting && rows.length === 0 && (
         <Skeleton label={messages.failed.loading}>
           <Bone />

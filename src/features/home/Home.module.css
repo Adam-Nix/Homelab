@@ -1,12 +1,15 @@
 @layer components {
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--s7);
     max-inline-size: 76rem;
   }
 
   .more {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s7);
   }
 
@@ -33,6 +36,7 @@
 
   .try {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s5) var(--s7);
     align-items: start;
   }
@@ -49,7 +53,19 @@
     max-inline-size: var(--measure);
   }
 
+  .finish {
+    margin-block-start: var(--s3);
+  }
+
+  .finish fieldset > div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s5);
+  }
+
   .controls {
+    align-self: stretch;
+    align-content: start;
     display: grid;
     gap: var(--s5);
     max-inline-size: 34rem;
@@ -169,7 +185,8 @@
 
   @container main (inline-size >= 40rem) {
     .try {
-      grid-template-columns: minmax(0, 30rem) minmax(16rem, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s5);
     }
 
     .stories li {
@@ -184,6 +201,11 @@
   }
 
   @container main (inline-size >= 56rem) {
+    .try {
+      grid-template-columns: minmax(0, 30rem) minmax(16rem, 1fr);
+      column-gap: var(--s7);
+    }
+
     .never dl > div {
       grid-template-columns: 20rem minmax(0, 1fr);
     }

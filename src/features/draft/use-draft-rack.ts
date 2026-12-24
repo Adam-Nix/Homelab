@@ -12,7 +12,8 @@ export function useDraftRack(starter: DraftRack) {
   const saved = useMemo(() => (hydrated ? readDraft() : null), [hydrated]);
   const [edited, setEdited] = useState<DraftRack | null>(null);
   const [blocked, setBlocked] = useState(false);
-  const draft = edited ?? saved ?? starter;
+  const [finish, setFinish] = useState(starter.finish);
+  const draft = edited ?? saved ?? { ...starter, finish };
 
   // Undo runs later than the render that offered it, so changes start from the newest rack.
   const latest = useRef(draft);
@@ -20,6 +21,13 @@ export function useDraftRack(starter: DraftRack) {
     latest.current = draft;
   });
 
+  /**
+   * With no starter to show (the catalogue did not load) and nothing stored, an
+   * empty rack says nothing about what the visitor wants. Storing it would hide
+   * the starter from then on.
+   */
+  const nothingYet = (next: DraftRack) =>
+    next.items.length === 0 && starter.items.length === 0 && readDraft() === null;
   const keep = (next: DraftRack) => setBlocked(!saveDraft(next));
   return {
     draft,
@@ -28,10 +36,16 @@ export function useDraftRack(starter: DraftRack) {
     change: (action: DraftAction) => {
       const next = draftReducer(latest.current, action);
       latest.current = next;
+      if (nothingYet(next)) {
+        setFinish(next.finish);
+        return;
+      }
       setEdited(next);
       keep(next);
     },
     /** Stores the rack as shown, so signing up finds the starter too. */
-    save: () => keep(latest.current),
+    save: () => {
+      if (!nothingYet(latest.current)) keep(latest.current);
+    },
   };
 }

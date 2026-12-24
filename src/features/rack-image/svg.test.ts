@@ -6,7 +6,8 @@ import type { Rack } from '~/api/contract/racks';
 import { badgeSvg } from './badge-svg';
 import { cables, finishes, ground, ink } from './palette';
 import { drawName, rackSvg } from './rack-svg';
-import { escapeXml, textWidth } from './svg-text';
+import { canDraw, escapeXml, textWidth } from './svg-text';
+import { fontFiles } from './fonts.server';
 
 const rackOf = (count: number, name = 'Ada', appName = 'App'): Rack => ({
   owner: { handle: 'ada', displayName: name, sample: true, bio: '', joinedAt: '2026-01-01T00:00:00Z' },
@@ -46,6 +47,35 @@ const parses = (svg: string) =>
   // A second tag soup check without a browser: no raw brackets or ampersands left in text.
   !/&(?!(?:amp|lt|gt|quot|apos);)/.test(svg) && !svg.includes('<script');
 
+/** The code points in a font's character map (format 4, which these files use). */
+function characters(font: Buffer) {
+  let table = 0;
+  for (let index = 0; index < font.readUInt16BE(4); index += 1) {
+    const entry = 12 + index * 16;
+    if (font.toString('latin1', entry, entry + 4) === 'cmap') table = font.readUInt32BE(entry + 8);
+  }
+  const found = new Set<number>();
+  for (let index = 0; index < font.readUInt16BE(table + 2); index += 1) {
+    const map = table + font.readUInt32BE(table + 8 + index * 8);
+    if (font.readUInt16BE(map) !== 4) continue;
+    const segments = font.readUInt16BE(map + 6) / 2;
+    for (let segment = 0; segment < segments; segment += 1) {
+      const at = (column: number) => map + 16 + segments * (column + 1) * 2 + segment * 2;
+      const end = font.readUInt16BE(map + 14 + segment * 2);
+      const start = font.readUInt16BE(at(0));
+      const delta = font.readInt16BE(at(1));
+      const offset = font.readUInt16BE(at(2));
+      for (let code = start; code <= end && code !== 0xffff; code += 1) {
+        const glyph = offset
+          ? font.readUInt16BE(at(2) + offset + (code - start) * 2)
+          : (code + delta) & 0xffff;
+        if (glyph) found.add(code);
+      }
+    }
+  }
+  return found;
+}
+
 describe('rack picture', () => {
   it.each([
     [0, 'Nothing in the rack yet', '0 apps'],
@@ -74,6 +104,29 @@ describe('rack picture', () => {
 
   it('uses the handle when the fonts cannot draw the name', () => {
     expect(rackSvg(rackOf(1, 'Ада Лавлейс'))).not.toContain('Ада');
+  });
+
+  it('claims to draw only what both fonts have', () => {
+    const [regular, label] = fontFiles().map((file) => characters(readFileSync(file)));
+    if (!regular || !label) throw new Error('two fonts expected');
+    for (let code = 0x20; code < 0x3000; code += 1) {
+      if (code >= 0x7f && code < 0xa0) continue;
+      const has = regular.has(code) && label.has(code);
+      expect(canDraw(String.fromCodePoint(code)), code.toString(16)).toBe(has);
+    }
+  });
+
+  it('never loses letters: the handle and the purpose stand in', () => {
+    const svg = rackSvg(rackOf(1, 'Łódź', 'Żubr'));
+    expect(svg).toContain('>@ada<');
+    expect(svg).not.toContain('Łódź');
+    expect(svg).toContain('>Other<');
+  });
+
+  it('cuts a long wide handle', () => {
+    const data = rackOf(1);
+    data.owner.handle = 'w'.repeat(30);
+    expect(rackSvg(data)).not.toContain(`@${'w'.repeat(30)}`);
   });
 
   it('repeats the colours of the design tokens', () => {
