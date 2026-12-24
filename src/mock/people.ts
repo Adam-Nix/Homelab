@@ -21,7 +21,7 @@ export const people: PersonSeed[] = [
       },
       {
         app: 'adguard-home',
-        note: "The kids' tablets got much quieter the day this went in.",
+        note: 'The kids’ tablets got much quieter the day this went in.',
         addedDaysAgo: 300,
       },
       {
@@ -53,7 +53,7 @@ export const people: PersonSeed[] = [
       {
         app: 'plex',
         reason: 'found-better',
-        note: "Wanted it to work without signing in to anyone else's service.",
+        note: 'Wanted it to work without signing in to anyone else’s service.',
         movedTo: 'jellyfin',
         daysAgo: 400,
       },
@@ -178,7 +178,7 @@ export const people: PersonSeed[] = [
         addedDaysAgo: 455,
       },
       { app: 'home-assistant', note: 'Two lamps and a radiator valve. That is plenty.', addedDaysAgo: 319 },
-      { app: 'mealie', note: "Moved the family recipes in. My aunt's handwriting and all.", addedDaysAgo: 6 },
+      { app: 'mealie', note: 'Moved the family recipes in. My aunt’s handwriting and all.', addedDaysAgo: 6 },
       {
         app: 'freshrss',
         note: 'Read the news in order, not in whatever order suits someone else.',
@@ -224,7 +224,7 @@ export const people: PersonSeed[] = [
       { app: 'immich', addedDaysAgo: 280 },
       { app: 'syncthing', note: 'Moderation notes, mirrored to the laptop.', addedDaysAgo: 39 },
       { app: 'caddy', note: 'The whole config fits on one screen.', addedDaysAgo: 64 },
-      { app: 'bookstack', note: "Written for whoever has to fix this when I'm away.", addedDaysAgo: 262 },
+      { app: 'bookstack', note: 'Written for whoever has to fix this when I’m away.', addedDaysAgo: 262 },
       { app: 'miniflux', addedDaysAgo: 795 },
       { app: 'kopia', addedDaysAgo: 88 },
     ],
@@ -284,7 +284,7 @@ export const people: PersonSeed[] = [
       { app: 'jellyfin', addedDaysAgo: 76 },
       {
         app: 'vaultwarden',
-        note: "Shared vault for the household, separate vault for the in-laws' wifi.",
+        note: 'Shared vault for the household, separate vault for the in-laws’ wifi.',
         addedDaysAgo: 356,
       },
       { app: 'home-assistant', addedDaysAgo: 199 },
@@ -298,7 +298,7 @@ export const people: PersonSeed[] = [
       { app: 'duplicati', addedDaysAgo: 407 },
       {
         app: 'stirling-pdf',
-        note: "Bank statements should not be merged on a stranger's website.",
+        note: 'Bank statements should not be merged on a stranger’s website.',
         addedDaysAgo: 427,
       },
       { app: 'tailscale', addedDaysAgo: 200 },
@@ -390,7 +390,7 @@ export const people: PersonSeed[] = [
   {
     handle: 'lena',
     displayName: 'Lena Hofmann',
-    bio: "Translator. I self-host because my clients' documents are not mine to hand around.",
+    bio: 'Translator. I self-host because my clients’ documents are not mine to hand around.',
     joinedDaysAgo: 420,
     visibility: 'public',
     finish: 'charcoal',
@@ -543,7 +543,7 @@ export const people: PersonSeed[] = [
         note: 'Field notes off the phone before the phone meets seawater.',
         addedDaysAgo: 133,
       },
-      { app: 'miniflux', note: "Journal feeds, without the publishers' nagging.", addedDaysAgo: 200 },
+      { app: 'miniflux', note: 'Journal feeds, without the publishers’ nagging.', addedDaysAgo: 200 },
       { app: 'vaultwarden', addedDaysAgo: 190 },
       { app: 'jellyfin', addedDaysAgo: 80 },
     ],
@@ -662,7 +662,7 @@ export const people: PersonSeed[] = [
     apps: [
       {
         app: 'jellyfin',
-        note: "Something to watch at four in the morning when I can't sleep.",
+        note: 'Something to watch at four in the morning when I can’t sleep.',
         addedDaysAgo: 316,
       },
       { app: 'audiobookshelf', addedDaysAgo: 52 },
@@ -749,7 +749,7 @@ export const people: PersonSeed[] = [
       { app: 'miniflux', addedDaysAgo: 469 },
       { app: 'tailscale', addedDaysAgo: 300 },
       { app: 'linkwarden', addedDaysAgo: 115 },
-      { app: 'ntfy', note: "The build tells me it failed so I don't have to watch.", addedDaysAgo: 6 },
+      { app: 'ntfy', note: 'The build tells me it failed so I don’t have to watch.', addedDaysAgo: 6 },
     ],
     stopped: [
       {
@@ -911,7 +911,7 @@ export const people: PersonSeed[] = [
   {
     handle: 'sofia',
     displayName: 'Sofía Reyes',
-    bio: "Freelance illustrator. Wants her files back from other people's computers.",
+    bio: 'Freelance illustrator. Wants her files back from other people’s computers.',
     joinedDaysAgo: 150,
     visibility: 'public',
     finish: 'beige',
@@ -1056,7 +1056,7 @@ export const people: PersonSeed[] = [
       { app: 'adguard-home', addedDaysAgo: 800 },
       {
         app: 'duplicati',
-        note: "Copies to a drive at my brother's. Tested once a season.",
+        note: 'Copies to a drive at my brother’s. Tested once a season.',
         addedDaysAgo: 257,
       },
       { app: 'syncthing', note: 'Keeps the family tree file in step on three machines.', addedDaysAgo: 131 },

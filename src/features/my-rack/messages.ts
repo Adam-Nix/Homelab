@@ -97,9 +97,9 @@ export const messages = {
   },
   finish: {
     title: 'Finish',
-    locked: 'Blueprint and oxide red unlock once someone joins with your invite.',
+    locked: 'You can pick Blueprint and Oxide red once someone joins with your invite.',
     invite: 'Invite someone',
-    refused: 'That finish is still locked. Invite someone to unlock it.',
+    refused: 'That finish isn’t yours yet. It comes when someone joins with your invite.',
   },
   visibility: {
     title: 'Who can see it',

@@ -33,7 +33,7 @@ const failure =
     data({ kind, reference: 'ref12345' }, { status });
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
 const link = (name: string) => screen.queryByRole('link', { name });
-const retry = () => screen.queryByRole('button', { name: 'Try again' });
+const retry = () => link('Try again');
 
 it.each([
   [404, 'There’s nothing at this address', false],
@@ -95,7 +95,7 @@ it('uses the route’s own words when given them', async () => {
 it('loads the page again when asked', async () => {
   const loader = show(failure(500));
   await title('This page didn’t load');
-  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Try again' }));
   await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
 });
 
@@ -109,7 +109,7 @@ describe('when the app’s own code did not arrive', () => {
   it('starts the page afresh, because the browser may not ask for it again', async () => {
     show(failure(500));
     await title('This page didn’t load');
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Try again' }));
     await waitFor(() => expect(reloadPage).toHaveBeenCalled());
   });
 
@@ -117,7 +117,7 @@ describe('when the app’s own code did not arrive', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const loader = show(failure(503, 'offline'));
     await title('You’re offline');
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Try again' }));
     await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
     expect(reloadPage).not.toHaveBeenCalled();
   });

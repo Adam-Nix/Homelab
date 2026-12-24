@@ -23,11 +23,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -84,20 +79,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Empty"
-                }
-              }
-            }
+          "204": {
+            "description": "Done. Nothing to say."
           },
           "400": {
             "description": "Refused or failed. See RFC 9457.",
@@ -174,11 +157,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -242,11 +220,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -330,11 +303,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -408,11 +376,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -476,11 +439,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -562,13 +520,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
+          "202": {
+            "description": "Accepted. The email follows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -652,11 +605,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -730,11 +678,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -798,11 +741,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -866,11 +804,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -943,11 +876,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1029,11 +957,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2479,11 +2402,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2565,11 +2483,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2678,11 +2591,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2884,11 +2792,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2967,11 +2870,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3068,11 +2966,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3161,11 +3054,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3262,11 +3150,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3342,11 +3225,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3412,11 +3290,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3495,20 +3368,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Empty"
-                }
-              }
-            }
+          "204": {
+            "description": "Done. Nothing to say."
           },
           "400": {
             "description": "Refused or failed. See RFC 9457.",
@@ -3587,11 +3448,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3670,11 +3526,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3760,11 +3611,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3843,11 +3689,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3944,11 +3785,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4037,11 +3873,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4138,11 +3969,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4218,11 +4044,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4301,20 +4122,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Empty"
-                }
-              }
-            }
+          "204": {
+            "description": "Done. Nothing to say."
           },
           "400": {
             "description": "Refused or failed. See RFC 9457.",
@@ -4393,11 +4202,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4472,11 +4276,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4540,11 +4339,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4618,11 +4412,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4719,20 +4508,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Empty"
-                }
-              }
-            }
+          "204": {
+            "description": "Done. Nothing to say."
           },
           "400": {
             "description": "Refused or failed. See RFC 9457.",
@@ -4827,20 +4604,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Empty"
-                }
-              }
-            }
+          "204": {
+            "description": "Done. Nothing to say."
           },
           "400": {
             "description": "Refused or failed. See RFC 9457.",
@@ -4929,11 +4694,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5032,11 +4792,6 @@
         "responses": {
           "200": {
             "description": "Done.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7108,7 +6863,7 @@
         ],
         "additionalProperties": false
       },
-      "NotificationsQuery": {
+      "PageQuery": {
         "type": "object",
         "properties": {
           "cursor": {

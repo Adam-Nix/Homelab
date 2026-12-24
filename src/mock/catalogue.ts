@@ -232,7 +232,7 @@ export const catalogue: CatalogueSeed[] = [
     caution: null,
     images: ['plexinc/pms-docker', 'linuxserver/plex', 'hotio/plex'],
     description:
-      "A media server with apps for most televisions and phones. Sign-in goes through the company's service and some features need a paid pass.",
+      'A media server with apps for most televisions and phones. Sign-in goes through the company’s service and some features need a paid pass.',
     officialUrl: 'https://www.plex.tv',
     similar: ['jellyfin', 'navidrome'],
   },
@@ -538,7 +538,7 @@ export const catalogue: CatalogueSeed[] = [
   {
     slug: 'zigbee2mqtt',
     name: 'Zigbee2MQTT',
-    summary: "Connects Zigbee devices without the maker's hub",
+    summary: 'Connects Zigbee devices without the maker’s hub',
     category: 'smart-home',
     cable: 'orange',
     caution: null,

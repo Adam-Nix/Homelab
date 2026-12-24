@@ -10,7 +10,6 @@ import {
   HttpsUrl,
   Id,
   Note,
-  PageQuery,
   Timestamp,
   pageOf,
 } from './primitives';
@@ -92,7 +91,6 @@ export const Notification = z.object({
 });
 export type Notification = z.infer<typeof Notification>;
 export const NotificationsPage = pageOf(Notification);
-export const NotificationsQuery = PageQuery;
 export const MarkRead = z.object({ upTo: Timestamp });
 
 export const Settings = z.object({

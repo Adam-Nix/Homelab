@@ -25,6 +25,16 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm run budget:size
+      - run: npx playwright install chromium
+      - run: npm run budget:lighthouse
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse
+          path: .lighthouseci/reports
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
 
   browsers:
     runs-on: ubuntu-latest

@@ -42,7 +42,7 @@ export const messages = {
   },
   offline: {
     title: 'Without a connection',
-    lead: 'Some of the app is kept on this device, so it opens with no connection.',
+    lead: 'Parts of the site are kept on this device, so they open with no connection.',
     back: 'You’re back online.',
     retry: 'Try that page again',
     works: 'What still works',

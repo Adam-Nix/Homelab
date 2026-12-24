@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { endpoints } from '~/api/contract/endpoints';
-import { readMockOutbox } from '~/api/dev-outbox';
+import { readMockOutbox } from '~/api/mock-outbox';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { SelectField } from '~/components/Field';
@@ -86,7 +86,8 @@ async function signInAs(handle: string) {
   const email = `${handle}@example.test`;
   const api = await browserApi();
   await api.sendEmailLink({ body: { email } });
-  const token = await readMockOutbox(email);
+  const link = await readMockOutbox(email);
+  const token = link && new URL(link, location.origin).searchParams.get('token');
   if (!token) throw new Error('No link was sent.');
   await api.openEmailLink({ body: { token } });
   location.reload();

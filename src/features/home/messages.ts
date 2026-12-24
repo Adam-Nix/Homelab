@@ -25,7 +25,7 @@ export const messages = {
   },
   finish: {
     legend: 'Rack finish',
-    more: 'Two more finishes unlock when you invite someone or join through an invitation.',
+    more: 'There are two more finishes for people who invite someone or join through an invitation.',
   },
   editor: {
     moves: 'Position',
@@ -79,7 +79,7 @@ export const messages = {
       },
       {
         what: 'It never asks for addresses.',
-        more: 'No IP addresses, hostnames, domains, ports, exact versions or locations. A note that seems to hold an address, domain, e-mail address or port gets a warning, and one that seems to hold a key or password isn’t saved.',
+        more: 'No IP addresses, hostnames, domains, ports, exact versions or locations. A note that seems to hold an address, domain, email address or port gets a warning, and one that seems to hold a key or password isn’t saved.',
       },
     ],
   },

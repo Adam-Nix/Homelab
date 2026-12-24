@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import { ApiError, OfflineError } from '~/api/errors';
-import { Button, ButtonLink } from '~/components/Button';
+import { ButtonLink } from '~/components/Button';
 import type { IconName } from '~/components/Icon';
 import { State } from '~/components/Notice';
-import { useHydrated } from '~/components/hydration';
 import { reloadPage } from '~/offline/reload';
 import { messages } from './messages';
 import type { RouteFailure } from './route-data';
@@ -42,7 +41,7 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
   const revalidator = useRevalidator();
   const client = useQueryClient();
   const [checking, setChecking] = useState(false);
-  const hydrated = useHydrated();
+  const busy = checking || revalidator.state === 'loading';
 
   async function retry() {
     setChecking(true);
@@ -91,20 +90,21 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
         title={text.title}
         actions={
           <>
-            {canRetry && !hydrated && (
-              // Works before the script has arrived, and without it.
-              <ButtonLink look="main" to={location.pathname + location.search} reloadDocument>
-                {messages.tryAgain}
-              </ButtonLink>
-            )}
-            {canRetry && hydrated && (
-              <Button
+            {canRetry && (
+              // A real link to this page, so it works before the script has arrived and without it.
+              <ButtonLink
                 look="main"
-                busy={checking || revalidator.state === 'loading'}
-                onClick={() => void retry()}
+                to={location.pathname + location.search}
+                reloadDocument
+                aria-busy={busy || undefined}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  event.preventDefault();
+                  if (!busy) void retry();
+                }}
               >
                 {messages.tryAgain}
-              </Button>
+              </ButtonLink>
             )}
             {kind === 'signedOut' && (
               <ButtonLink look="main" to={signInPath(location.pathname + location.search)}>

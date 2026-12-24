@@ -60,6 +60,22 @@ const { Problem } = (await vite.ssrLoadModule('/src/api/contract/primitives.ts')
   Problem: Endpoint['response'];
 };
 
+/** What a request that worked answers. Your own rack, alone, comes with its version. */
+function success(operationId: OperationId, endpoint: Endpoint) {
+  const schema = schemaOf(endpoint.response, 'output');
+  if (schema.$ref === '#/components/schemas/Empty') return { 204: { description: 'Done. Nothing to say.' } };
+  const answer = {
+    description: 'Done.',
+    ...(schema.$ref === '#/components/schemas/MyRack'
+      ? { headers: { ETag: { $ref: '#/components/headers/ETag' } } }
+      : {}),
+    content: { 'application/json': { schema } },
+  };
+  return operationId === 'sendEmailLink'
+    ? { 202: { ...answer, description: 'Accepted. The email follows.' } }
+    : { 200: answer };
+}
+
 const paths: Record<string, Record<string, unknown>> = {};
 for (const [operationId, endpoint] of Object.entries(endpoints) as [OperationId, Endpoint][]) {
   const note = endpointNotes[operationId];
@@ -108,11 +124,7 @@ for (const [operationId, endpoint] of Object.entries(endpoints) as [OperationId,
         }
       : {}),
     responses: {
-      200: {
-        description: 'Done.',
-        headers: { ETag: { $ref: '#/components/headers/ETag' } },
-        content: { 'application/json': { schema: schemaOf(endpoint.response, 'output') } },
-      },
+      ...success(operationId, endpoint),
       ...Object.fromEntries([...statuses].sort().map((status) => [status, problem])),
     },
   };

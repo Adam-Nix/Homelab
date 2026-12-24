@@ -60,7 +60,7 @@ export const help: Page = {
     {
       title: 'Something wrong?',
       blocks: [
-        'To report a rack, use More, then Report, on its page. To report a problem with the site, open an issue in the public source repository.',
+        'To report a rack, use More, then Report, on its page. To report a problem with the site, open an issue in the source repository.',
         source,
       ],
     },
@@ -74,7 +74,7 @@ export const about: Page = {
     {
       title: 'Why it exists',
       blocks: [
-        'People post their home server set-up on a forum and it is gone in a day. A rack here stays put, so others can see what you run and what you stopped running.',
+        'People post their home server setup on a forum and it is gone in a day. A rack here stays put, so others can see what you run and what you stopped running.',
       ],
     },
     {
@@ -108,7 +108,7 @@ export const privacy: Page = {
         {
           list: [
             'Your handle, display name and bio.',
-            'Your e-mail address, if you sign in by e-mail link.',
+            'Your email address, if you sign in by email link.',
             'The public half of your passkeys, if you use them. The private half never leaves your device.',
             'Your rack, hardware summary, notes, the apps you stopped using and why.',
             'What you follow, your want-to-try list, who you have blocked or muted, and your notifications.',
@@ -117,6 +117,7 @@ export const privacy: Page = {
             'Reports you send about other racks.',
           ],
         },
+        'Searching, and checking whether a handle is free, sends what you typed so that it can be answered. It isn’t kept.',
         'Please don’t put addresses or keys in notes. The site warns you about addresses and refuses things that look like keys or passwords.',
       ],
     },
@@ -146,7 +147,7 @@ export const privacy: Page = {
             'The practice rack from the home page. We don’t receive it unless you keep it with an account.',
             `Saved copies of pages you opened, including your own rack and up to ${offlineRacks} others, so they open without a connection.`,
             'Changes you made while offline, until they are sent.',
-            'Whether you said no to installing the app, and this device’s number for push notifications if you turned them on.',
+            'Whether you said no to installing the app, and this browser’s address for push notifications if you turned them on.',
           ],
         },
         'Signing out or deleting your account clears the saved copies and any changes not yet sent. Clearing this site’s data in your browser removes all of it.',
@@ -168,7 +169,7 @@ export const privacy: Page = {
     },
     {
       title: 'Questions',
-      blocks: ['Open an issue in the public source repository. Don’t include private details in it.', source],
+      blocks: ['Open an issue in the source repository. Don’t include private details in it.', source],
     },
   ],
 };
@@ -253,7 +254,7 @@ export const accessibility: Page = {
     {
       title: 'Report a problem',
       blocks: [
-        'Open an issue in the public source repository. Say which page, what you were doing and what you use to browse.',
+        'Open an issue in the source repository. Say which page, what you were doing and what you use to browse.',
         source,
       ],
     },

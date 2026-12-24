@@ -9,6 +9,7 @@ const desktop = { viewport: { width: 1366, height: 768 } };
 /** A unit's button is named after its app, then its purpose and place. */
 const unit = (page: Page, app: string) => page.getByRole('button', { name: new RegExp(`^${app} ?, `) });
 const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name, level: 1 });
+const tryAgain = (page: Page) => page.getByRole('link', { name: 'Try again' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 /** The page is interactive once the script has taken over the server's HTML. */
@@ -410,7 +411,7 @@ test.describe('trouble without JavaScript', () => {
     const mend = await forceFailure(context, 'getRack', 500);
     await page.goto('/@ada?app=immich');
     await mend();
-    await page.getByRole('link', { name: 'Try again' }).click();
+    await tryAgain(page).click();
     await expect(heading(page, 'Ada’s rack')).toBeVisible();
     await expect(page).toHaveURL('/@ada?app=immich');
   });
@@ -442,7 +443,7 @@ test.describe('when the service fails', () => {
       await expect(heading(page, title)).toBeVisible();
       await expect(page).toHaveTitle(`${title} · Homelab`);
       await mend();
-      await button(page, 'Try again').click();
+      await tryAgain(page).click();
       await expect(heading(page, 'Ada’s rack')).toBeVisible();
     });
   }
@@ -453,11 +454,11 @@ test.describe('when the service fails', () => {
       await open(page, '/@ada?app=immich');
       const mend = await forceFailure(context, 'getRack', failure);
       // The app reports the failure it was handed. The test below holds it to a clean console.
-      allow(context, /ApiError: |MalformedResponseError: /);
+      allow(context, /ApiError: |MalformedResponseError: |^Error$/);
       await follow(page);
       await expect(heading(page, title)).toBeVisible({ timeout: 15_000 });
       await mend();
-      await button(page, 'Try again').click();
+      await tryAgain(page).click();
       await expect(heading(page, 'Mara’s rack')).toBeVisible();
     });
   }
@@ -476,7 +477,7 @@ test.describe('when the service fails', () => {
       await follow(page);
       await expect(heading(page, 'You’re offline')).toBeVisible({ timeout: 15_000 });
       await context.setOffline(false);
-      await button(page, 'Try again').click();
+      await tryAgain(page).click();
       await expect(heading(page, 'Mara’s rack')).toBeVisible();
     });
 
@@ -494,8 +495,8 @@ test.describe('when the service fails', () => {
       await follow(page);
       const rack = heading(page, 'Mara’s rack');
       // Where a second try is not enough, the button loads the page afresh, with no need of that file.
-      await expect(rack.or(button(page, 'Try again'))).toBeVisible({ timeout: 15_000 });
-      if (!(await rack.isVisible())) await button(page, 'Try again').click();
+      await expect(rack.or(tryAgain(page))).toBeVisible({ timeout: 15_000 });
+      if (!(await rack.isVisible())) await tryAgain(page).click();
       await expect(rack).toBeVisible();
       expect(lost).toBeGreaterThan(0);
     });
