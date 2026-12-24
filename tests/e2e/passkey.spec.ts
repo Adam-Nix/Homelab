@@ -30,7 +30,7 @@ test('a passkey made at sign-up signs the same person in again', async ({ page, 
   await page.goto('/sign-up');
   await page.getByRole('textbox', { name: 'Display name' }).fill('Passkey Person');
   await page.getByRole('textbox', { name: 'Handle' }).fill(handle);
-  await page.getByRole('button', { name: 'Create account with a passkey' }).click();
+  await page.getByRole('button', { name: 'Sign up with a passkey' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   expect(await signedInAs(page)).toBe(handle);
 

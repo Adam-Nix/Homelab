@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { isRouteErrorResponse, useLocation, useNavigate, useNavigation, useRouteError } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import { ApiError, OfflineError } from '~/api/errors';
 import { ButtonLink } from '~/components/Button';
@@ -9,6 +9,7 @@ import { State } from '~/components/Notice';
 import { reloadPage } from '~/offline/reload';
 import { messages } from './messages';
 import type { RouteFailure } from './route-data';
+import { focusHeading } from './focus-heading';
 import { signInPath } from './session';
 
 interface Seen {
@@ -38,13 +39,24 @@ type Copy = Partial<Record<keyof typeof messages.errors, { title: string; body: 
 export function RouteError({ copy = {} }: { copy?: Copy }) {
   const { status, offline, reference } = look(useRouteError());
   const location = useLocation();
-  const revalidator = useRevalidator();
+  const navigate = useNavigate();
+  const navigation = useNavigation();
   const client = useQueryClient();
   const [checking, setChecking] = useState(false);
-  const busy = checking || revalidator.state === 'loading';
+  const busy = checking || navigation.state === 'loading';
+  const retried = useRef(false);
+
+  // Once the page is there, the pressed link is gone and focus with it.
+  useEffect(
+    () => () => {
+      if (retried.current && document.activeElement === document.body) focusHeading();
+    },
+    [],
+  );
 
   async function retry() {
     setChecking(true);
+    retried.current = true;
     try {
       await browserApi();
     } catch {
@@ -56,7 +68,8 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
     }
     setChecking(false);
     void client.resetQueries({ predicate: (query) => query.state.status === 'error' });
-    void revalidator.revalidate();
+    // Not `revalidate()`: the router keeps the old error if the answer comes before it has drawn the wait.
+    void navigate(location, { replace: true, state: location.state as unknown, preventScrollReset: true });
   }
 
   const kind: keyof typeof messages.errors = offline

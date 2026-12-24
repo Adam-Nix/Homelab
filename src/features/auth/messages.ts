@@ -26,9 +26,10 @@ export const messages = {
     checking: 'Checking the handle…',
     free: (handle: string) => `@${handle} is free.`,
     notChecked: 'We couldn’t check that handle just now. You can still carry on.',
-    passkeyTitle: 'Sign up with a passkey',
-    passkeyText: 'Your device makes it. You unlock it the way you unlock the device.',
-    passkey: 'Create account with a passkey',
+    passkeyTitle: 'With a passkey',
+    passkeyText:
+      'Your device makes it, and you confirm it’s you the way you do on the device: a fingerprint, your face or a PIN.',
+    passkey: 'Sign up with a passkey',
     noPasskey: 'This browser can’t make passkeys, so use an email link.',
     cancelled: 'No passkey was made, and nothing happened. Try again or use email.',
     already: 'This device already has a passkey for this site. Sign in with it instead.',

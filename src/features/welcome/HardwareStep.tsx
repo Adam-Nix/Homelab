@@ -3,7 +3,7 @@ import { type HardwareKind, type HostSystem, type MyRack } from '~/api/contract/
 import { SelectField, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { hardwareNames, systemNames } from '~/messages/vocabulary';
-import { optionalNumber } from './hardware-input';
+import { readAmount } from '../my-rack/hardware-input';
 import { messages } from './messages';
 import styles from './welcome.module.css';
 
@@ -31,8 +31,8 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
   const [storage, setStorage] = useState(first?.storageTb?.toString() ?? '');
   const [tried, setTried] = useState(false);
   const hydrated = useHydrated();
-  const memoryGb = optionalNumber(memory, 1, 4096, true);
-  const storageTb = optionalNumber(storage, 0, 10_000, false);
+  const memoryGb = readAmount(memory, 4096, 1, true);
+  const storageTb = readAmount(storage, 10_000, 0, false);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

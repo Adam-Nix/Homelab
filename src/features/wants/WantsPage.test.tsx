@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { keys } from '~/api/queries';
 import { WantsPage } from './WantsPage';
-import { answer, appRef, renderScreen, someone } from './test-screen';
+import { answer, appRef, renderScreen, someone } from '../../../tests/support/signed-in-screen';
 
 const api = vi.hoisted(() => ({
   listWants: vi.fn(),

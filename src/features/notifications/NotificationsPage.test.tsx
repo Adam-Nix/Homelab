@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Notification } from '~/api/contract/account';
 import { keys } from '~/api/queries';
-import { answer, appRef, renderScreen, someone } from '~/features/wants/test-screen';
+import { answer, appRef, renderScreen, someone } from '../../../tests/support/signed-in-screen';
 import { NotificationsPage } from './NotificationsPage';
 
 const api = vi.hoisted(() => ({
