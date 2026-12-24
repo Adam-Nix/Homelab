@@ -1,7 +1,8 @@
 name: CI
 on:
   push:
-    branches: [master]
+    # `ci` is for trying a branch in every browser and on Windows before it is merged.
+    branches: [master, ci]
   workflow_dispatch:
 
 permissions:

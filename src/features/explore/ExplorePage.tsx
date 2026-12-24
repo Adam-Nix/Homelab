@@ -24,6 +24,8 @@ function useFocusResults(search: string) {
   useEffect(() => {
     if (!leaving.current) return;
     leaving.current = false;
+    // Someone who has gone on to type meanwhile stays where they are.
+    if (document.activeElement?.matches('input, select')) return;
     heading.current?.focus({ preventScroll: true });
   }, [search]);
   return { heading, focusResults: () => (leaving.current = true) };

@@ -52,6 +52,14 @@
     display: grid;
     gap: var(--s1);
     align-content: start;
+    overflow-wrap: anywhere;
+  }
+
+  /* Very large text on a small screen: the words need the whole width. */
+  @container main (inline-size < 13rem) {
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .words a {
