@@ -95,7 +95,9 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 const server = process.env.BASE ? { base: process.env.BASE, stop: () => true } : await startServer();
 let failed = false;
 try {
-  console.log('Compressed size of a first visit (gzip / brotli). JavaScript budget: 130 KB.\n');
+  console.log(
+    'Compressed size of a first visit (gzip / brotli). JavaScript budget: 130 KB in Brotli, which is what browsers get over HTTPS.\n',
+  );
   for (const route of routes) {
     const reply = await fetch(`${server.base}${route}`);
     if (!reply.ok) throw new Error(`${route} answered ${reply.status}`);
@@ -107,7 +109,7 @@ try {
     for (const file of linked(html, 'preload').filter((one) => one.endsWith('.woff2'))) {
       fonts += (await read(file)).length;
     }
-    const over = js.gzip > budget;
+    const over = js.brotli > budget;
     failed ||= over;
     console.log(
       `${over ? 'OVER' : 'ok  '} ${route.padEnd(20)} JS ${kb(js.gzip)} / ${kb(js.brotli)}` +

@@ -53,12 +53,15 @@ function Region({ inDialog, children }: { inDialog?: true; children: ReactNode }
 }
 
 function Message({ toast, onClose }: { toast: Toast; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
   const cameFrom = useRef<Element | null>(null);
 
   /** The pressed button is about to go, so focus returns to where it was before. */
   const close = () => {
     const previous = cameFrom.current;
-    const target = previous?.isConnected ? previous : document.querySelector('main');
+    // Everything outside an open dialog is out of reach, the main part of the page included.
+    const fallback = box.current?.closest('dialog')?.querySelector('h2') ?? document.querySelector('main');
+    const target = previous?.isConnected ? previous : fallback;
     if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     onClose();
   };
@@ -67,6 +70,7 @@ function Message({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     // Only listens to where focus came from. The buttons inside do the work.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
+      ref={box}
       className={styles.toast}
       onFocus={({ currentTarget, relatedTarget }) => {
         if (relatedTarget && !currentTarget.contains(relatedTarget)) cameFrom.current = relatedTarget;

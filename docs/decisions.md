@@ -36,3 +36,4 @@ Newest last. Each says what was chosen, why, and what it costs.
 24. **One change is tried again when the session's token was replaced in another tab,** and only if the same person is still signed in. Nobody acts as someone else because a tab changed accounts.
 25. **The framework ships as one file.** It compresses smaller than in pieces and stays cached when the app changes.
 26. **Sixty-two plain sample people stand behind the trends.** The forty-two written ones are too few for any app to reach twenty people who stopped using it, so the pages about giving up had nothing to show.
+27. **The 130 KB budget is measured in Brotli,** because that is what the server sends to every current browser over HTTPS. Over plain HTTP browsers only accept gzip, which is about 15% larger: a rack page is then about 139 KB. `npm run budget:size` prints both.

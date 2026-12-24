@@ -1,4 +1,8 @@
 @layer components {
+  .want {
+    display: contents;
+  }
+
   .saved {
     display: inline-flex;
     gap: var(--s2);

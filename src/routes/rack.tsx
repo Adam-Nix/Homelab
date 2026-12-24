@@ -67,10 +67,12 @@ export function shouldRevalidate({
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const preview = loaderData?.preview;
+  // The error screen brings its own title.
+  if (!loaderData) return [];
+  const { preview } = loaderData;
   if (!preview) {
-    const name = loaderData && 'name' in loaderData ? loaderData.name : null;
-    const title = name ? messages.title(name) : `@${loaderData?.handle ?? ''}`;
+    const name = 'name' in loaderData ? loaderData.name : null;
+    const title = name ? messages.title(name) : `@${loaderData.handle}`;
     return [{ title: `${title} · ${appConfig.name}` }];
   }
   const { title, description, url, image } = preview;
