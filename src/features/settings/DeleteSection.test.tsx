@@ -41,25 +41,24 @@ describe('deleting the account', () => {
     await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
   });
 
-  const lose = async (person: unknown, available = true, failure: Error = new OfflineError('gone')) => {
+  const lose = async (person: unknown, failure: Error = new OfflineError('gone')) => {
     deleteAccount.mockRejectedValueOnce(failure);
-    const user = open({
-      getSession: () => Promise.resolve({ data: { person } }),
-      checkHandle: () => Promise.resolve({ data: { handle: 'ada', available } }),
-    });
+    const user = open({ getSession: () => Promise.resolve({ data: { person } }) });
     await user.type(screen.getByRole('textbox', { name: 'Type ada to confirm' }), 'ada');
     await user.click(screen.getByRole('button', { name: 'Delete my account' }));
   };
 
-  it('treats a lost reply as deleted when nobody is signed in and the handle is free', async () => {
-    await lose(null);
-    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
+  it('says the handle stays taken', () => {
+    open();
+    expect(screen.getByText(/Your handle stays taken/)).toBeVisible();
   });
 
-  it('says it can’t tell when the session has gone but the handle has not', async () => {
-    const unavailable = new ApiError({ type: 'about:blank', title: 'Down', status: 503 });
-    await lose(null, false, unavailable);
-    expect(await screen.findByText(/couldn’t tell whether your account was deleted/)).toBeVisible();
+  it.each<[string, Error]>([
+    ['the reply is lost', new OfflineError('gone')],
+    ['the service fails', new ApiError({ type: 'about:blank', title: 'Down', status: 503 })],
+  ])('says it can’t tell, and how to find out, when %s and nobody is signed in', async (_, failure) => {
+    await lose(null, failure);
+    expect(await screen.findByText(/can’t tell whether your account was deleted/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Sign in to see' })).toBeVisible();
     expect(onDeleted).not.toHaveBeenCalled();
   });

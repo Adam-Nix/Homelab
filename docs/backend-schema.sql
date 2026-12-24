@@ -135,6 +135,9 @@ create index on rack_items (credited_to) where credited_to is not null;
 
 create table stopped_items (
   id           uuid primary key default gen_random_uuid(),
+  -- The id the item had in rack_items. Undo puts it back under this id: waiting edits and reports
+  -- point at it.
+  old_item_id  uuid not null,
   person_id    uuid not null references racks on delete cascade,
   app_id       uuid not null references apps,
   reason       stop_reason,
@@ -151,6 +154,23 @@ create table stopped_items (
 create index on stopped_items (app_id);
 create index on stopped_items (moved_to) where moved_to is not null;
 create index on stopped_items (stopped_at);
+
+-- A typed-in app goes with the person who typed it. The service never lets anyone else point at
+-- one; if that happened anyway, this removes the other person's entry instead of stopping the
+-- owner from deleting their account. Catalogue apps that are in use still cannot be deleted.
+create function drop_uses_of_typed_app() returns trigger language plpgsql as $$
+begin
+  update racks set version = version + 1
+   where person_id <> old.created_by
+     and person_id in (select person_id from rack_items where app_id = old.id
+                       union select person_id from stopped_items where old.id in (app_id, moved_to));
+  delete from rack_items where app_id = old.id;
+  delete from stopped_items where app_id = old.id;
+  update stopped_items set moved_to = null where moved_to = old.id;
+  return old;
+end $$;
+create trigger typed_app_goes before delete on apps
+  for each row when (old.slug is null) execute function drop_uses_of_typed_app();
 
 create table rack_changes (
   id        uuid primary key default gen_random_uuid(),
@@ -203,7 +223,8 @@ create table notifications (
   kind      notification_kind not null,
   actor_id  uuid not null references people on delete cascade,
   app_id    uuid references apps on delete cascade,
-  at        timestamptz not null default now(),
+  -- To the millisecond: the browser sends it back as "read up to here", and only has milliseconds.
+  at        timestamptz(3) not null default now(),
   read_at   timestamptz
 );
 create index on notifications (person_id, at desc);
@@ -222,7 +243,9 @@ create table reports (
   id          uuid primary key default gen_random_uuid(),
   reporter    uuid references people on delete set null,
   about       uuid not null references people on delete cascade,
-  item_id     uuid references rack_items on delete set null,
+  -- Not a foreign key: the report keeps pointing at an item while it is out of the rack, and finds
+  -- it again if it is put back.
+  item_id     uuid,
   -- Kept when the app leaves the rack. Null when the report is about the whole rack.
   app_name    text,
   reason      text not null,

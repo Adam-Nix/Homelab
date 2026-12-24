@@ -64,6 +64,18 @@ test('a body over the limit is refused, whether or not it says how long it is', 
   expect((await raw('/v1/auth/email-links', json, { bytes: tooMuch, declare: false })).status).toBe(413);
 });
 
+test('a method no page is asked with is refused, not failed', async () => {
+  const status = await new Promise((resolve, reject) => {
+    send(new URL('/', baseURL), { method: 'TRACE' }, (reply) => {
+      reply.resume();
+      resolve(reply.statusCode);
+    })
+      .on('error', reject)
+      .end();
+  });
+  expect(status).toBe(405);
+});
+
 test('a request that makes no sense gets a bare 400, with nothing about the server', async () => {
   const reply = await raw('/', { host: 'a b' });
   expect(reply.status).toBe(400);

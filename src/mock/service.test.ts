@@ -521,8 +521,93 @@ describe('leaving', () => {
     expect((await stayer.api.getMyRack()).data.items[0]?.creditedTo).toBeNull();
     expect((await stayer.api.getFollowing()).data.people).toEqual([]);
     expect((await stayer.api.listNotifications()).data.items).toEqual([]);
-    expect((await stayer.api.checkHandle({ params: { handle: 'goer' } })).data.available).toBe(true);
+    expect((await stayer.api.checkHandle({ params: { handle: 'goer' } })).data.available).toBe(false);
     expect(store().reports.some((report) => report.aboutHandle === 'goer')).toBe(false);
+  });
+});
+
+describe('an app somebody typed in', () => {
+  const custom = { name: 'Attic notes', category: 'media' as const };
+  const typed = async () => {
+    const [owner, other] = [browser(), browser()];
+    await owner.join('typist');
+    await other.join('passer');
+    const rack = await owner.api.addItem({ body: { custom }, ifMatch: await owner.etag() });
+    return { owner, other, id: rack.data.items[0]?.app.id ?? '' };
+  };
+
+  it('is theirs alone', async () => {
+    const { other, id } = await typed();
+    const add = other.api.addItem({ body: { appId: id }, ifMatch: await other.etag() });
+    expect((await refusal(add)).status).toBe(422);
+    expect((await refusal(other.api.addWant({ body: { appId: id } }))).status).toBe(422);
+    await other.add('jellyfin');
+    const removed = await other.api.removeItem({
+      params: { id: (await other.api.getMyRack()).data.items[0]?.id ?? '' },
+      ifMatch: await other.etag(),
+    });
+    const moved = other.api.editStopped({
+      params: { id: removed.data.stopped[0]?.id ?? '' },
+      body: { reason: null, movedToAppId: id },
+      ifMatch: await other.etag(),
+    });
+    expect((await refusal(moved)).status).toBe(422);
+  });
+
+  it('can be pointed at by its owner', async () => {
+    const { owner, id } = await typed();
+    await owner.add('jellyfin');
+    const before = await owner.api.getMyRack();
+    const jellyfin = before.data.items.find((item) => item.app.slug === 'jellyfin');
+    const removed = await owner.api.removeItem({
+      params: { id: jellyfin?.id ?? '' },
+      ifMatch: await owner.etag(),
+    });
+    const moved = await owner.api.editStopped({
+      params: { id: removed.data.stopped[0]?.id ?? '' },
+      body: { reason: null, movedToAppId: id },
+      ifMatch: await owner.etag(),
+    });
+    expect(moved.data.stopped[0]?.movedTo?.id).toBe(id);
+  });
+
+  it('goes when their account does', async () => {
+    const { owner, id } = await typed();
+    await owner.api.deleteAccount({ body: { confirmHandle: 'typist' } });
+    expect(store().apps.has(id)).toBe(false);
+  });
+});
+
+describe('putting a removed app back', () => {
+  it('keeps its id, so a report still points at it', async () => {
+    const [owner, other, mod] = [browser(), browser(), browser()];
+    await owner.join('undoer');
+    await other.join('passer');
+    const added = await owner.add('jellyfin', { note: 'Mine.' });
+    const itemId = added.data.items[0]?.id ?? '';
+    await other.api.createReport({ body: { handle: 'undoer', itemId, reason: 'abuse' } });
+    const removed = await owner.api.removeItem({ params: { id: itemId }, ifMatch: await owner.etag() });
+    const back = await owner.api.restoreStopped({
+      params: { id: removed.data.stopped[0]?.id ?? '' },
+      ifMatch: await owner.etag(),
+    });
+    expect(back.data.items[0]?.id).toBe(itemId);
+    await mod.seeded('rowan');
+    const report = (await mod.api.listReports()).data.items.find((one) => one.about.handle === 'undoer');
+    expect(report?.text).toBe('Mine.');
+  });
+});
+
+describe('the handle of a deleted account', () => {
+  it('cannot be taken by anybody else', async () => {
+    const [goer, other] = [browser(), browser()];
+    await goer.join('leaver');
+    await goer.api.deleteAccount({ body: { confirmHandle: 'leaver' } });
+    expect((await other.api.checkHandle({ params: { handle: 'leaver' } })).data.available).toBe(false);
+    const again = { email: 'new@new.test', signUp: { handle: 'leaver', displayName: 'Not them' } };
+    expect((await refusal(other.api.sendEmailLink({ body: again }))).status).toBe(409);
+    const passkey = { handle: 'leaver', displayName: 'Not them' };
+    expect((await refusal(other.api.passkeyRegisterOptions({ body: passkey }))).status).toBe(409);
   });
 });
 

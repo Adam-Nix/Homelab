@@ -103,7 +103,9 @@ export const messages = {
     stay: 'Stay signed in',
   },
   remove: {
-    unsure: 'We couldn’t tell whether your account was deleted.',
+    unsure:
+      'We got no answer, so we can’t tell whether your account was deleted. Try signing in: if no link arrives and your passkey isn’t accepted, it has gone.',
+    handleKept: 'Your handle stays taken, so that nobody else can ever use your old address.',
     signInToSee: 'Sign in to see',
     title: 'Delete account',
     lead: 'This can’t be undone. It deletes:',

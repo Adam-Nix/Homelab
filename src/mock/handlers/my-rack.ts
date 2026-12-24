@@ -2,7 +2,7 @@ import type { Finish, HardwareInput } from '~/api/contract/racks';
 import { notFound, invalidField, notAllowed, taken } from '../problems';
 import { token } from '../prng';
 import type { PersonRecord } from '../records';
-import { addItem, importItems, touch } from '../rack-edits';
+import { addItem, importItems, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { screen } from '../screen';
 import { store } from '../store';
@@ -101,7 +101,7 @@ export const myRackRoutes = [
     screen([['note', body.note]], body.acceptPrivacyWarning);
     const { movedToAppId } = body;
     if (movedToAppId) {
-      if (!store().apps.has(movedToAppId) || movedToAppId === stopped.app.id) {
+      if (!usableApp(me, movedToAppId) || movedToAppId === stopped.app.id) {
         throw invalidField('movedToAppId', 'Choose a different app that we know.');
       }
     }

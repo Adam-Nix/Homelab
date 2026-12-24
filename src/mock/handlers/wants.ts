@@ -1,7 +1,7 @@
 import { notFound, taken, invalidField } from '../problems';
 import { token } from '../prng';
 import type { PersonRecord } from '../records';
-import { creditable, putOnTop, touch } from '../rack-edits';
+import { creditable, putOnTop, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { store } from '../store';
 import { appById, myRackView, personRef } from '../views';
@@ -33,7 +33,7 @@ export const wantRoutes = [
   on('listWants', member, ({ me }) => ({ items: wantsView(me) })),
 
   on('addWant', member, ({ me, body }) => {
-    if (!store().apps.has(body.appId)) throw invalidField('appId', 'That app is not one we know.');
+    if (!usableApp(me, body.appId)) throw invalidField('appId', 'That app is not one we know.');
     if (me.rack.items.some((item) => item.app.id === body.appId)) {
       throw taken('That app is already in your rack.');
     }

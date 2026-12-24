@@ -7,13 +7,17 @@ import { store } from './store';
 
 export const handleTaken = () => taken('Someone already has that handle.');
 
+/** Held by someone now, or by an account that has since been deleted. */
+export const handleInUse = (handle: string) =>
+  store().people.has(handle) || store().retiredHandles.has(handle);
+
 /** A new account: an empty public rack, and the credit for whoever invited them. */
 export function createAccount(
   signUp: { handle: string; displayName: string; inviteCode?: string | undefined },
   email: string | null,
 ): PersonRecord {
   const { people } = store();
-  if (people.has(signUp.handle)) throw handleTaken();
+  if (handleInUse(signUp.handle)) throw handleTaken();
   const now = new Date().toISOString();
   const person: PersonRecord = {
     id: `per_${token(12)}`,
