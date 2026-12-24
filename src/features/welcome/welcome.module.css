@@ -16,8 +16,11 @@
 
   .panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
-    padding: var(--s4) var(--s5);
+
+    /* Large text on a narrow screen needs the width more than the margin. */
+    padding: var(--s4) min(var(--s5), 5%);
     border-radius: var(--corner);
     background: var(--panel);
   }
@@ -41,12 +44,13 @@
 
   .pick {
     display: flex;
-    gap: var(--s3);
+    flex-wrap: wrap;
+    gap: var(--s2) min(var(--s3), 5%);
     align-items: center;
     inline-size: 100%;
     min-block-size: var(--target);
     block-size: 100%;
-    padding: var(--s2) var(--s3);
+    padding: var(--s2) min(var(--s3), 5%);
     border: 2px solid var(--edge);
     border-radius: var(--corner-metal);
     background: none;
@@ -71,8 +75,10 @@
     border-style: dashed;
   }
 
+  /* With too little room beside the icon, the name takes a line of its own. */
   .pick span {
-    flex: 1;
+    flex: 1 1 6em;
+    overflow-wrap: anywhere;
   }
 
   .pick small {
@@ -83,6 +89,12 @@
 
   .pick[aria-disabled='true'] {
     cursor: default;
+  }
+
+  .unwritten {
+    display: grid;
+    gap: var(--s2);
+    overflow-wrap: anywhere;
   }
 
   .more {

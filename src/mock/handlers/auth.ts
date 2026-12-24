@@ -6,6 +6,7 @@ import { notificationsFor } from '../notify';
 import { checkCredential, newChallenge, rpId } from '../passkeys';
 import { invalidField, signInRequired } from '../problems';
 import { token } from '../prng';
+import { screen } from '../screen';
 import { MINUTE, attempt } from '../rate-limit';
 import type { PersonRecord } from '../records';
 import { on } from '../router';
@@ -52,6 +53,7 @@ export const authRoutes = [
 
   on('passkeyRegisterOptions', visitor, ({ request, me, body }) => {
     limitSignIns();
+    screen([['displayName', body.displayName]], body.acceptPrivacyWarning);
     // Someone signed in may add a passkey to their own account.
     if (store().people.has(body.handle) && me?.handle !== body.handle) throw handleTaken();
     const { challengeId, challenge } = newChallenge('webauthn.create', body);
@@ -113,6 +115,7 @@ export const authRoutes = [
     const email = body.email.toLowerCase();
     attempt(`link ${email}`, 10, MINUTE);
     const known = [...store().people.values()].some((person) => person.email === email);
+    if (body.signUp) screen([['displayName', body.signUp.displayName]], body.signUp.acceptPrivacyWarning);
     // Checked first, so that the refusal does not depend on whether the address has an account.
     if (body.signUp && store().people.has(body.signUp.handle)) throw handleTaken();
     // An address that already has an account is simply signed in, and the reply never says which.

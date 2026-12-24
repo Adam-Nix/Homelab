@@ -48,7 +48,13 @@ export const accountRoutes = [
   on('getSettings', member, ({ me }) => settingsView(me)),
 
   on('editSettings', member, ({ me, body }) => {
-    screen([['bio', body.bio]], body.acceptPrivacyWarning);
+    screen(
+      [
+        ['displayName', body.displayName],
+        ['bio', body.bio],
+      ],
+      body.acceptPrivacyWarning,
+    );
     if (body.displayName !== undefined) me.displayName = body.displayName;
     if (body.bio !== undefined) me.bio = body.bio;
     Object.assign(me.settings, body.notifications);

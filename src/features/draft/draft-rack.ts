@@ -10,6 +10,8 @@ export interface DraftRack {
   /** Top of the rack first. */
   items: { app: AppRef; note: string }[];
   finish: Finish;
+  /** The handle of whoever it has been held for. Nobody else is offered it. */
+  owner?: string;
 }
 
 const storageKey = 'draft-rack';
@@ -66,6 +68,7 @@ export function readDraft(): DraftRack | null {
     return {
       items,
       finish: finishes.includes(saved.finish) ? (saved.finish as Finish) : 'charcoal',
+      ...(typeof saved.owner === 'string' ? { owner: saved.owner } : {}),
     };
   } catch {
     // Storage can be blocked or damaged. Either way there is no draft to show.

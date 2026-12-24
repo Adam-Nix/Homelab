@@ -65,10 +65,11 @@ export const messages = {
     newLink: 'Get a new link',
     signedIn: (name: string) => `You’re signed in as ${name}. Using this link signs you out of that account.`,
     finishAndDelete: (count: number) =>
-      `Sign in and delete ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
-    ownKept: 'Nothing is deleted if the link is for your own account.',
-    waiting: (count: number) =>
-      `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${count === 1 ? 'it' : 'them'}.`,
+      `Sign in, even if it deletes ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
+    waiting: (count: number) => {
+      const them = count === 1 ? 'it' : 'them';
+      return `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${them}. Your own account keeps ${them}.`;
+    },
     stay: (name: string) => `Stay signed in as ${name}`,
   },
   practice: {

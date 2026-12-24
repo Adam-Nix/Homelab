@@ -93,6 +93,7 @@ export function SignInPage() {
                 autoCapitalize="none"
                 spellCheck={false}
                 defaultValue={email}
+                readOnly={!hydrated}
                 error={invalid ? messages.signUp.errors.email : null}
               />
               <Button type="submit" icon="mail" busy={send.isPending} disabled={!hydrated}>

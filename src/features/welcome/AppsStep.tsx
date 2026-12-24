@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { AppRef, CatalogueApp } from '~/api/contract/catalogue';
-import type { AddItem } from '~/api/contract/racks';
+import type { AddItem, MyRack } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
 import { Button } from '~/components/Button';
 import { Icon } from '~/components/Icon';
@@ -13,6 +13,7 @@ import { ProblemHint } from '../auth/ProblemHint';
 import { addInputFor } from '../add-app/custom-app';
 import { DraftHeld } from './DraftHeld';
 import { messages } from './messages';
+import { UnwrittenNotes } from './UnwrittenNotes';
 import { useDraftImport } from './use-draft-import';
 import styles from './welcome.module.css';
 
@@ -62,7 +63,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   const [said, setSaid] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
-  const draft = useDraftImport(mine.edit);
+  const draft = useDraftImport(mine.edit, mine.rack.owner.handle);
   const addedNote = useRef<HTMLDivElement>(null);
   const { added, stuck } = draft;
   const wasStuck = useRef(false);
@@ -74,13 +75,14 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   const { items } = mine.rack;
   const ownAppIds = items.map((item) => item.app.id);
 
-  async function change(key: string, edit: () => Promise<unknown>, done: string) {
+  /** `done` is said with the count it led to, in one go, so that neither is heard with an old other. */
+  async function change(key: string, edit: () => Promise<{ rack: MyRack }>, done: string) {
     if (busy) return;
     setBusy(key);
     setError(null);
     try {
-      await edit();
-      setSaid(done);
+      const { rack } = await edit();
+      setSaid(`${done} ${text.count(rack.items.length)}`.trim());
     } catch (problem) {
       setError(problem);
     }
@@ -91,7 +93,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
     const { rack } = await mine.edit({ kind: 'remove', itemId });
     // It was picked a moment ago by mistake, so it is not something they gave up on.
     const stopped = rack.stopped.find((one) => one.app.id === app.id);
-    if (stopped) await mine.edit({ kind: 'forget', stoppedId: stopped.id });
+    return stopped ? mine.edit({ kind: 'forget', stoppedId: stopped.id }) : { rack };
   }
 
   const toggle = (app: CatalogueApp) => {
@@ -114,7 +116,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
           kind: 'import',
           items: chosen.map((app) => ({ app, input: addInputFor(app, app.slug === null) })),
         }),
-      messages.apps.count(chosen.length + items.length),
+      '',
     );
 
   return (
@@ -126,6 +128,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
         </div>
       )}
       {draft.stuck && <DraftHeld draft={draft} />}
+      <UnwrittenNotes draft={draft} onChosen={() => addedNote.current?.focus()} />
       {loading && (
         <Skeleton label={text.loading}>
           <Bone size="unit" />
@@ -160,8 +163,10 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
           );
         })}
       </ul>
-      <p role="status">
-        {said} {text.count(items.length)}
+      <p>{text.count(items.length)}</p>
+      {/* Only what was just done is announced. The count above changes before it is known. */}
+      <p role="status" className="visuallyHidden">
+        {said}
       </p>
       {error !== null && <ProblemHint error={error} />}
       <div className={styles.more}>

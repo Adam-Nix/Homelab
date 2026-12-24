@@ -100,6 +100,8 @@ export const messages = {
     stay: 'Stay signed in',
   },
   remove: {
+    unsure: 'We couldn’t tell whether your account was deleted.',
+    signInToSee: 'Sign in to see',
     title: 'Delete account',
     lead: 'This can’t be undone. It deletes:',
     goes: [
