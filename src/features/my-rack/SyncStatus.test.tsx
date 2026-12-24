@@ -114,4 +114,39 @@ describe('SyncStatus', () => {
     await user.click(screen.getByRole('button', { name: 'Keep mine' }));
     expect(screen.getByText('Your choice is made.')).toHaveFocus();
   });
+
+  it('copes with a clash while changes still wait, and says so', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open({ waiting: 1, conflict: { mine: rack, theirs: rack } });
+    expect(screen.getByRole('status')).toHaveTextContent('1 change waiting to be sent');
+    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
+  });
+
+  it('copes with a new change while an earlier refusal is still on screen', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open({ waiting: 1, refused: [refusal] });
+    expect(screen.getByRole('status')).toHaveTextContent('1 change waiting to be sent');
+    expect(screen.getByText(refusal.message)).toBeInTheDocument();
+  });
+
+  it('stays put aside when the same clash is drawn again, and reopens for a newer one', async () => {
+    const newer = { ...rack, updatedAt: '2030-01-01T00:00:00.000Z' };
+    function Clash({ state }: { state: MyRackState }) {
+      const [theirs, setTheirs] = useState(rack);
+      const [, setDrawn] = useState(0);
+      return (
+        <>
+          <button onClick={() => setDrawn((times) => times + 1)}>again</button>
+          <button onClick={() => setTheirs(newer)}>newer</button>
+          <SyncStatus state={{ ...state, waiting: 1, conflict: { mine: rack, theirs } }} />
+        </>
+      );
+    }
+    const { user } = show((state) => <Clash state={state} />);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'again' }));
+    expect(screen.queryByRole('button', { name: 'Keep mine' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'newer' }));
+    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
+  });
 });
