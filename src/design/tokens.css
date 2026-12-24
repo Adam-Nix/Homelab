@@ -1,0 +1,226 @@
+/*
+ * Every colour is measured in src/design/contrast.test.ts.
+ * The reasons behind them are in docs/design.md.
+ */
+@layer reset, tokens, base, components, overrides;
+
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    /* Shell: patch-cable yellow. Panels carry long reading and dense lists. */
+    --ground: light-dark(#ffd22e, #2a2306);
+    --panel: light-dark(#ffffff, #3a310c);
+    --panel-sunk: light-dark(#f6f1e0, #4a3f14);
+    --ink: light-dark(#17150c, #fff3c4);
+    --ink-quiet: light-dark(#4f4830, #d6c88f);
+    --edge: light-dark(#756b45, #a3935a);
+    --line: light-dark(#17150c33, #fff3c433);
+    --action: light-dark(#1447d4, #9db8ff);
+    --action-strong: light-dark(#0e36a6, #bccfff);
+    --on-action: light-dark(#ffffff, #111b3d);
+    --danger: light-dark(#a3170f, #ffb0a3);
+    --good: light-dark(#1c6b2c, #9be3a5);
+    --focus: var(--action);
+    --scrim: #0b0a04b3;
+
+    /* Hardware. The charcoal finish; the others are in the finishes block. */
+    --rack-chassis: #24262b;
+    --rack-outline: light-dark(#24262b, #a3935a);
+    --rack-hole: #0b0c0e;
+    --unit-face: #363940;
+    --unit-lit: #454952;
+    --unit-ink: #f4f4f1;
+    --unit-quiet: #c9ccd3;
+    --unit-vent: #17181c;
+    --unit-focus: #ffd22e;
+    --host-face: #ddd9cc;
+    --host-ink: #17150c;
+    --tab-edge: #0000;
+    --lamp: #7be08a;
+
+    /* Cable tabs. */
+    --cable-red: #ff7a6b;
+    --cable-orange: #ff9f45;
+    --cable-green: #6fd07c;
+    --cable-teal: #45c9c1;
+    --cable-blue: #7eb0ff;
+    --cable-pink: #ff93bd;
+    --cable-brown: #d3a06c;
+    --cable-grey: #b4bac6;
+    --cable-white: #f4f4f1;
+    --cable-lime: #c4dd54;
+
+    /* Type. Nothing is smaller than 13px at the default text size. */
+    --font: 'Archivo', 'Archivo fallback', arial, sans-serif;
+    --text-xs: 0.8125rem;
+    --text-s: 0.9375rem;
+    --text-m: 1rem;
+    --text-l: 1.1875rem;
+    --text-xl: 1.5rem;
+    --text-2xl: clamp(1.75rem, 1.45rem + 1.3vi, 2.25rem);
+    --text-3xl: clamp(2.125rem, 1.55rem + 2.5vi, 3.5rem);
+    --width-label: 84%;
+    --weight-text: 450;
+    --weight-strong: 680;
+    --weight-label: 800;
+    --leading: 1.5;
+
+    /* Spacing: a 4px grid, named by step. */
+    --s1: 0.25rem;
+    --s2: 0.5rem;
+    --s3: 0.75rem;
+    --s4: 1rem;
+    --s5: 1.5rem;
+    --s6: 2rem;
+    --s7: 3rem;
+    --s8: 4.5rem;
+    --gutter: clamp(1rem, 4vi, 2.5rem);
+    --measure: 66ch;
+
+    /* Corners follow the hardware: metal is nearly square, controls slightly less so. */
+    --corner-metal: 3px;
+    --corner: 6px;
+    --target: 2.75rem;
+
+    --quick: 140ms;
+    --slide: 220ms;
+    --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+    /* Sizes the layout has to keep clear of. Set by the shell. */
+    --bar-block-end: 0px;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* Rack finishes. Yellow stops working as a focus colour on beige, so it swaps to ink. */
+  [data-finish='beige'] {
+    --rack-chassis: #b9ae90;
+    --rack-outline: light-dark(#756b45, #b9ae90);
+    --rack-hole: #4f4830;
+    --unit-face: #e9e2cd;
+    --unit-lit: #f4efdf;
+    --unit-ink: #17150c;
+    --unit-quiet: #4f4830;
+    --unit-vent: #b9ae90;
+    --unit-focus: #17150c;
+    --host-face: #363940;
+    --host-ink: #f4f4f1;
+    --tab-edge: #17150c;
+    --lamp: #1c6b2c;
+  }
+
+  [data-finish='blueprint'] {
+    --rack-chassis: #10264a;
+    --rack-outline: light-dark(#10264a, #7eb0ff);
+    --unit-face: #1b3c70;
+    --unit-lit: #26508f;
+    --unit-ink: #f2f6ff;
+    --unit-quiet: #c5d6f2;
+    --unit-vent: #0b1b36;
+  }
+
+  [data-finish='oxide'] {
+    --rack-chassis: #3d170e;
+    --rack-outline: light-dark(#3d170e, #d3a06c);
+    --unit-face: #6b2c1c;
+    --unit-lit: #7f3a28;
+    --unit-ink: #fff1e8;
+    --unit-quiet: #f0cdbd;
+    --unit-vent: #2b0f08;
+  }
+
+  /*
+   * High contrast: chosen in Settings, or asked for by the system. Plain CSS has no
+   * way to share one block between a media query and a selector, so it is written twice.
+   */
+  :root[data-contrast='more'] {
+    --ground: light-dark(#ffdf5e, #000000);
+    --panel: light-dark(#ffffff, #000000);
+    --panel-sunk: light-dark(#ffffff, #1a1603);
+    --ink: light-dark(#000000, #ffffff);
+    --ink-quiet: light-dark(#2b2718, #fff3c4);
+    --edge: light-dark(#000000, #ffffff);
+    --line: light-dark(#000000, #ffffff);
+    --action: light-dark(#0a2f96, #c4d5ff);
+  }
+
+  :root[data-contrast='more'],
+  :root[data-contrast='more'] [data-finish] {
+    --rack-chassis: #000000;
+    --rack-outline: light-dark(#000000, #ffffff);
+    --unit-face: #1b1d21;
+    --unit-lit: #2c2f35;
+    --unit-ink: #ffffff;
+    --unit-quiet: #ffffff;
+    --unit-vent: #000000;
+    --unit-focus: #ffd22e;
+    --host-face: #ffffff;
+    --host-ink: #000000;
+    --tab-edge: #ffffff;
+    --lamp: #7be08a;
+  }
+
+  @media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) {
+      --ground: light-dark(#ffdf5e, #000000);
+      --panel: light-dark(#ffffff, #000000);
+      --panel-sunk: light-dark(#ffffff, #1a1603);
+      --ink: light-dark(#000000, #ffffff);
+      --ink-quiet: light-dark(#2b2718, #fff3c4);
+      --edge: light-dark(#000000, #ffffff);
+      --line: light-dark(#000000, #ffffff);
+      --action: light-dark(#0a2f96, #c4d5ff);
+    }
+
+    :root:not([data-contrast='standard']),
+    :root:not([data-contrast='standard']) [data-finish] {
+      --rack-chassis: #000000;
+      --rack-outline: light-dark(#000000, #ffffff);
+      --unit-face: #1b1d21;
+      --unit-lit: #2c2f35;
+      --unit-ink: #ffffff;
+      --unit-quiet: #ffffff;
+      --unit-vent: #000000;
+      --unit-focus: #ffd22e;
+      --host-face: #ffffff;
+      --host-ink: #000000;
+      --tab-edge: #ffffff;
+      --lamp: #7be08a;
+    }
+  }
+
+  :root[data-text='large'] {
+    font-size: 112.5%;
+  }
+
+  :root[data-text='larger'] {
+    font-size: 131.25%;
+  }
+
+  :root[data-text='largest'] {
+    font-size: 150%;
+  }
+
+  :root[data-spacing='extra'] {
+    --leading: 1.75;
+  }
+
+  :root[data-motion='less'] {
+    --quick: 0ms;
+    --slide: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) {
+      --quick: 0ms;
+      --slide: 0ms;
+    }
+  }
+}

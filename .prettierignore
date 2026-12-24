@@ -1,0 +1,11 @@
+build
+node_modules
+.react-router
+package-lock.json
+reference
+HOMELAB_FRONTEND_PROMPT.md
+coverage
+playwright-report
+test-results
+docs/openapi.json
+docs/reports

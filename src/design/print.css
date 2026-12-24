@@ -1,0 +1,38 @@
+/* A rack page prints as a plain list of what runs here, ready to stick inside the cupboard door. */
+@media print {
+  @layer overrides {
+    :root {
+      color-scheme: light;
+
+      --ground: #fff;
+      --panel: #fff;
+      --unit-face: #fff;
+      --unit-lit: #fff;
+      --unit-ink: #000;
+      --unit-quiet: #000;
+      --rack-chassis: #fff;
+      --rack-outline: #000;
+      --rack-hole: #fff;
+      --host-face: #fff;
+      --host-ink: #000;
+      --tab-edge: #000;
+    }
+
+    html {
+      font-size: 11pt;
+    }
+
+    [data-print='hide'] {
+      display: none !important;
+    }
+
+    li,
+    h2 {
+      break-inside: avoid;
+    }
+
+    h2 {
+      break-after: avoid;
+    }
+  }
+}

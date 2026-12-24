@@ -1,0 +1,185 @@
+/* Archivo covers Latin. The extended file loads only when a page uses those letters. */
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 400 850;
+  font-stretch: 75% 110%;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-FF, U+152-153, U+160-161, U+178, U+17D-17E, U+2013-2014, U+2018-201A, U+201C-201E, U+2022,
+    U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212, U+D7;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url('/fonts/archivo-latin-ext.woff2') format('woff2');
+  font-weight: 400 850;
+  font-stretch: 75% 110%;
+  font-display: swap;
+  unicode-range: U+100-151, U+154-15F, U+162-177, U+179-17C, U+17F, U+1E00-1EFF;
+}
+
+/* Arial, resized to take the same room as Archivo so that nothing moves when the font arrives. */
+@font-face {
+  font-family: 'Archivo fallback';
+  src: local('Arial'), local('Liberation Sans');
+  ascent-override: 88%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    min-inline-size: 0;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  dl,
+  dd,
+  figure,
+  fieldset,
+  blockquote {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  fieldset {
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font);
+    font-weight: var(--weight-text);
+    line-height: var(--leading);
+    color: var(--ink);
+    background: var(--ground);
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-block: 5rem calc(var(--bar-block-end) + 1rem);
+  }
+
+  :root[data-spacing='extra'] {
+    letter-spacing: 0.04em;
+    word-spacing: 0.12em;
+  }
+
+  body {
+    min-block-size: 100dvb;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-stretch: var(--width-label);
+    font-weight: var(--weight-label);
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-3xl);
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+  }
+
+  h3 {
+    font-size: var(--text-l);
+  }
+
+  strong,
+  b {
+    font-weight: var(--weight-strong);
+  }
+
+  a {
+    color: var(--action);
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: from-font;
+  }
+
+  a:hover {
+    color: var(--action-strong);
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Headings take focus after a page change. The jump itself is the cue, so no ring is needed. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--action);
+    color: var(--on-action);
+  }
+
+  code {
+    font-size: 0.94em;
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer overrides {
+  :root[data-links='underlined'] a {
+    text-decoration-line: underline;
+  }
+
+  .visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
