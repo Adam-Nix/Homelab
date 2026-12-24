@@ -28,6 +28,7 @@ import type { Site } from '~/app/site';
 import { LocaleContext } from '~/components/Time';
 import { ToastProvider } from '~/components/Toasts';
 import { env } from '~/env.server';
+import { useShortcuts } from '~/features/pages/use-shortcuts';
 import type { Route } from './+types/root';
 
 function pickLocale(header: string | null) {
@@ -130,6 +131,11 @@ function KeepRequestSession() {
   return null;
 }
 
+function Shortcuts() {
+  useShortcuts();
+  return null;
+}
+
 function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() =>
     typeof document === 'undefined' ? createQueryClient() : browserQueryClient(),
@@ -142,6 +148,7 @@ function Providers({ children }: { children: ReactNode }) {
         <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
           <ToastProvider>
             <KeepRequestSession />
+            <Shortcuts />
             <Shell>{children}</Shell>
           </ToastProvider>
         </PreferencesProvider>

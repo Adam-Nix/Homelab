@@ -1,0 +1,155 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
+import { createRoutesStub } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createQueryClient } from '~/app/query-client';
+import { ToastProvider } from '~/components/Toasts';
+import { readDraft } from '~/features/draft/draft-rack';
+import { browser } from '~/mock/test-browser';
+import { HomePage } from './HomePage';
+
+const service = vi.hoisted((): { api: unknown } => ({ api: null }));
+vi.mock('~/api/browser-client', () => ({ browserApi: () => Promise.resolve(service.api) }));
+
+function open() {
+  const Stub = createRoutesStub([{ path: '/', Component: HomePage }]);
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <ToastProvider>
+        <Stub />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+const rack = () => screen.getByRole('list', { name: /practice rack/ });
+const unit = (name: string) => within(rack()).getByRole('button', { name: new RegExp(`^${name}`) });
+const names = () => (readDraft()?.items ?? []).map((item) => item.app.name);
+
+describe('home page', () => {
+  beforeEach(() => {
+    vi.stubEnv('MOCK_DELAY', '0');
+    localStorage.clear();
+    service.api = browser().api;
+    // jsdom has no layout, so it leaves this out.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('starts with a small rack and adds an app at the top, with undo', async () => {
+    const user = open();
+    await waitFor(() => expect(within(rack()).getAllByRole('listitem')).toHaveLength(3));
+    expect(readDraft()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Immich' }));
+    expect(names()[0]).toBe('Immich');
+    expect(screen.getByRole('button', { name: /Immich, already in the rack/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(names()).not.toContain('Immich');
+  });
+
+  it('moves an app, says where it went, and takes it out with undo', async () => {
+    const user = open();
+    await waitFor(() => unit('Pi-hole'));
+    await user.click(unit('Pi-hole'));
+    await user.click(await screen.findByRole('button', { name: 'Move to top' }, { timeout: 5000 }));
+    expect(screen.getByText('Pi-hole is now 1 of 3')).toBeInTheDocument();
+    expect(names()[0]).toBe('Pi-hole');
+
+    await user.click(screen.getByRole('button', { name: 'Take out of rack' }));
+    expect(names()).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(names()[0]).toBe('Pi-hole');
+  });
+
+  it('warns about an address in a note and refuses a password', async () => {
+    const user = open();
+    await waitFor(() => unit('Jellyfin'));
+    await user.click(unit('Jellyfin'));
+    const note = await screen.findByRole('textbox', { name: /Why it’s here/ });
+
+    await user.type(note, 'password=hunter22');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(note).toHaveAccessibleDescription(/key or a password/);
+    expect(readDraft()).toBeNull();
+
+    await user.clear(note);
+    await user.type(note, 'on 192.168.1.4');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(readDraft()?.items[0]?.note).toBe('on 192.168.1.4');
+  });
+
+  it('shows a saved draft, and keeps the starter when asked to', async () => {
+    const user = open();
+    await user.click(await screen.findByRole('link', { name: 'Keep this rack' }));
+    expect(names()).toEqual(['Jellyfin', 'Home Assistant', 'Pi-hole']);
+  });
+
+  it('offers all eight common apps', async () => {
+    open();
+    for (const name of ['Immich', 'Vaultwarden', 'Nextcloud', 'AdGuard Home', 'Uptime Kuma']) {
+      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
+    }
+    for (const name of ['Paperless-ngx', 'Plex', 'Syncthing']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('gives focus back to the app that was opened, after it has moved', async () => {
+    const user = open();
+    await waitFor(() => unit('Pi-hole'));
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await user.click(unit('Pi-hole'));
+    await user.click(await screen.findByRole('button', { name: 'Move to top' }, { timeout: 5000 }));
+    // The drawer's heading took focus without moving the page.
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(unit('Pi-hole')).toHaveFocus();
+  });
+
+  it('gives focus to the app in its place after one is taken out', async () => {
+    const user = open();
+    await waitFor(() => unit('Jellyfin'));
+    await user.click(unit('Jellyfin'));
+    await user.click(await screen.findByRole('button', { name: 'Take out of rack' }, { timeout: 5000 }));
+    expect(unit('Home Assistant')).toHaveFocus();
+  });
+
+  it('does not store an empty rack over the starter when the apps did not load', async () => {
+    const working = browser().api;
+    service.api = { ...working, listApps: () => Promise.reject(new Error('down')) };
+    const user = open();
+    await user.click(await screen.findByRole('radio', { name: 'Office beige' }));
+    expect(screen.getByRole('radio', { name: 'Office beige' })).toBeChecked();
+    await user.click(screen.getByRole('link', { name: 'Keep this rack' }));
+    expect(readDraft()).toBeNull();
+  });
+
+  it('shows every app in the example rack and fills out the row with blank ports', async () => {
+    open();
+    const example = await screen.findByRole('region', { name: 'Ada’s rack' });
+    await waitFor(() => expect(within(example).getAllByRole('listitem')).toHaveLength(9));
+    expect(example.querySelectorAll('li[aria-hidden]')).toHaveLength(7);
+  });
+
+  it('offers no instructions that need JavaScript without it', () => {
+    const Stub = createRoutesStub([{ path: '/', Component: HomePage }]);
+    const html = renderToString(
+      <QueryClientProvider client={createQueryClient()}>
+        <Stub />
+      </QueryClientProvider>,
+    );
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    for (const words of [/yours to change/, /rack is empty|Open an app/]) {
+      const found = [...page.querySelectorAll('p')].find((one) => words.test(one.textContent));
+      // Parsed in another document, which the DOM matchers do not accept.
+      expect(found?.hasAttribute('data-needs-script')).toBe(true);
+    }
+    expect(page.querySelector('noscript')?.textContent).toContain('needs JavaScript');
+  });
+});

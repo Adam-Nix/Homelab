@@ -1,0 +1,226 @@
+@layer components {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    gap: var(--s7);
+    max-inline-size: 76rem;
+  }
+
+  .more {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s7);
+  }
+
+  .top {
+    display: grid;
+    gap: var(--s3);
+    margin-block-end: calc(-1 * var(--s5));
+  }
+
+  .top h1 {
+    max-inline-size: 22ch;
+  }
+
+  .intro {
+    font-size: var(--text-l);
+  }
+
+  .signedIn {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+  }
+
+  .try {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5) var(--s7);
+    align-items: start;
+  }
+
+  .rack {
+    display: grid;
+    gap: var(--s2);
+    max-inline-size: 30rem;
+  }
+
+  .quiet {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+    max-inline-size: var(--measure);
+  }
+
+  .finish {
+    margin-block-start: var(--s3);
+  }
+
+  .finish fieldset > div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s5);
+  }
+
+  .controls {
+    align-self: stretch;
+    align-content: start;
+    display: grid;
+    gap: var(--s5);
+    max-inline-size: 34rem;
+  }
+
+  .add {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+  }
+
+  .add > * {
+    max-inline-size: 100%;
+  }
+
+  .add h2:focus {
+    outline: none;
+  }
+
+  .common {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .keep {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+    padding: var(--s4) var(--s5);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .failed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+  }
+
+  .gaveUp {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .gaveUp > p {
+    max-inline-size: var(--measure);
+  }
+
+  /* A ruled log, one entry to a line: the app on the left, what was said beside it. */
+  .stories li {
+    display: grid;
+    gap: var(--s2) var(--s5);
+    padding-block: var(--s4);
+    border-block-start: 2px solid var(--ink);
+  }
+
+  .stories h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    color: var(--ink);
+  }
+
+  .said {
+    max-inline-size: 40ch;
+    font-size: var(--text-xl);
+    line-height: 1.35;
+  }
+
+  .stories figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+    align-items: center;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .stories figcaption a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  .never {
+    padding: var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .never h2 {
+    margin-block-end: var(--s4);
+  }
+
+  .never dl {
+    display: grid;
+    gap: var(--s4);
+    margin: 0;
+  }
+
+  .never dl > div {
+    display: grid;
+    gap: var(--s1) var(--s5);
+  }
+
+  .never dt {
+    font-size: var(--text-l);
+    font-weight: var(--weight-strong);
+  }
+
+  .never dd {
+    max-inline-size: var(--measure);
+  }
+
+  @container main (inline-size >= 40rem) {
+    .try {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s5);
+    }
+
+    .stories li {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .stories h3 a {
+      min-block-size: 0;
+      padding-block: var(--s1);
+    }
+  }
+
+  @container main (inline-size >= 56rem) {
+    .try {
+      grid-template-columns: minmax(0, 30rem) minmax(16rem, 1fr);
+      column-gap: var(--s7);
+    }
+
+    .never dl > div {
+      grid-template-columns: 20rem minmax(0, 1fr);
+    }
+  }
+
+  /* Very wide: what there is to read moves up beside the rack instead of under it. */
+  @container main (inline-size >= 120rem) {
+    .page {
+      grid-template-columns: repeat(2, minmax(0, 70rem));
+      align-items: start;
+      max-inline-size: none;
+    }
+
+    .top {
+      grid-column: 1 / -1;
+    }
+  }
+}
