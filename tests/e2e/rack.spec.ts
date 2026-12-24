@@ -228,7 +228,7 @@ test.describe('beside the rack', () => {
     await choose(page, 'Mute');
     await expect(page.getByText('Bo is muted.')).toBeVisible();
     await page.getByRole('region', { name: 'AdGuard Home' }).getByRole('link', { name: 'Jules' }).click();
-    await expect(heading(page, 'Jules’ rack')).toBeVisible();
+    await expect(heading(page, 'Jules')).toBeVisible();
     await expect(page.getByText('Bo is muted.')).toBeHidden();
     await open(page, '/@bo');
     await choose(page, 'Unmute');
