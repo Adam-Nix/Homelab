@@ -108,6 +108,11 @@ export const Rack = z.object({
   changes: z.array(Change),
   followers: Count,
   updatedAt: Timestamp,
+  /**
+   * A moderator has hidden this rack. Sent to its owner and to nobody else. Optional, so that
+   * copies saved before there was such a field are still read.
+   */
+  hidden: z.optional(z.boolean()),
   viewer: z.object({
     isOwner: z.boolean(),
     isFollowing: z.boolean(),
