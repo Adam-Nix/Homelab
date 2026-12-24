@@ -95,3 +95,22 @@ for (const viewport of [
     }
   });
 }
+
+test('the Compose box is the same box, with focus, once the script arrives', async ({ page, context }) => {
+  await signUp(context, 1);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/.*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/my-rack/import', { waitUntil: 'commit' });
+  const box = page.getByRole('textbox', { name: 'Your Compose file' });
+  await expect(box).toHaveAttribute('readonly', '');
+  await box.focus();
+  const first = await box.elementHandle();
+  release();
+  await expect(box).not.toHaveAttribute('readonly');
+  await page.waitForLoadState('networkidle');
+  expect(await first.evaluate((element) => element === document.activeElement)).toBe(true);
+});

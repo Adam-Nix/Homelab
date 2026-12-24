@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack } from '~/api/contract/racks';
+import { ApiError, problemTypes } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { ToastProvider } from '~/components/Toasts';
 import { RackActions } from './RackActions';
@@ -26,13 +27,25 @@ const rack = (handle: string, { viewer = {}, visibility = 'public' } = {}) =>
     viewer: { isOwner: false, isFollowing: false, isMuted: false, isBlocked: false, ...viewer },
   }) as Rack;
 
-function show(first: Rack, { signedIn = true, linkKey }: { signedIn?: boolean; linkKey?: string } = {}) {
+interface Options {
+  signedIn?: boolean;
+  linkKey?: string;
+  search?: string;
+}
+
+function Where() {
+  const { pathname } = useLocation();
+  return pathname.startsWith('/compare/') ? <p>at {pathname}</p> : null;
+}
+
+function show(first: Rack, { signedIn = true, linkKey, search = '' }: Options = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   const person = signedIn ? { handle: 'me', displayName: 'Me' } : null;
   client.setQueryData(keys.session, { data: { person, role: signedIn ? 'member' : 'visitor' } });
   const around = (shown: Rack) => (
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/@${shown.owner.handle}`]}>
+      <MemoryRouter initialEntries={[`/@${shown.owner.handle}${search}`]}>
+        <Where />
         <ToastProvider>
           <RackActions rack={shown} linkKey={linkKey} />
         </ToastProvider>
@@ -52,7 +65,21 @@ beforeAll(() => {
 it('gives a visitor a link to sign in rather than a button that fails', () => {
   show(rack('ada'), { signedIn: false });
   expect(screen.getByRole('link', { name: 'Follow' })).toHaveAttribute('href', '/sign-in?next=%2F%40ada');
-  expect(screen.queryByRole('link', { name: 'Compare with mine' })).not.toBeInTheDocument();
+  // Signing in comes back to this rack, asking for the comparison.
+  expect(screen.getByRole('link', { name: 'Compare with mine' })).toHaveAttribute(
+    'href',
+    '/sign-in?next=%2F%40ada%3Fcompare',
+  );
+});
+
+it('goes on to the comparison after signing in from that link', async () => {
+  show(rack('ada'), { search: '?compare' });
+  expect(await screen.findByText('at /compare/me/ada')).toBeInTheDocument();
+});
+
+it('stays on a rack that cannot be compared', () => {
+  show(rack('ada', { visibility: 'link' }), { search: '?compare' });
+  expect(screen.queryByText(/^at /)).not.toBeInTheDocument();
 });
 
 it.each([
@@ -95,4 +122,21 @@ it('sends the private link’s key with a report', async () => {
       body: { handle: 'ada', key: 'secret-key', reason: 'private-information', detail: '' },
     }),
   );
+});
+
+it('says why a report with a password in it is refused, beside the field', async () => {
+  api.createReport?.mockRejectedValueOnce(
+    new ApiError({ type: problemTypes.looksSecret, title: 'No', status: 422 }),
+  );
+  show(rack('ada'));
+  await userEvent.click(button('Report'));
+  const detail = await screen.findByRole('textbox', { name: /Anything that would help/ }, { timeout: 5000 });
+  await userEvent.type(detail, 'password=hunter22');
+  await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
+  expect(await screen.findByText(/has a key or a password in it/)).toBeInTheDocument();
+  expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+  await waitFor(() => expect(detail).toHaveFocus());
+  expect(detail).toHaveAttribute('aria-invalid', 'true');
+  await userEvent.type(detail, 'x');
+  expect(screen.queryByText(/has a key or a password in it/)).not.toBeInTheDocument();
 });
