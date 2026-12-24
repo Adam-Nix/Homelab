@@ -28,6 +28,8 @@ import type { Site } from '~/app/site';
 import { LocaleContext } from '~/components/Time';
 import { ToastProvider } from '~/components/Toasts';
 import { env } from '~/env.server';
+import { DevPanel } from '~/features/dev-panel/DevPanel';
+import { useAccountGuard } from '~/offline/use-account-guard';
 import { useShortcuts } from '~/features/pages/use-shortcuts';
 import type { Route } from './+types/root';
 
@@ -131,8 +133,10 @@ function KeepRequestSession() {
   return null;
 }
 
-function Shortcuts() {
+/** Things that watch the whole app and draw nothing. */
+function Watchers() {
   useShortcuts();
+  useAccountGuard();
   return null;
 }
 
@@ -148,8 +152,9 @@ function Providers({ children }: { children: ReactNode }) {
         <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
           <ToastProvider>
             <KeepRequestSession />
-            <Shortcuts />
+            <Watchers />
             <Shell>{children}</Shell>
+            <DevPanel />
           </ToastProvider>
         </PreferencesProvider>
       </LocaleContext>

@@ -89,6 +89,10 @@ function Harness({ start }: { start: MyRack }) {
     waiting: 2,
     syncing: false,
     conflict: null,
+    refused: [],
+    dismissRefusal: () => undefined,
+    signInNeeded: false,
+    keptAfterReload: true,
     edit: (edit) => {
       edits(edit);
       const next = apply(current, edit);

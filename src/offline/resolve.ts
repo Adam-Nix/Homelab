@@ -48,8 +48,8 @@ const accepted = (edits: QueuedEdit[], note: string) =>
     if (edit.kind === 'note') return edit.note.trim() === note && Boolean(edit.acceptPrivacyWarning);
     if (edit.kind === 'reason')
       return edit.input.note?.trim() === note && Boolean(edit.input.acceptPrivacyWarning);
-    if (edit.kind === 'add') return Boolean(edit.input.acceptPrivacyWarning);
-    return edit.kind === 'import' && edit.items.some((one) => Boolean(one.input.acceptPrivacyWarning));
+    const added = edit.kind === 'add' ? [edit] : edit.kind === 'import' ? edit.items : [];
+    return added.some(({ input }) => input.note?.trim() === note && Boolean(input.acceptPrivacyWarning));
   });
 
 function noteFixes(base: MyRack, mine: MyRack, now: MyRack, edits: QueuedEdit[]): RackEdit[] {

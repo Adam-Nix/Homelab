@@ -113,9 +113,10 @@ export const authRoutes = [
     const email = body.email.toLowerCase();
     attempt(`link ${email}`, 10, MINUTE);
     const known = [...store().people.values()].some((person) => person.email === email);
+    // Checked first, so that the refusal does not depend on whether the address has an account.
+    if (body.signUp && store().people.has(body.signUp.handle)) throw handleTaken();
     // An address that already has an account is simply signed in, and the reply never says which.
     const signUp = known ? null : (body.signUp ?? null);
-    if (signUp && store().people.has(signUp.handle)) throw handleTaken();
     const expiresAt = sendLink(email, known || signUp ? { signUp, next: safeNext(body.next) } : null);
     status(202);
     return { expiresAt: new Date(expiresAt).toISOString() };
