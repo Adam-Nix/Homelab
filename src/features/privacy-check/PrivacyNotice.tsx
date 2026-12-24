@@ -11,7 +11,8 @@ export function SaveAnyway({ privacy, send, busy }: { privacy: PrivacyCheck; sen
       onClick={(event) => {
         // This button is about to go, so focus moves to the text it was asking about.
         event.currentTarget.form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-        void privacy.saveAnyway(send);
+        // Whoever gave us `send` shows any other failure.
+        privacy.saveAnyway(send).catch(() => undefined);
       }}
     >
       {messages.saveAnyway}

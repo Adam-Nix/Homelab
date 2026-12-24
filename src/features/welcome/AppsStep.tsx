@@ -195,7 +195,19 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
           )}
           {open === 'compose' && (
             <div>
-              <ComposeImport ownAppIds={ownAppIds} onConfirm={confirm} busy={busy !== null} />
+              <ComposeImport
+                ownAppIds={ownAppIds}
+                onConfirm={confirm}
+                busy={busy !== null}
+                visibility={mine.rack.visibility}
+                onLinkOnly={() =>
+                  void change(
+                    'visibility',
+                    () => mine.edit({ kind: 'rack', input: { visibility: 'link' } }),
+                    '',
+                  )
+                }
+              />
             </div>
           )}
         </Suspense>

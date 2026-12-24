@@ -39,7 +39,8 @@ export function WelcomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [waiting, setWaiting] = useState(false);
-  const [visibility, setVisibility] = useState<Visibility>(mine.rack.visibility);
+  const [chosen, setChosen] = useState<Visibility | null>(null);
+  const visibility = chosen ?? mine.rack.visibility;
 
   useEffect(() => {
     if (shown.current === step) return;
@@ -100,7 +101,7 @@ export function WelcomePage() {
               name="visibility"
               value={visibility}
               options={visibilityOptions}
-              onChange={setVisibility}
+              onChange={setChosen}
             />
           </form>
         )}

@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import { useSite } from '~/app/site';
 import { Dialog } from '~/components/Dialog';
+import { InstallOffer } from '~/features/pwa/InstallOffer';
 import { Drawer } from '~/features/rack/UnitDetails';
 import { messages as rackMessages } from '~/features/rack/messages';
 import { appKey } from '~/offline/identity';
@@ -24,6 +25,9 @@ import { useRemoval } from './use-removal';
 
 /** Past this many apps, links to what comes after the rack save a long scroll. */
 const longRack = 12;
+
+/** Installing the app is only worth suggesting once there is a rack to come back to. */
+const worthInstalling = 3;
 
 /** Your rack and everything you can change about it. */
 export function EditorPage({ state }: { state: MyRackState }) {
@@ -95,6 +99,7 @@ export function EditorPage({ state }: { state: MyRackState }) {
           }
         />
         {items.length === 0 && <EmptyRack state={state} />}
+        {items.length >= worthInstalling && <InstallOffer />}
       </div>
       {open && !drawer.phone && (
         <div className={styles.details}>

@@ -66,8 +66,9 @@ export function useDraftImport(edit: MyRackState['edit']) {
 
   const send = async (withNotes: boolean, accept: boolean) =>
     setAdded(await importDraft(edit, withNotes, accept));
+  const sendAll = (accept: true | undefined) => send(true, accept === true);
   // `save` never accepts a warning. Only `saveAnyway`, from its own button, does.
-  const retry = () => attempt(() => privacy.save((accept) => send(true, accept === true)));
+  const retry = () => attempt(() => privacy.save(sendAll));
 
   useEffect(() => {
     if (started.current) return;
@@ -91,7 +92,7 @@ export function useDraftImport(edit: MyRackState['edit']) {
     privacy,
     setNote,
     retry,
-    saveAsTheyAre: () => attempt(privacy.saveAnyway),
+    saveAsTheyAre: () => attempt(() => privacy.saveAnyway(sendAll)),
     withoutNotes: () =>
       attempt(async () => {
         await send(false, false);
