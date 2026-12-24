@@ -117,6 +117,7 @@ Any endpoint can also answer 400, 422, 429 and 500.
 - `listed_racks` is the only place that says which racks others may see or count. Use it for explore, figures, comparisons, pictures and badges.
 - Explore leaves out racks with no apps, from the list and from every count made from it.
 - The roundup never counts the reader’s own rack, so a screen says “other racks” for a figure about an app the reader runs.
+- A moderator hiding a rack sets `hidden_at` and raises `racks.version`. The owner’s own answers (`GET /me/rack`, and `GET /racks/:handle` as the owner) carry `hidden: true`. No other answer says anything about it.
 - A link-only rack opens with its key and nothing more: it is never listed, counted, followed or compared.
 - Adding an app removes it from "stopped using", and taking one out remembers its position, note and credit for undo.
 

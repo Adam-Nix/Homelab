@@ -2,6 +2,7 @@ import { useId, useRef } from 'react';
 import { useSite } from '~/app/site';
 import { Dialog } from '~/components/Dialog';
 import { InstallOffer } from '~/features/pwa/InstallOffer';
+import { HiddenNotice } from '~/features/rack/HiddenNotice';
 import { Drawer } from '~/features/rack/UnitDetails';
 import { messages as rackMessages } from '~/features/rack/messages';
 import { appKey } from '~/offline/identity';
@@ -65,6 +66,7 @@ export function EditorPage({ state }: { state: MyRackState }) {
     <div className={styles.page} data-open={open && !drawer.phone ? true : undefined} ref={page}>
       <EditorHeader rack={rack} />
       <div className={styles.rack}>
+        <HiddenNotice hidden={rack.hidden} />
         {items.length > longRack && (
           <p className={styles.jump}>
             <a href="#stopped">{messages.jump.stopped}</a>

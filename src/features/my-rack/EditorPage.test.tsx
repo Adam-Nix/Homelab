@@ -48,6 +48,20 @@ function Offline({ state, register }: { state: MyRackState; register: (send: () 
   return <EditorPage state={{ ...state, queued, edit }} />;
 }
 
+describe('a rack that a moderator has hidden', () => {
+  const notice = /A moderator has hidden your rack. Only you can see it./;
+
+  it('says so to its owner', async () => {
+    open({ start: { ...rack, hidden: true } });
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+  });
+
+  it('says nothing otherwise', () => {
+    open();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+});
+
 describe('the rack editor', () => {
   it('keeps the move buttons away until the order is being changed', async () => {
     const { user } = open();

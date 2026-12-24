@@ -7,6 +7,7 @@ import { TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import styles from './ShareDialog.module.css';
+import HiddenWords from './HiddenWords';
 import { messages } from './dialog-messages';
 import { messages as rackMessages } from './messages';
 
@@ -54,6 +55,15 @@ export default function ShareDialog({
   const url = visibility === 'link' && linkKey ? `${base}?key=${linkKey}` : base;
   const badge = `[![${rackMessages.title(owner.displayName, owner.handle)}](${origin}/badge/${owner.handle}.svg)](${base})`;
   const isPublic = visibility === 'public';
+
+  // Every link, picture and badge of a hidden rack would fail for whoever it was sent to.
+  if (rack.hidden) {
+    return (
+      <Dialog title={text.title} onClose={onClose}>
+        <HiddenWords />
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog title={text.title} onClose={onClose}>

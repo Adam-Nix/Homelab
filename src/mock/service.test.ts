@@ -296,6 +296,30 @@ describe('who may do what', () => {
     expect((await refusal(browser().api.getRack(hidden))).status).toBe(404);
   });
 
+  it('tells the owner of a hidden rack, and nobody else', async () => {
+    const [owner, other, mod] = [browser(), browser(), browser()];
+    await owner.seeded('bo');
+    await other.seeded('ada');
+    const before = await owner.api.getMyRack();
+    expect(before.data.hidden).toBe(false);
+    await other.api.createReport({ body: { handle: 'bo', reason: 'spam' } });
+    await mod.seeded('rowan');
+    const report = (await mod.api.listReports()).data.items.find((one) => one.about.handle === 'bo');
+    await mod.api.decideReport({ params: { id: report?.id ?? '' }, body: { action: 'hide-rack' } });
+
+    const after = await owner.api.getMyRack();
+    expect(after.data.hidden).toBe(true);
+    // A copy saved before the decision must not pass for this one.
+    expect(after.etag).not.toBe(before.etag);
+    expect((await owner.api.getRack({ params: { handle: 'bo' } })).data.hidden).toBe(true);
+
+    for (const someone of [other, mod, browser()]) {
+      expect((await refusal(someone.api.getRack({ params: { handle: 'bo' } }))).status).toBe(404);
+    }
+    const theirs = await other.api.getRack({ params: { handle: 'mara' } });
+    expect(theirs.data).not.toHaveProperty('hidden');
+  });
+
   it('says so when the reported app has left the rack since', async () => {
     const owner = browser();
     await owner.join('mover');
