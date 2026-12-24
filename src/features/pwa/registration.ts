@@ -1,0 +1,74 @@
+/** Registering the service worker, and moving to a new version when the person says so. */
+import { useSyncExternalStore } from 'react';
+import type { PageMessage } from '~/sw/messages';
+
+/** A long-open app does not navigate, so it has to ask for updates itself. */
+const askEvery = 60 * 60 * 1000;
+
+let ready = false;
+let reloadRequested = false;
+const listeners = new Set<() => void>();
+
+function setReady(next: boolean) {
+  ready = next;
+  for (const notify of listeners) notify();
+}
+
+export function useUpdateReady() {
+  return useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    () => ready,
+    () => false,
+  );
+}
+
+function follow(registration: ServiceWorkerRegistration) {
+  // Without a controller this is the first install, and there is nothing to update.
+  const offer = () => {
+    if (registration.waiting && navigator.serviceWorker.controller) setReady(true);
+  };
+  offer();
+  registration.addEventListener('updatefound', () => {
+    registration.installing?.addEventListener('statechange', offer);
+  });
+  let asked = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - asked < askEvery) return;
+    asked = Date.now();
+    registration.update().catch(() => undefined);
+  });
+}
+
+export async function register() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Only the tab where "Reload now" was pressed. Other tabs are left as they are.
+    if (reloadRequested) location.reload();
+  });
+  try {
+    follow(await navigator.serviceWorker.register('/sw.js'));
+  } catch {
+    // Private windows and locked-down browsers refuse. The site works without it.
+  }
+}
+
+export async function applyUpdate() {
+  const waiting = (await navigator.serviceWorker.getRegistration())?.waiting;
+  // Another tab may already have switched to the new version.
+  if (!waiting) {
+    location.reload();
+    return;
+  }
+  reloadRequested = true;
+  waiting.postMessage({ type: 'skip-waiting' } satisfies PageMessage);
+}
+
+/** The worker asks the service itself who is signed in, so a stale page cannot mislead it. */
+export async function askToCheckAccount() {
+  if (!('serviceWorker' in navigator)) return;
+  const { active } = await navigator.serviceWorker.ready;
+  active?.postMessage({ type: 'check-account' } satisfies PageMessage);
+}

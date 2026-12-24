@@ -1,0 +1,46 @@
+@layer components {
+  .region {
+    position: sticky;
+    z-index: 5;
+    inset-block-start: var(--s2);
+  }
+
+  .update {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
+    margin-block-end: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .update p {
+    flex: 1 1 14rem;
+    font-weight: var(--weight-strong);
+  }
+
+  .saved {
+    display: flex;
+    gap: var(--s2);
+    align-items: flex-start;
+    margin-block-end: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 2px dashed var(--ink);
+    font-size: var(--text-s);
+  }
+
+  .saved svg {
+    flex: none;
+    margin-block-start: 0.2em;
+  }
+
+  /* On a short screen a bar that stays put would leave little room to read. */
+  @media (height < 30rem) {
+    .region {
+      position: static;
+    }
+  }
+}

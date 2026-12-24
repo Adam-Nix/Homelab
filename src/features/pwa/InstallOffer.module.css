@@ -1,0 +1,26 @@
+@layer components {
+  .offer {
+    display: grid;
+    gap: var(--s3);
+    max-inline-size: var(--measure);
+    padding: var(--s4) var(--s5);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .offer h2 {
+    font-size: var(--text-l);
+  }
+
+  .offer ol {
+    padding-inline-start: var(--s5);
+    list-style: decimal;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+}
