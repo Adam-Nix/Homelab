@@ -163,7 +163,7 @@ export const privacy: Page = {
     {
       title: 'Export and deletion',
       blocks: [
-        'In Settings you can download your data as a file, and delete your account. Deleting removes your account, rack and notifications, and takes your name off ideas others credited to you.',
+        'In Settings you can download your data as a file, and delete your account. Deleting removes your account, rack and notifications, and takes your name off ideas others credited to you. Only the handle itself is kept, so that nobody else can take over your old address.',
         { link: 'Go to Settings', to: '/settings' },
       ],
     },

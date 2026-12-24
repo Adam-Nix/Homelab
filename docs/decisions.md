@@ -57,3 +57,4 @@ Newest last. Each says what was chosen, why, and what it costs.
 42. **A change the service fails on three times can be discarded.** It is otherwise sent again later. Only answers that say the service was reached count, so a poor connection never offers it.
 43. **One extra feature so far: "What differs".** When two devices changed the same rack, the question lists the differences in words above the two versions.
 44. **"Keep this device's" makes the account match what the question showed, and nothing is merged.** The one exception is who can see the rack: if it was not changed on this device, the account's setting stays, so that keeping a version never makes a rack more public by surprise.
+45. **A deleted account's handle can't be used again,** not even by the same person. Links to the old address must never lead to somebody else.
