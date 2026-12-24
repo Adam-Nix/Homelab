@@ -71,7 +71,8 @@ test('someone who came to follow a rack is offered the way back to it', async ({
   await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
 });
 
-test('a passkey sign-up from a rack is offered the way back too', async ({ page, context }) => {
+test('a passkey sign-up from a rack is offered the way back too', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The virtual authenticator is part of Chromium.');
   const session = await context.newCDPSession(page);
   await session.send('WebAuthn.enable');
   await session.send('WebAuthn.addVirtualAuthenticator', {

@@ -91,7 +91,10 @@ async function arrive(page: Page, context: BrowserContext, path: string) {
 async function resize(page: Page, [width, height]: readonly [number, number]) {
   await page.setViewportSize({ width, height });
   if (page.context().browser()?.browserType().name() !== 'webkit') return;
-  await page.evaluate(() => {
+  // The new size reaches the page a moment later. Drawing it anew before that is no use.
+  await page.waitForFunction((expected) => window.innerWidth === expected, width);
+  await page.evaluate(async () => {
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
     const { body } = document;
     const top = window.scrollY;
     body.style.display = 'none';
