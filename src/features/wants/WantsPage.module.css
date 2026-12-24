@@ -1,0 +1,104 @@
+@layer components {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    max-inline-size: 64rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .installed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    align-items: center;
+    padding: var(--s3) var(--s4);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    font-weight: var(--weight-strong);
+  }
+
+  .installed p {
+    flex: 1 1 14rem;
+  }
+
+  .list {
+    border-radius: var(--corner);
+    background: var(--panel);
+    padding-inline: var(--s4);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s3) var(--s4);
+    align-items: start;
+    padding-block: var(--s4);
+  }
+
+  .row + .row {
+    border-block-start: 2px solid var(--line);
+  }
+
+  /* The app as it will look once racked: a small piece of faceplate. */
+  .plate {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    color: var(--unit-ink);
+  }
+
+  .what {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .what h2 {
+    font-size: var(--text-l);
+    overflow-wrap: anywhere;
+  }
+
+  .what h2 a {
+    display: inline-block;
+    min-block-size: 1.75rem;
+  }
+
+  .source {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s4);
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .source a {
+    display: inline-block;
+    padding-block: var(--s2);
+    margin-block: calc(-1 * var(--s2));
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: var(--s2);
+  }
+
+  @container main (inline-size >= 44rem) {
+    .row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .actions {
+      grid-column: 3;
+    }
+  }
+}

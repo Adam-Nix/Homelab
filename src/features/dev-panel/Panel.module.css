@@ -1,0 +1,24 @@
+@layer components {
+  /* Above the bottom bar on phones, and clear of messages. */
+  .corner {
+    position: fixed;
+    z-index: 20;
+    inset-block-end: calc(var(--bar-block-end) + var(--s2));
+    inset-inline-end: var(--s2);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-block-start: var(--s2);
+  }
+
+  @media (width >= 48rem) {
+    .corner {
+      inset-block-end: var(--s2);
+    }
+  }
+}

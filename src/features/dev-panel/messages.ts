@@ -1,0 +1,15 @@
+export const messages = {
+  open: 'Developer tools',
+  title: 'Developer tools',
+  failures: 'Force a failure',
+  operation: 'Operation',
+  every: 'Every operation',
+  failure: 'Failure',
+  apply: 'Force it and reload',
+  clear: 'Stop forcing and reload',
+  now: (operation: string, failure: string) => `Forcing ${failure} on ${operation}.`,
+  off: 'Nothing is being forced.',
+  people: 'Sign in as a sample person',
+  signIn: (name: string) => `Sign in as ${name}`,
+  signInFailed: 'That didn’t work. Stop forcing failures, then try again.',
+} as const;
