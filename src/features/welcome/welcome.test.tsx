@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { MyRack } from '~/api/contract/racks';
 import { ApiError, problemTypes } from '~/api/errors';
@@ -51,6 +52,7 @@ function open(
     stopped: [],
   } as unknown as MyRack;
   // Enough of the real thing: what is added shows, and an app already there is passed by.
+  const listeners = new Set<() => void>();
   let now = noted ? { ...rack, items: [{ ...item(jellyfin), note: noted }] } : rack;
   const put = (of: AppRef, note = '') =>
     now.items.some((one) => one.app.id === of.id)
@@ -59,17 +61,28 @@ function open(
   edit.mockImplementation((change) => {
     if (change.kind === 'add') now = put(change.app);
     if (change.kind === 'import') for (const one of change.items) now = put(one.app, one.input.note);
+    if (change.kind === 'remove')
+      now = { ...now, items: now.items.filter((one) => one.id !== change.itemId) };
     if (change.kind === 'note') {
       const items = now.items.map((one) => (one.id === change.itemId ? { ...one, note: change.note } : one));
       now = { ...now, items };
     }
+    listeners.forEach((listener) => listener());
     return Promise.resolve({ status: 'saved', rack: now });
   });
   if (save) edit.mockImplementation(save);
   // Only what the first run reads.
-  vi.mocked(useMyRack).mockImplementation(
-    () => ({ rack: now, edit }) as unknown as ReturnType<typeof useMyRack>,
-  );
+  // Like the real one, it draws the page again when the rack changes.
+  vi.mocked(useMyRack).mockImplementation(function useRack() {
+    const current = useSyncExternalStore(
+      (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      () => now,
+    );
+    return { rack: current, edit } as unknown as ReturnType<typeof useMyRack>;
+  });
   answer({
     listApps: () =>
       Promise.resolve({
@@ -102,6 +115,18 @@ describe('first run', () => {
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: 'Immich' }));
     expect(edit.mock.calls[0]?.[0]).toMatchObject({ kind: 'add', input: { appId: 'id-Immich' } });
+  });
+
+  it('announces what was just done together with the count it led to', async () => {
+    const { user } = open();
+    const immichButton = await screen.findByRole('button', { name: 'Immich' });
+    const said = () => screen.getAllByRole('status').map((region) => region.textContent);
+    await user.click(immichButton);
+    expect(said()).toContain('Immich added to your rack. 1 app in your rack.');
+    await user.click(immichButton);
+    expect(said()).toContain('Immich taken out. 0 apps in your rack.');
+    // The count on screen is in no live region, so it cannot be read with the last action.
+    expect(screen.getByText('0 apps in your rack.')).not.toHaveAttribute('role');
   });
 
   it('does not take out an app that was in the rack already', async () => {

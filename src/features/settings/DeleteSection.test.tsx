@@ -27,6 +27,8 @@ describe('deleting the account', () => {
     await user.type(screen.getByRole('textbox', { name: 'Type ada to confirm' }), 'adaa');
     await user.click(screen.getByRole('button', { name: 'Delete my account' }));
     expect(screen.getByRole('alert')).toHaveFocus();
+    const field = screen.getByRole('textbox', { name: 'Type ada to confirm' });
+    expect(field.parentElement?.querySelector('[aria-live]')).toHaveAttribute('aria-live', 'off');
     expect(screen.getByRole('link', { name: 'Type your handle, ada, exactly.' })).toBeVisible();
     expect(deleteAccount).not.toHaveBeenCalled();
   });

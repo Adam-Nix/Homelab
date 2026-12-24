@@ -6,7 +6,7 @@ import { ApiError } from '~/api/errors';
 import { Link } from 'react-router';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
-import { TextField } from '~/components/Field';
+import { SummarisedErrors, TextField } from '~/components/Field';
 import { ProblemHint } from '../auth/ProblemHint';
 import { ErrorSummary } from '../auth/ErrorSummary';
 import { messages } from './messages';
@@ -62,37 +62,39 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
         ))}
       </ul>
       <form ref={form} method="post" onSubmit={submit} noValidate>
-        <ErrorSummary
-          errors={error ? [{ name: 'confirmHandle', message: error }] : []}
-          form={form}
-          attempt={attempt}
-        />
-        <TextField
-          label={text.confirm(handle)}
-          name="confirmHandle"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={typed}
-          readOnly={!hydrated}
-          onChange={(event) => setTyped(event.target.value)}
-          error={error}
-        />
-        {remove.error instanceof Unsure ? (
-          <div role="alert">
-            <Hint tone="error">
-              {text.unsure} {/* A fresh page, so that it asks the service who is here. */}
-              <Link reloadDocument to="/sign-in?next=%2Fsettings">
-                {text.signInToSee}
-              </Link>
-            </Hint>
-          </div>
-        ) : (
-          remove.error && <ProblemHint error={remove.error} />
-        )}
-        <Button type="submit" look="danger" icon="remove" busy={remove.isPending} disabled={!hydrated}>
-          {text.action}
-        </Button>
+        <SummarisedErrors value={error ? [error] : []}>
+          <ErrorSummary
+            errors={error ? [{ name: 'confirmHandle', message: error }] : []}
+            form={form}
+            attempt={attempt}
+          />
+          <TextField
+            label={text.confirm(handle)}
+            name="confirmHandle"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={typed}
+            readOnly={!hydrated}
+            onChange={(event) => setTyped(event.target.value)}
+            error={error}
+          />
+          {remove.error instanceof Unsure ? (
+            <div role="alert">
+              <Hint tone="error">
+                {text.unsure} {/* A fresh page, so that it asks the service who is here. */}
+                <Link reloadDocument to="/sign-in?next=%2Fsettings">
+                  {text.signInToSee}
+                </Link>
+              </Hint>
+            </div>
+          ) : (
+            remove.error && <ProblemHint error={remove.error} />
+          )}
+          <Button type="submit" look="danger" icon="remove" busy={remove.isPending} disabled={!hydrated}>
+            {text.action}
+          </Button>
+        </SummarisedErrors>
       </form>
     </Section>
   );

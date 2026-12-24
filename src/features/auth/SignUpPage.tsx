@@ -2,7 +2,7 @@ import { type SubmitEvent, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { Button } from '~/components/Button';
-import { TextField } from '~/components/Field';
+import { SummarisedErrors, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import { AlreadyIn } from './AlreadyIn';
@@ -133,43 +133,45 @@ export function SignUpPage() {
           />
         ) : (
           <form ref={form} method="post" className={styles.panel} onSubmit={withEmail} noValidate>
-            <ErrorSummary errors={summary} form={form} attempt={attempt} />
-            <WhoFields who={who} errorFor={errorFor} />
-            <SaveAnyway privacy={who.privacy} send={anyway} busy={busy || send.isPending} />
-            {passkeys && (
-              <div className={`${styles.form} ${styles.divided}`}>
-                <h2>{text.passkeyTitle}</h2>
-                <p>{text.passkeyText}</p>
-                <Button look="main" icon="key" busy={busy} onClick={() => void withPasskey()}>
-                  {text.passkey}
-                </Button>
+            <SummarisedErrors value={summary.map((one) => one.message)}>
+              <ErrorSummary errors={summary} form={form} attempt={attempt} />
+              <WhoFields who={who} errorFor={errorFor} />
+              <SaveAnyway privacy={who.privacy} send={anyway} busy={busy || send.isPending} />
+              {passkeys && (
+                <div className={`${styles.form} ${styles.divided}`}>
+                  <h2>{text.passkeyTitle}</h2>
+                  <p>{text.passkeyText}</p>
+                  <Button look="main" icon="key" busy={busy} onClick={() => void withPasskey()}>
+                    {text.passkey}
+                  </Button>
+                </div>
+              )}
+              <div role="status" className={styles.status}>
+                {note && <Hint tone={note.failed ? 'error' : 'quiet'}>{note.text}</Hint>}
               </div>
-            )}
-            <div role="status" className={styles.status}>
-              {note && <Hint tone={note.failed ? 'error' : 'quiet'}>{note.text}</Hint>}
-            </div>
-            <div className={`${styles.form} ${styles.divided}`}>
-              <h2>{text.emailTitle}</h2>
-              {hydrated && !passkeys && <p>{text.noPasskey}</p>}
-              <TextField
-                label={text.email}
-                hint={text.emailHint}
-                name="email"
-                type="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                defaultValue={email}
-                readOnly={!hydrated}
-                error={errorFor('email')}
-              />
-              <Button type="submit" icon="mail" busy={send.isPending} disabled={!hydrated}>
-                {text.send}
-              </Button>
-              <noscript>
-                <p>{messages.needsScript}</p>
-              </noscript>
-            </div>
+              <div className={`${styles.form} ${styles.divided}`}>
+                <h2>{text.emailTitle}</h2>
+                {hydrated && !passkeys && <p>{text.noPasskey}</p>}
+                <TextField
+                  label={text.email}
+                  hint={text.emailHint}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  defaultValue={email}
+                  readOnly={!hydrated}
+                  error={errorFor('email')}
+                />
+                <Button type="submit" icon="mail" busy={send.isPending} disabled={!hydrated}>
+                  {text.send}
+                </Button>
+                <noscript>
+                  <p>{messages.needsScript}</p>
+                </noscript>
+              </div>
+            </SummarisedErrors>
           </form>
         )}
       </div>

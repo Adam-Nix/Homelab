@@ -99,4 +99,22 @@ describe('signing up', () => {
     expect(screen.queryByRole('button', { name: 'Save anyway' })).not.toBeInTheDocument();
     expect(sendEmailLink).not.toHaveBeenCalled();
   });
+
+  it('leaves the reading of errors to the summary that takes focus', async () => {
+    const user = open();
+    await user.click(submit());
+    expect(screen.getByRole('alert')).toHaveFocus();
+    for (const field of [name(), handle(), email()]) {
+      const message = field.parentElement?.querySelector('[aria-live]');
+      expect(message).toHaveTextContent(/./);
+      expect(message).toHaveAttribute('aria-live', 'off');
+    }
+  });
+
+  it('still reads out a problem found while typing', async () => {
+    const user = open();
+    await user.type(name(), 'Mara');
+    const taken = await screen.findByText('Someone already has that handle. Choose another.');
+    expect(taken.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+  });
 });
