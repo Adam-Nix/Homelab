@@ -1,0 +1,80 @@
+import type { Report } from '~/api/contract/account';
+import { visiblePerson } from '../access';
+import { notFound, taken } from '../problems';
+import { token } from '../prng';
+import { HOUR, attempt } from '../rate-limit';
+import type { ReportRecord } from '../records';
+import { on } from '../router';
+import { touch } from '../rack-edits';
+import { screen } from '../screen';
+import { store } from '../store';
+import { paginate, personRef } from '../views';
+
+function reportView(report: ReportRecord): Report | null {
+  const person = store().people.get(report.aboutHandle);
+  if (!person) return null;
+  const item = person.rack.items.find((one) => one.id === report.itemId);
+  const { id, reason, detail, reportedAt, status } = report;
+  return {
+    id,
+    about: personRef(person),
+    item: item ? { id: item.id, appName: item.app.name, note: item.note } : null,
+    reason,
+    detail,
+    reportedAt,
+    status,
+  };
+}
+
+const moderator = { access: 'moderator' } as const;
+
+export const moderationRoutes = [
+  on('createReport', { access: 'member' }, ({ me, body }) => {
+    const about = visiblePerson(me, body.handle);
+    if (body.itemId && !about.rack.items.some((item) => item.id === body.itemId)) throw notFound();
+    // The contract gives no way to accept a warning here, and a report may well
+    // quote the address it is about, so only likely secrets are refused.
+    screen([['detail', body.detail]], true);
+    attempt(`report ${me.handle}`, 5, HOUR);
+    store().reports.push({
+      id: `rep_${token(12)}`,
+      aboutHandle: about.handle,
+      itemId: body.itemId ?? null,
+      reason: body.reason,
+      detail: body.detail ?? '',
+      reportedAt: new Date().toISOString(),
+      status: 'open',
+    });
+    return null;
+  }),
+
+  on('listReports', moderator, ({ query }) => {
+    // Open ones first, then newest first.
+    const all = [...store().reports]
+      .sort(
+        (a, b) =>
+          Number(b.status === 'open') - Number(a.status === 'open') ||
+          b.reportedAt.localeCompare(a.reportedAt),
+      )
+      .flatMap((report) => reportView(report) ?? []);
+    return paginate(all, query);
+  }),
+
+  on('decideReport', moderator, ({ params, body }) => {
+    const report = store().reports.find((one) => one.id === params.id);
+    const person = report && store().people.get(report.aboutHandle);
+    if (!report || !person) throw notFound();
+    if (report.status !== 'open') throw taken('Someone has already decided this one.');
+    if (body.action === 'clear-note') {
+      const item = person.rack.items.find((one) => one.id === report.itemId);
+      if (item) item.note = '';
+      else if (report.itemId === null) person.bio = '';
+      touch(person);
+    }
+    if (body.action === 'hide-rack') person.rack.hiddenByModerator = true;
+    report.status = body.action === 'dismiss' ? 'dismissed' : 'actioned';
+    const view = reportView(report);
+    if (!view) throw notFound();
+    return view;
+  }),
+];

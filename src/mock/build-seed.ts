@@ -1,0 +1,183 @@
+import type { AppRef } from '~/api/contract/catalogue';
+import { catalogue } from './catalogue';
+import { people } from './people';
+import { code, createRandom } from './prng';
+import type { ItemRecord, PersonRecord, PersonSeed, ReportRecord } from './records';
+import type { CatalogueEntry, State } from './store';
+
+export const DAY = 86_400_000;
+
+export const defaultNotifications = (): PersonRecord['settings'] => ({
+  copied: true,
+  followed: true,
+  'invite-used': true,
+  weeklyRoundupEmail: false,
+  push: false,
+});
+
+export const appRef = ({ id, slug, name, summary, category, cable, caution }: AppRef): AppRef => ({
+  id,
+  slug,
+  name,
+  summary,
+  category,
+  cable,
+  caution,
+});
+
+const unlockableFinish = (seed: PersonSeed) => seed.finish === 'blueprint' || seed.finish === 'oxide';
+
+export function buildSeed(now: number): State {
+  const random = createRandom(20_240_817);
+  const id = (prefix: string) => `${prefix}_${code(random, 12)}`;
+  const ago = (days: number) => new Date(now - days * DAY).toISOString();
+  const between = (low: number, high: number) => low + Math.floor(random() * (high - low + 1));
+
+  const entries: CatalogueEntry[] = catalogue.map((seed) => ({ ...seed, id: `app_${seed.slug}` }));
+  const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
+  const app = (slug: string): AppRef => {
+    const entry = bySlug.get(slug);
+    if (!entry) throw new Error(`The sample data names an app that is not in the catalogue: ${slug}`);
+    return appRef(entry);
+  };
+  const moderator = people.find((seed) => seed.moderator);
+
+  const records = new Map<string, PersonRecord>();
+  for (const seed of people) {
+    const items: ItemRecord[] = seed.apps.map((written) => {
+      const entry = typeof written === 'string' ? { app: written } : written;
+      return {
+        id: id('itm'),
+        app: app(entry.app),
+        note: entry.note ?? '',
+        addedAt: ago(entry.addedDaysAgo ?? between(8, Math.max(9, seed.joinedDaysAgo))),
+        creditedTo: entry.creditedTo ?? null,
+      };
+    });
+    const stopped = seed.stopped
+      .map((entry) => {
+        const stoppedAt = ago(entry.daysAgo);
+        return {
+          id: id('stp'),
+          app: app(entry.app),
+          reason: entry.reason,
+          note: entry.note ?? '',
+          movedToAppId: entry.movedTo ? app(entry.movedTo).id : null,
+          stoppedAt,
+          was: {
+            index: 0,
+            item: {
+              id: id('itm'),
+              app: app(entry.app),
+              note: '',
+              addedAt: ago(entry.daysAgo + 100),
+              creditedTo: null,
+            },
+          },
+        };
+      })
+      .sort((a, b) => b.stoppedAt.localeCompare(a.stoppedAt));
+    const times = [...items.map((item) => item.addedAt), ...stopped.map((item) => item.stoppedAt)];
+
+    records.set(seed.handle, {
+      id: id('per'),
+      handle: seed.handle,
+      displayName: seed.displayName,
+      bio: seed.bio,
+      email: `${seed.handle}@example.test`,
+      passkeyIds: [],
+      joinedAt: ago(seed.joinedDaysAgo),
+      sample: true,
+      moderator: seed.moderator === true,
+      settings: defaultNotifications(),
+      rack: {
+        visibility: seed.visibility,
+        hiddenByModerator: false,
+        finish: seed.finish,
+        hardware: seed.hardware.map((hardware) => ({ ...hardware, id: id('hw') })),
+        items,
+        stopped,
+        linkKey: code(random, 24),
+        version: 1,
+        updatedAt: times.sort().at(-1) ?? ago(seed.joinedDaysAgo),
+      },
+      wants: [],
+      followsPeople: [...seed.follows],
+      followsApps: seed.followsApps.map((slug) => app(slug).id),
+      blocked: [],
+      muted: [],
+      notifications: [],
+      invite: { code: code(random, 8), joined: 0 },
+      invitedBy: null,
+    });
+  }
+
+  // The finishes that need an invitation are explained by one from the moderator.
+  if (moderator) {
+    for (const seed of people.filter((one) => unlockableFinish(one) && one !== moderator)) {
+      const record = records.get(seed.handle);
+      const inviter = records.get(moderator.handle);
+      if (!record || !inviter) continue;
+      record.invitedBy = inviter.handle;
+      inviter.invite.joined += 1;
+    }
+  }
+
+  // Recent history, so that a sample account has something to read.
+  for (const person of records.values()) {
+    const notify = (kind: 'copied' | 'followed', from: string, appId: string | null, days: number) => {
+      const at = ago(days);
+      person.notifications.push({ id: id('ntf'), kind, fromHandles: [from], appId, at, read: days > 3 });
+    };
+    for (const other of records.values()) {
+      if (other === person) continue;
+      if (other.followsPeople.includes(person.handle)) notify('followed', other.handle, null, between(1, 30));
+      const copied = other.rack.items.find((item) => item.creditedTo === person.handle);
+      if (copied) notify('copied', other.handle, copied.app.id, between(1, 14));
+    }
+  }
+
+  const reasons = [
+    ['private-information', 'The note seems to say more than it should.'],
+    ['spam', 'This reads like an advert.'],
+    ['abuse', 'The wording is unkind.'],
+    ['something-else', 'Please take a look.'],
+  ] as const;
+  const reportable = [...records.values()].filter(
+    (person) => !person.moderator && person.handle !== 'ada' && person.rack.visibility === 'public',
+  );
+  const reports: ReportRecord[] = reasons.flatMap(([reason, detail], index) => {
+    const about = reportable[index];
+    if (!about) return [];
+    const item = about.rack.items.find((one) => one.note) ?? about.rack.items[0];
+    return [
+      {
+        id: id('rep'),
+        aboutHandle: about.handle,
+        itemId: item?.id ?? null,
+        reason,
+        detail,
+        reportedAt: ago(index + 1),
+        status: 'open' as const,
+      },
+    ];
+  });
+
+  return {
+    startedAt: now,
+    catalogue: entries,
+    apps: new Map(entries.map((entry) => [entry.id, appRef(entry)])),
+    people: records,
+    reports,
+    hardwareChanges: new Map(),
+    sessions: new Map(),
+    emailTokens: new Map(),
+    outbox: new Map(),
+    challenges: new Map(),
+    passkeys: new Map(),
+    replies: new Map(),
+    attempts: new Map(),
+    pushSubscriptions: new Map(),
+    delayRandom: createRandom(7),
+  };
+}
