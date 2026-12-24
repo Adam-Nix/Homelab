@@ -29,8 +29,8 @@ test.describe('beside the rack', () => {
 
   test('a rack is a named list of units, and one opens into a drawer', async ({ page }) => {
     await open(page, '/@ada');
-    await expect(heading(page, 'Ada’s rack')).toBeVisible();
-    const rack = page.getByRole('list', { name: 'Ada’s rack, 9 apps' });
+    await expect(heading(page, 'Ada')).toBeVisible();
+    const rack = page.getByRole('list', { name: 'What Ada runs, 9 apps' });
     await expect(rack.getByRole('button')).toHaveCount(9);
     await expect(rack.getByRole('button').first()).toHaveAccessibleName(/^Jellyfin ?, .*1 of 9/);
 
@@ -80,20 +80,20 @@ test.describe('beside the rack', () => {
   test('a credit links to that rack, with its own saved title', async ({ page }) => {
     await open(page, '/@ada?app=immich');
     await page.getByRole('region', { name: 'Immich' }).getByRole('link', { name: 'Mara' }).click();
-    await expect(heading(page, 'Mara’s rack')).toBeVisible();
-    await expect(page).toHaveTitle('Mara’s rack · Homelab');
-    await expect(heading(page, 'Mara’s rack')).toBeFocused();
+    await expect(heading(page, 'Mara')).toBeVisible();
+    await expect(page).toHaveTitle('Mara (@mara) · Homelab');
+    await expect(heading(page, 'Mara')).toBeFocused();
     await page.goBack();
-    await expect(page).toHaveTitle('Ada’s rack · Homelab');
+    await expect(page).toHaveTitle('Ada (@ada) · Homelab');
   });
 
   test('a rack that takes its time still gets its title and focus', async ({ page, context }) => {
     await open(page, '/@ada?app=immich');
     await forceFailure(context, 'getRack', 'slow');
     await page.getByRole('region', { name: 'Immich' }).getByRole('link', { name: 'Mara' }).click();
-    await expect(heading(page, 'Mara’s rack')).toBeVisible({ timeout: 15_000 });
-    await expect(page).toHaveTitle('Mara’s rack · Homelab');
-    await expect(heading(page, 'Mara’s rack')).toBeFocused();
+    await expect(heading(page, 'Mara')).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveTitle('Mara (@mara) · Homelab');
+    await expect(heading(page, 'Mara')).toBeFocused();
   });
 
   test('moving between racks keeps the shell in place', async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe('beside the rack', () => {
     const header = page.getByRole('banner');
     await header.evaluate((node) => node.setAttribute('data-seen', 'yes'));
     await page.getByRole('region', { name: 'Immich' }).getByRole('link', { name: 'Mara' }).click();
-    await expect(heading(page, 'Mara’s rack')).toBeVisible();
+    await expect(heading(page, 'Mara')).toBeVisible();
     await expect(header).toHaveAttribute('data-seen', 'yes');
   });
 
@@ -128,7 +128,7 @@ test.describe('beside the rack', () => {
   test('the picture in the share dialog is there to see and download', async ({ page }) => {
     await open(page, '/@ada');
     await button(page, 'Share').click();
-    await expect(page.getByRole('img', { name: 'A drawing of Ada’s rack' })).toHaveJSProperty(
+    await expect(page.getByRole('img', { name: 'A drawing of what Ada runs' })).toHaveJSProperty(
       'naturalWidth',
       1200,
     );
@@ -148,7 +148,7 @@ test.describe('beside the rack', () => {
     await expect(more).toBeFocused();
 
     await choose(page, 'Report');
-    const dialog = page.getByRole('dialog', { name: 'Report Ada’s rack' });
+    const dialog = page.getByRole('dialog', { name: 'Report Ada' });
     await expect(dialog).toBeVisible();
     await expect(button(page, 'Mute')).toBeHidden();
     await page.keyboard.press('Escape');
@@ -167,7 +167,7 @@ test.describe('beside the rack', () => {
     const make = page.getByRole('main').getByRole('link', { name: 'Make your rack' });
     await expect(page.getByText('is where people show what they run')).toBeVisible();
     await expect(make).toHaveAttribute('href', '/');
-    const rack = await page.getByRole('list', { name: /Ada’s rack/ }).boundingBox();
+    const rack = await page.getByRole('list', { name: /What Ada runs/ }).boundingBox();
     expect((await make.boundingBox())?.y).toBeGreaterThan((rack?.y ?? 0) + (rack?.height ?? 0));
   });
 
@@ -385,7 +385,7 @@ test.describe('a link-only rack', () => {
     const link = await privateLink(context);
     await signIn(context, 'chiara');
     await open(page, link);
-    await expect(heading(page, 'Viktor’s rack')).toBeVisible();
+    await expect(heading(page, 'Viktor')).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
     await expect(button(page, 'Follow')).toBeHidden();
@@ -394,7 +394,7 @@ test.describe('a link-only rack', () => {
     await unit(page, 'Jellyfin').click();
     await expect(page).toHaveURL(/key=/);
     await choose(page, 'Report');
-    const dialog = page.getByRole('dialog', { name: 'Report Viktor’s rack' });
+    const dialog = page.getByRole('dialog', { name: 'Report Viktor' });
     await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(page.getByText('A person will look at this.')).toBeVisible();
   });
@@ -407,7 +407,7 @@ test.describe('a link-only rack', () => {
       await unit(page, 'Jellyfin').click();
       await expect(page).toHaveURL(/key=.+&app=jellyfin|app=jellyfin.*key=/);
       await expect(page.getByRole('region', { name: 'Jellyfin' })).toBeVisible();
-      await expect(heading(page, 'Viktor’s rack')).toBeVisible();
+      await expect(heading(page, 'Viktor')).toBeVisible();
     });
   });
 });
@@ -417,7 +417,7 @@ test.describe('without JavaScript', () => {
 
   test('the rack reads, units open, and nothing that needs script is on show', async ({ page }) => {
     await page.goto('/@ada');
-    await expect(heading(page, 'Ada’s rack')).toBeVisible();
+    await expect(heading(page, 'Ada')).toBeVisible();
     await unit(page, 'Jellyfin').click();
     await expect(page.getByRole('region', { name: 'Jellyfin' })).toContainText('Films for the weekend');
     await expect(button(page, 'Share')).toBeHidden();
@@ -436,7 +436,7 @@ test.describe('trouble without JavaScript', () => {
     await page.goto('/@ada?app=immich');
     await mend();
     await tryAgain(page).click();
-    await expect(heading(page, 'Ada’s rack')).toBeVisible();
+    await expect(heading(page, 'Ada')).toBeVisible();
     await expect(page).toHaveURL('/@ada?app=immich');
   });
 
@@ -468,8 +468,8 @@ test.describe('when the service fails', () => {
       await expect(page).toHaveTitle(`${title} · Homelab`);
       await mend();
       await tryAgain(page).click();
-      await expect(heading(page, 'Ada’s rack')).toBeVisible();
-      await expect(heading(page, 'Ada’s rack')).toBeFocused();
+      await expect(heading(page, 'Ada')).toBeVisible();
+      await expect(heading(page, 'Ada')).toBeFocused();
     });
   }
 
@@ -484,7 +484,7 @@ test.describe('when the service fails', () => {
       await expect(heading(page, title)).toBeVisible({ timeout: 15_000 });
       await mend();
       await tryAgain(page).click();
-      await expect(heading(page, 'Mara’s rack')).toBeVisible();
+      await expect(heading(page, 'Mara')).toBeVisible();
     });
   }
 
@@ -503,7 +503,7 @@ test.describe('when the service fails', () => {
       await expect(heading(page, 'You’re offline')).toBeVisible({ timeout: 15_000 });
       await context.setOffline(false);
       await tryAgain(page).click();
-      await expect(heading(page, 'Mara’s rack')).toBeVisible();
+      await expect(heading(page, 'Mara')).toBeVisible();
     });
 
     test('code lost on the way is asked for again', async ({ page, context }) => {
@@ -518,7 +518,7 @@ test.describe('when the service fails', () => {
       });
       await open(page, '/@ada?app=immich');
       await follow(page);
-      const rack = heading(page, 'Mara’s rack');
+      const rack = heading(page, 'Mara');
       // Where a second try is not enough, the button loads the page afresh, with no need of that file.
       await expect(rack.or(tryAgain(page))).toBeVisible({ timeout: 15_000 });
       if (!(await rack.isVisible())) await tryAgain(page).click();

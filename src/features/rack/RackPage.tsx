@@ -53,7 +53,7 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
   const { owner, items } = rack;
   const site = useSite();
   const signedOut = !useSession().person;
-  useLateTitle(messages.title(owner.displayName));
+  useLateTitle(messages.title(owner.displayName, owner.handle));
   const now = Date.parse(site.renderedAt);
   const { openKey, show } = useOpenUnit();
   const open = items.find((item) => itemKey(item) === openKey) ?? null;
@@ -165,9 +165,10 @@ function Who({ rack, linkKey }: WhoProps) {
   const { owner, viewer, items, followers, visibility } = rack;
   return (
     <>
-      <h1 data-long={owner.displayName.length > longName || undefined}>
-        {messages.title(owner.displayName)}
-      </h1>
+      <hgroup className={styles.name}>
+        <h1 data-long={owner.displayName.length > longName || undefined}>{owner.displayName}</h1>
+        <p className={styles.handle}>@{owner.handle}</p>
+      </hgroup>
       {owner.sample && <p className={styles.sample}>{messages.sample}</p>}
       {owner.bio && <p className={styles.bio}>{owner.bio}</p>}
       <p className={styles.stats}>

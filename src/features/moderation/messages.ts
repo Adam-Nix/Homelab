@@ -1,5 +1,4 @@
 import { plural } from '~/messages/plural';
-import { possessive } from '~/features/rack/messages';
 
 export const messages = {
   title: 'Review queue',
@@ -18,7 +17,7 @@ export const messages = {
   appLeft: 'The app has left the rack since, and its note with it.',
   noBio: 'The profile text is empty.',
   /** Not a promise: the rack may since have been hidden. */
-  openRack: (name: string) => `${possessive(name)} rack, if it can still be opened`,
+  openRack: (name: string) => `What ${name} runs, if it can still be opened`,
   dismiss: 'Dismiss',
   dismissWill: 'Closes the report. Nothing on the rack changes.',
   clear: 'Clear the text',
@@ -26,15 +25,15 @@ export const messages = {
   clearBioWill: 'Empties the profile text. You can’t undo this.',
   hide: 'Hide the rack',
   hideWill: 'Nobody else can see the rack. Asks you to confirm.',
-  confirmTitle: (name: string) => `Hide ${possessive(name)} rack?`,
+  confirmTitle: (name: string) => `Hide what ${name} runs?`,
   confirmBody: (name: string) =>
     `Nobody but ${name} will be able to open it, and it leaves Explore. You can’t undo this from here.`,
   confirm: 'Hide the rack',
   cancel: 'Keep it visible',
   done: {
     dismiss: (name: string) => `Report about ${name} dismissed`,
-    'clear-note': (name: string) => `Text cleared on ${possessive(name)} rack`,
-    'hide-rack': (name: string) => `${possessive(name)} rack is hidden`,
+    'clear-note': (name: string) => `Text cleared for ${name}`,
+    'hide-rack': (name: string) => `What ${name} runs is hidden`,
   },
   failed: 'That didn’t go through, so the report is still open. Try again in a moment.',
   alreadyDecided: 'Someone else has already decided that one.',

@@ -1,5 +1,4 @@
 import { plural } from '~/messages/plural';
-import { possessive } from '~/features/rack/messages';
 
 export const messages = {
   save: 'Want to try',
@@ -13,7 +12,6 @@ export const messages = {
     intro: 'Apps you’ve saved, and where each idea came from.',
     listLabel: (count: number) => plural(count, { one: 'saved app', other: 'saved apps' }),
     from: 'From',
-    fromRack: (name: string) => `${possessive(name)} rack`,
     noSource: 'No rack to credit',
     saved: 'Saved',
     install: 'Installed it',

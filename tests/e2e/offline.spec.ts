@@ -27,12 +27,12 @@ test('a rack you looked at opens with no connection and says it is a saved copy'
 }) => {
   await openControlled(page, '/help');
   await page.goto('/@mara');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara');
   await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
   await goOffline(context, own);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara');
   await expect(page.getByText('You’re offline. Some pages won’t open')).toBeVisible();
   await page.getByRole('button', { name: /Immich/ }).click();
   await expect(page).toHaveURL(/app=/);
@@ -48,7 +48,7 @@ test('a saved page says so until you move on, and a fresh one never does', async
   });
   await openControlled(page, '/help');
   await page.goto('/@mara');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara');
   await expect(page.getByText(savedLine)).toBeHidden();
   await expect.poll(() => savedPaths(page)).toContain('private-rack-pages /@mara');
   await goOffline(context, own);
@@ -163,7 +163,7 @@ test('an unknown page offline opens the offline page, which leads to saved racks
 
   await page.getByRole('link', { name: 'Mara', exact: false }).first().click();
   await expect(page).toHaveURL('/@mara');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara');
 });
 
 test('the saved offline page takes on an address without a fault', async ({ page, context, own }) => {
@@ -433,7 +433,7 @@ test('the page can ask the worker to forget, and hears back', async ({ page }) =
 });
 
 /** Her rack as her own editor lists it. Another person's has another name. */
-const herRack = (page: Page) => page.getByRole('list', { name: /Mara’s rack/ });
+const herRack = (page: Page) => page.getByRole('list', { name: /What Mara runs/ });
 
 /** What only Mara may see on the two pages the Back test goes back to. */
 const marasOwn = (page: Page) =>

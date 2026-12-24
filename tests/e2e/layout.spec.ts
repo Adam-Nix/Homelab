@@ -227,7 +227,7 @@ test.describe('what the first review found', () => {
   test('a long rack puts the lamp key and links to the lists above it', async ({ page, context }) => {
     await resize(page, [390, 844]);
     await arrive(page, context, '/@sanjay');
-    const rack = await page.getByRole('list', { name: /Sanjay’s rack/ }).boundingBox();
+    const rack = await page.getByRole('list', { name: /What Sanjay runs/ }).boundingBox();
     for (const before of [
       page.getByText('A lit lamp means'),
       page.getByRole('main').getByRole('link', { name: 'Stopped using' }),

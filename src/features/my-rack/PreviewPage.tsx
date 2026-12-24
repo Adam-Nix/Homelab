@@ -8,8 +8,8 @@ import { Rack } from '~/features/rack/Rack';
 import { ChangeList, Panel, StoppedList } from '~/features/rack/RackLists';
 import page from '~/features/rack/RackPage.module.css';
 import { Drawer, UnitDetails } from '~/features/rack/UnitDetails';
-import { messages as rackMessages } from '~/features/rack/messages';
 import { itemKey } from '~/features/rack/rack-item';
+import { messages as rackMessages } from '~/features/rack/messages';
 import type { MyRackState } from '~/offline/rack-edit';
 import { messages } from './messages';
 
@@ -31,7 +31,10 @@ export function PreviewPage({ state }: { state: MyRackState }) {
       <header className={page.who}>
         <h1>{messages.previewTitle}</h1>
         <Hint tone={visibility === 'public' ? 'quiet' : 'warning'}>{text[visibility]}</Hint>
-        <h2>{rackMessages.title(owner.displayName)}</h2>
+        <hgroup className={page.name}>
+          <h2>{owner.displayName}</h2>
+          <p className={page.handle}>@{owner.handle}</p>
+        </hgroup>
         {owner.bio && <p className={page.bio}>{owner.bio}</p>}
         <div>
           <ButtonLink look="main" to="/my-rack" icon="back">

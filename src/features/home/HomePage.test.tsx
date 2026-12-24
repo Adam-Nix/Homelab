@@ -165,7 +165,7 @@ describe('home page', () => {
 
   it('shows every app in the example rack and fills out the row with blank ports', async () => {
     open();
-    const example = await screen.findByRole('region', { name: 'Ada’s rack' });
+    const example = await screen.findByRole('region', { name: 'What Ada runs' });
     await waitFor(() => expect(within(example).getAllByRole('listitem')).toHaveLength(9));
     expect(example.querySelectorAll('li[aria-hidden]')).toHaveLength(7);
   });

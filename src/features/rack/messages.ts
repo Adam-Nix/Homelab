@@ -2,12 +2,13 @@ import { appConfig } from '~/app.config';
 import { apps, people, plural } from '~/messages/plural';
 
 export const messages = {
-  title: (name: string) => `${possessive(name)} rack`,
+  /** For the browser’s tab and shared links. On the page the two stand under each other. */
+  title: (name: string, handle: string) => `${name} (@${handle})`,
   description: (name: string, count: number, top: string[]) =>
     count === 0
       ? `${name} hasn’t added any apps yet.`
       : `${name} runs ${apps(count)} at home${top.length ? `, including ${listOf(top)}` : ''}.`,
-  rackLabel: (name: string, count: number) => `${possessive(name)} rack, ${apps(count)}`,
+  rackLabel: (name: string, count: number) => `What ${name} runs, ${apps(count)}`,
   unit: {
     /** Read after the app's name: "Jellyfin, media, 2 of 7". */
     position: (category: string, index: number, total: number) =>
@@ -95,7 +96,7 @@ export const messages = {
     copyFailed: 'Your browser didn’t allow that. Select the link and copy it yourself.',
     system: 'Share with an app',
     image: 'Download the picture',
-    imageAlt: (name: string) => `A drawing of ${possessive(name)} rack`,
+    imageAlt: (name: string) => `A drawing of what ${name} runs`,
     badge: 'README badge',
     badgeHelp: 'Paste this into a Markdown file to show how many apps you run.',
     copyBadge: 'Copy badge code',
@@ -103,7 +104,7 @@ export const messages = {
     linkNote: 'This link has a key in it. Anyone who has it can see your rack. There’s no picture or badge.',
   },
   reportDialog: {
-    title: (name: string) => `Report ${possessive(name)} rack`,
+    title: (name: string) => `Report ${name}`,
     reason: 'What’s wrong?',
     detail: 'Anything that would help us understand (optional)',
     send: 'Send report',
@@ -120,10 +121,6 @@ export const messages = {
   },
   people,
 } as const;
-
-export function possessive(name: string) {
-  return /s$/i.test(name) ? `${name}’` : `${name}’s`;
-}
 
 function listOf(names: string[]) {
   return new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);

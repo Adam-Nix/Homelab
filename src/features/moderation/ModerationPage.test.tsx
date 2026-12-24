@@ -50,7 +50,7 @@ describe('review queue', () => {
     const mara = await card('Mara');
     await userEvent.click(mara.getByRole('button', { name: 'Hide the rack' }));
     expect(api.decideReport).not.toHaveBeenCalled();
-    const dialog = within(screen.getByRole('dialog', { name: 'Hide Mara’s rack?' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Hide what Mara runs?' }));
     await userEvent.click(dialog.getByRole('button', { name: 'Hide the rack' }));
     expect(api.decideReport).toHaveBeenCalledWith({
       params: { id: 'rep_Mara' },
@@ -112,7 +112,7 @@ describe('review queue', () => {
     expect(mara.queryByRole('button', { name: 'Clear the text' })).toBeNull();
     expect(mara.getByRole('button', { name: 'Dismiss' })).toBeVisible();
     expect(mara.getByRole('button', { name: 'Hide the rack' })).toBeVisible();
-    expect(mara.getByRole('link', { name: 'Mara’s rack, if it can still be opened' })).toBeVisible();
+    expect(mara.getByRole('link', { name: 'What Mara runs, if it can still be opened' })).toBeVisible();
   });
 
   it('blocks every action on a card while its decision is pending, and only there', async () => {

@@ -30,7 +30,7 @@ export const messages = {
     get: (name: string) =>
       `Sign up with this invite and you and ${name} both get two extra rack finishes: blueprint and oxide.`,
     start: 'Make your rack',
-    see: (name: string) => `See ${name}’s rack`,
+    see: (name: string) => `See what ${name} runs`,
     invalidTitle: 'This invite code doesn’t work',
     invalid: 'It may be mistyped or no longer in use. You can still sign up without it.',
     failedTitle: 'We couldn’t check this invite',
