@@ -38,10 +38,13 @@ export function useDecide(onDecided: (report: Report, index: number) => void) {
           kind === keys.reports[0] || kind === 'rack' || kind === 'explore',
       });
     },
-    onError: async (error) => {
+    onError: async (error, { report, index }) => {
       const taken = error instanceof ApiError && error.status === 409;
       say(taken ? messages.alreadyDecided : messages.failed);
-      if (taken) await client.invalidateQueries({ queryKey: keys.reports });
+      if (!taken) return;
+      onDecided(report, index);
+      setDecided((old) => new Set(old).add(report.id));
+      await client.invalidateQueries({ queryKey: keys.reports });
     },
     onSettled: (_data, _error, { report }) => {
       inFlight.current.delete(report.id);

@@ -5,13 +5,15 @@ import type { MyRack } from '~/api/contract/racks';
 import { ApiError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { channel, tellOtherTabs, type TabMessage } from './channel';
-import { renamed } from './ids';
+import { collides } from './compare';
+import { keepPlaces, renamed } from './ids';
 import { marks } from './marks';
 import { messages } from './messages';
 import { onlyOneTab } from './lock';
 import { type AccountRecord, type QueuedEdit, type ServerCopy, emptyRecord, openQueue } from './queue';
 import type { EditOutcome, RackEdit } from './rack-edit';
 import { applyQueued, keepMine } from './resolve';
+import { signedOutRecord } from './signed-out';
 import { type SyncEnd, flush } from './sync';
 
 export interface Snapshot {
@@ -63,6 +65,9 @@ function createStore(handle: string, client: QueryClient) {
   const listeners = new Set<() => void>();
   /** Edits whose caller is still here to be told the outcome. */
   const awaited = new Set<string>();
+  const born = generation;
+  /** False once this device has been cleared. Asked before every write that follows an await. */
+  const alive = () => born === generation && marks.mayKeep(handle);
 
   const publish = (next: Partial<Snapshot>) => {
     snapshot = { ...snapshot, ...next };
@@ -85,7 +90,9 @@ function createStore(handle: string, client: QueryClient) {
       const queue = await openQueue();
       if (started !== generation) return emptyRecord(handle);
       // Nothing is written back to a device that has been cleared, from this tab or any other.
-      const write = change && marks.mayKeep(handle) ? change : undefined;
+      const allowed = change && marks.mayKeep(handle) ? change : undefined;
+      const write =
+        allowed && marks.signedOut() ? (kept: AccountRecord) => signedOutRecord(allowed(kept)) : allowed;
       const record = write ? await queue.update(handle, write) : await queue.read(handle);
       if (write) tellOtherTabs({ handle });
       publish({ durable: queue.durable });
@@ -97,6 +104,7 @@ function createStore(handle: string, client: QueryClient) {
   };
 
   const confirmed = (result: ApiResult<MyRack>, retried: boolean) => {
+    if (!alive()) return;
     const shown = client.getQueryData<ApiResult<MyRack>>(keys.myRack);
     // Never put one person's rack where another's is showing.
     if (!shown || shown.data.owner.handle === handle) client.setQueryData(keys.myRack, result);
@@ -118,7 +126,6 @@ function createStore(handle: string, client: QueryClient) {
   };
 
   const run = async () => {
-    const started = generation;
     if ((await inTurn()).edits.length === 0) return;
     const queue = await openQueue();
     let api;
@@ -131,7 +138,7 @@ function createStore(handle: string, client: QueryClient) {
     }
     publish({ syncing: true });
     try {
-      const cancelled = () => started !== generation || !marks.mayKeep(handle);
+      const cancelled = () => !alive();
       const end = await onlyOneTab(queue, handle, () => flush({ handle, queue, api, cancelled, confirmed }));
       if (!end || cancelled()) return;
       // A choice still to be made is not forgotten because the connection dropped.
@@ -139,10 +146,15 @@ function createStore(handle: string, client: QueryClient) {
         end.state === 'conflict' ? end.theirs : end.state === 'done' ? null : snapshot.conflict;
       publish({ conflict, signInNeeded: end.state === 'sign-in' });
       schedule(end);
+    } catch (error) {
+      // Clearing takes the database away from under whatever was running.
+      if (alive()) throw error;
     } finally {
       publish({ syncing: false });
-      await inTurn();
-      tellOtherTabs({ handle });
+      if (alive()) {
+        await inTurn();
+        tellOtherTabs({ handle });
+      }
     }
   };
 
@@ -192,6 +204,7 @@ function createStore(handle: string, client: QueryClient) {
   async function resolve(keep: 'mine' | 'theirs') {
     const reply = await (await browserApi()).getMyRack();
     if (reply.savedAt) throw new OfflineError('Choosing needs a connection.');
+    if (!alive()) return;
     if (reply.data.owner.handle !== handle) {
       publish({ signInNeeded: true });
       return;
@@ -205,6 +218,7 @@ function createStore(handle: string, client: QueryClient) {
         return { ...record, server: theirs, edits };
       }),
     );
+    if (!alive()) return;
     publish({ conflict: null });
     confirmed(reply, false);
     await sync();
@@ -226,6 +240,17 @@ function createStore(handle: string, client: QueryClient) {
         if (!record.server || record.edits.length > 0) return record;
         const server = newest(result, record.server);
         return server.etag === record.server.etag ? record : { ...record, server };
+      }),
+    /** The service's copy after a change made outside the queue. */
+    adopt: (result: ApiResult<MyRack>) =>
+      void inTurn((record) => {
+        const { server: kept, edits } = record;
+        if (kept && kept.rack.updatedAt > result.data.updatedAt) return record;
+        // Where waiting edits clash with it, the old copy stays so that sending them asks.
+        const waiting = edits.map((one) => one.edit);
+        if (edits.length > 0 && (!kept || collides(kept.rack, result.data, waiting))) return record;
+        const rack = kept ? keepPlaces(kept.rack, result.data) : result.data;
+        return { ...record, server: { rack, etag: result.etag ?? '' } };
       }),
     dismiss: (key: string) =>
       void inTurn((record) => ({ ...record, refused: record.refused.filter((one) => one.key !== key) })),

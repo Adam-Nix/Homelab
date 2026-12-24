@@ -77,17 +77,17 @@ interface PatchPanelProps {
 export function PatchPanel({ name, from, to }: PatchPanelProps) {
   const text = messages.figures;
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-sides={from && to ? 'both' : from ? 'from' : 'to'}>
       {from && (
         <>
           <Side side="from" title={text.movedFrom} moves={from} note={text.moveBasis.from(from.basis)} />
-          {from.items.length > 0 && <Cables apps={from.items.map((item) => item.app)} towards="here" />}
+          <Cables apps={from.items.map((item) => item.app)} towards="here" />
         </>
       )}
       <p className={styles.this}>{name}</p>
       {to && (
         <>
-          {to.items.length > 0 && <Cables apps={to.items.map((item) => item.app)} towards="away" />}
+          <Cables apps={to.items.map((item) => item.app)} towards="away" />
           <Side side="to" title={text.movedTo} moves={to} note={text.moveBasis.to(to.basis)} />
         </>
       )}

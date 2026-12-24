@@ -130,6 +130,19 @@ describe('home page', () => {
     expect(readDraft()).toBeNull();
   });
 
+  it('never shows half a starter when one app did not load', async () => {
+    const { api } = browser();
+    service.api = {
+      ...api,
+      listApps: (input: { query?: { q?: string } }) =>
+        /jellyfin/i.test(input.query?.q ?? '') ? Promise.reject(new Error('No.')) : api.listApps(input),
+    };
+    const user = open();
+    await screen.findByRole('button', { name: 'Immich' }, { timeout: 8000 });
+    await user.click(screen.getByRole('radio', { name: 'Office beige' }));
+    expect(readDraft()).toBeNull();
+  }, 15_000);
+
   it('shows every app in the example rack and fills out the row with blank ports', async () => {
     open();
     const example = await screen.findByRole('region', { name: 'Ada’s rack' });

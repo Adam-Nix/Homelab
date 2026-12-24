@@ -26,8 +26,8 @@ export function RackRow({ rack, viewer }: { rack: RackSummary; viewer: string | 
               <span className={styles.common}>{text.inCommon(sharedWithYou)}</span>
             )}
           </p>
-          {bio && <p className={styles.bio}>{bio}</p>}
           {owner.sample && <p className={styles.sample}>{text.sample}</p>}
+          {bio && <p className={styles.bio}>{bio}</p>}
         </div>
         <div className={styles.rack} data-finish={finish}>
           {topApps.length > 0 ? (
