@@ -79,6 +79,7 @@ The name of the product is in `src/app.config.ts` and nowhere else.
 - [Building the service](docs/backend-handoff.md), with its [OpenAPI file](docs/openapi.json) and [schema](docs/backend-schema.sql)
 - [Offline and updates](docs/service-worker.md)
 - [Accessibility checks for a person to run](docs/accessibility-manual-tests.md)
+- [Lighthouse reports](docs/reports/lighthouse), all 100 on the last run
 - [Reviews](docs/reviews) and [ideas](docs/ideas.md)
 
 The font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font License (`public/fonts/OFL.txt`).
