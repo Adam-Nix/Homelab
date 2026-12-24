@@ -133,6 +133,9 @@
     font-weight: var(--weight-label);
     line-height: 1.08;
     text-wrap: balance;
+
+    /* A long word at a large text size breaks, where it would otherwise push the page sideways. */
+    overflow-wrap: anywhere;
   }
 
   h1 {

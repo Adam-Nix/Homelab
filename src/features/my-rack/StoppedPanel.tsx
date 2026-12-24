@@ -132,7 +132,9 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
             busy={busy}
             onClick={() => {
               onGone();
-              void run({ kind: 'restore', stoppedId: item.id }, messages.failed.undo(name));
+              void run({ kind: 'restore', stoppedId: item.id }, messages.failed.undo(name)).then(
+                (done) => done && say(text.restored(name)),
+              );
             }}
             data-needs-script
           >

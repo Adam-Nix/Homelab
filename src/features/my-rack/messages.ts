@@ -66,6 +66,7 @@ export const messages = {
     editShort: 'Edit reason',
     back: (name: string) => `Put it back: ${name}`,
     backShort: 'Put it back',
+    restored: (name: string) => `${name} is back in your rack.`,
     forget: (name: string) => `Forget ${name}`,
     forgetShort: 'Forget',
     forgetWarning: (name: string) => `${name} and its reason go from this list for good.`,
@@ -116,6 +117,7 @@ export const messages = {
   sync: {
     waiting: (count: number) => `${changes(count)} waiting to be sent`,
     sending: 'Sending your changes…',
+    sent: 'Your changes were sent.',
     conflict: 'Your rack also changed somewhere else, and the two don’t fit together.',
     choose: 'Choose which to keep',
     sorted: 'Your choice is made.',

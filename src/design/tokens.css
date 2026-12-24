@@ -203,8 +203,15 @@
     }
   }
 
-  /* The bar joins the end of the page when there is little height. */
+  /* A slimmer bar when there is little height, such as a phone on its side. */
   @media (width < 48rem) and (height < 26rem) {
+    :root {
+      --bar-block-end: calc(var(--target) + 2px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* With very little, the bar joins the end of the page. */
+  @media (width < 48rem) and (height < 17rem) {
     :root {
       --bar-block-end: 0px;
     }

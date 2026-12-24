@@ -120,6 +120,26 @@ describe('home page', () => {
     expect(unit('Home Assistant')).toHaveFocus();
   });
 
+  it('has Undo one Tab away after an app is taken out', async () => {
+    const user = open();
+    await waitFor(() => unit('Jellyfin'));
+    await user.click(unit('Jellyfin'));
+    await user.click(await screen.findByRole('button', { name: 'Take out of rack' }, { timeout: 5000 }));
+    expect(unit('Home Assistant')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+  });
+
+  it('tells a signed-in person above the rack that this one is for trying things', async () => {
+    const signedIn = browser();
+    await signedIn.seeded('ada');
+    service.api = signedIn.api;
+    open();
+    const line = await screen.findByText(/This one is for trying things out/);
+    await waitFor(() => rack());
+    expect(line.compareDocumentPosition(rack()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('does not store an empty rack over the starter when the apps did not load', async () => {
     const working = browser().api;
     service.api = { ...working, listApps: () => Promise.reject(new Error('down')) };

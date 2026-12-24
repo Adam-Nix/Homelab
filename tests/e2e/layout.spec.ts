@@ -265,6 +265,63 @@ test.describe('what the first review found', () => {
   });
 });
 
+test.describe('what the accessibility review found', () => {
+  for (const [name, size] of [
+    ['phone', [390, 844]],
+    ['desktop', [1280, 800]],
+  ] as const) {
+    test(`forced colours still show the current page on a ${name}`, async ({ page, context }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await resize(page, size);
+      await signIn(context, 'ada');
+      await arrive(page, context, '/explore');
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      // Computed colours are reported as written, so what is painted is read from a picture.
+      const fill = async (label: string) => {
+        const picture = await nav.getByRole('link', { name: label }).screenshot();
+        return page.evaluate(async (data) => {
+          const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+          context?.drawImage(bitmap, 0, 0);
+          return context?.getImageData(6, 6, 1, 1).data.join();
+        }, picture.toString('base64'));
+      };
+      expect(await fill('Explore')).not.toBe(await fill('My rack'));
+    });
+  }
+
+  for (const size of [
+    [667, 375],
+    [844, 390],
+  ] as const) {
+    test(`a phone on its side (${size.join('×')}) has the navigation in view`, async ({ page, context }) => {
+      await resize(page, size);
+      await signIn(context, 'ada');
+      await arrive(page, context, '/@mara');
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      await expect(nav.getByRole('link', { name: 'Explore' })).toBeInViewport({ ratio: 1 });
+      await page.mouse.wheel(0, 600);
+      await expect(nav.getByRole('link', { name: 'Explore' })).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('with very little height the bar does not cover the page', async ({ page, context }) => {
+    await resize(page, [320, 200]);
+    await arrive(page, context, '/@mara');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    expect(await nav.evaluate((node) => getComputedStyle(node).position)).toBe('static');
+  });
+
+  test('the home rack keeps the width to itself on an upright tablet', async ({ page, context }) => {
+    await resize(page, [820, 1180]);
+    await arrive(page, context, '/');
+    const rack = await page.getByRole('list', { name: /practice rack/ }).boundingBox();
+    const add = await page.getByRole('heading', { name: 'Add an app' }).boundingBox();
+    expect(add?.y ?? 0).toBeGreaterThan((rack?.y ?? 0) + (rack?.height ?? 0));
+  });
+});
+
 test.describe('what the review of the whole site found', () => {
   const usual = [
     [390, 844],

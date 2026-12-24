@@ -183,12 +183,15 @@
     max-inline-size: var(--measure);
   }
 
-  @container main (inline-size >= 40rem) {
+  /* Any narrower and the rack wraps its names while the add buttons stack beside it. */
+  @container main (inline-size >= 48rem) {
     .try {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: var(--s5);
     }
+  }
 
+  @container main (inline-size >= 40rem) {
     .stories li {
       grid-template-columns: 12rem minmax(0, 1fr);
       align-items: start;

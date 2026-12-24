@@ -64,6 +64,43 @@ describe('SyncStatus', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 changes waiting to be sent');
   });
 
+  function Retrying() {
+    const [sent, setSent] = useState({ waiting: 1, syncing: false });
+    return (
+      <>
+        <button onClick={() => setSent({ waiting: 1, syncing: true })}>retry</button>
+        <button onClick={() => setSent({ waiting: 1, syncing: false })}>fail</button>
+        <button onClick={() => setSent({ waiting: 2, syncing: false })}>another</button>
+        <button onClick={() => setSent({ waiting: 0, syncing: false })}>through</button>
+        <Told {...sent} />
+      </>
+    );
+  }
+  let Told: (sent: Pick<MyRackState, 'waiting' | 'syncing'>) => React.ReactNode;
+
+  it('says once that a change waits, and then that it was sent', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { user } = show((state) => {
+      Told = (sent) => <SyncStatus state={{ ...state, ...sent }} />;
+      return <Retrying />;
+    });
+    const line = screen.getByRole('status');
+    const press = (name: string) => user.click(screen.getByRole('button', { name }));
+    expect(line).toHaveTextContent('1 change waiting to be sent');
+    await press('retry');
+    expect(line).toHaveTextContent('1 change waiting to be sent');
+    await press('fail');
+    await press('another');
+    expect(line).toHaveTextContent('2 changes waiting to be sent');
+    await press('through');
+    expect(line).toHaveTextContent('Your changes were sent.');
+  });
+
+  it('says nothing about sending when nothing was said to be waiting', () => {
+    open({ waiting: 0 });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   it('moves focus to the status line once a version is kept', async () => {
     function Clash({ state }: { state: MyRackState }) {
       const [conflict, setConflict] = useState<MyRackState['conflict']>({ mine: rack, theirs: rack });

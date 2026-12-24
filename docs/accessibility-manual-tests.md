@@ -41,7 +41,7 @@ Open `/@ada`.
 
 Open "My rack" as a sample person.
 
-- [ ] Move down says the new position, such as "Jellyfin, now 2 of 9", and you stay on the button
+- [ ] Press "Change order" first. Move down says the new position, such as "Jellyfin, now 2 of 9", and you stay on the button
 - [ ] Taking an app out is announced, and Undo and the question about why can be reached without searching
 - [ ] Ignoring the question causes no trouble
 - [ ] The character count for a note is not read on every key
