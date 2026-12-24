@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
-import { countWaiting } from '~/offline/private-data';
 import { ProblemHint } from '../auth/ProblemHint';
 import { useFocusNext } from '../auth/use-focus-next';
 import { messages } from './messages';
@@ -27,6 +26,7 @@ export function SignOutSection({ onSignedOut }: { onSignedOut: () => void }) {
   const focusSafe = () => focusNext(() => buttons.current?.querySelector('[data-safe]'));
 
   async function ask() {
+    const { countWaiting } = await import('~/offline/private-data');
     const count = await countWaiting();
     if (count === 0) out.mutate();
     else {

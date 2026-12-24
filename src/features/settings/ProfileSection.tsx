@@ -24,7 +24,7 @@ export function ProfileSection({ settings }: { settings: Settings }) {
   const save = useSaveSettings();
   const hydrated = useHydrated();
   const focusNext = useFocusNext();
-  const privacy = usePrivacyCheck(bio);
+  const privacy = usePrivacyCheck(displayName, bio);
 
   const length = displayName.trim().length;
   const nameError = attempt > 0 && (length < 2 || length > 40) ? text.nameError : null;

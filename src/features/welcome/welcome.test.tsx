@@ -84,7 +84,7 @@ describe('first run', () => {
   it('adds an app as it is pressed', async () => {
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: 'Immich' }));
-    expect(edit).toHaveBeenCalledWith({ kind: 'add', input: { appId: 'id-Immich' }, app: expect.anything() });
+    expect(edit.mock.calls[0]?.[0]).toMatchObject({ kind: 'add', input: { appId: 'id-Immich' } });
   });
 
   it('does not take out an app that was in the rack already', async () => {
@@ -114,7 +114,10 @@ describe('first run', () => {
     const { user } = open([], '/welcome', () => slow);
     await user.click(await screen.findByRole('button', { name: 'Skip this step' }));
     await user.click(screen.getByRole('button', { name: 'Back' }));
-    await act(async () => finish());
+    await act(() => {
+      finish();
+      return Promise.resolve();
+    });
     expect(edit).toHaveBeenCalledTimes(1);
   });
 

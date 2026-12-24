@@ -42,6 +42,13 @@ const box = (name: RegExp) => screen.getByRole('checkbox', { name });
 const copies = /copies an app/;
 const follows = /follows you/;
 
+/** Gives an answer and lets the page take it in. */
+const settle = (give: () => void) =>
+  act(() => {
+    give();
+    return Promise.resolve();
+  });
+
 /** A service whose answers are given by hand, in order. */
 function slowService() {
   const waiting: { resolve: (v: unknown) => void; reject: (e: Error) => void }[] = [];
@@ -63,11 +70,11 @@ describe('two quick notification changes', () => {
     await user.click(box(copies));
     await user.click(box(follows));
     expect(editSettings).toHaveBeenCalledTimes(1);
-    await act(async () => waiting[0]?.resolve(saved({ copied: false })));
+    await settle(() => waiting[0]?.resolve(saved({ copied: false })));
     // The first answer knows nothing of the second change.
     expect(box(follows)).not.toBeChecked();
     await vi.waitFor(() => expect(editSettings).toHaveBeenCalledTimes(2));
-    await act(async () => waiting[1]?.resolve(saved({ copied: false, followed: false })));
+    await settle(() => waiting[1]?.resolve(saved({ copied: false, followed: false })));
     expect(box(copies)).not.toBeChecked();
     expect(box(follows)).not.toBeChecked();
   });
@@ -76,7 +83,7 @@ describe('two quick notification changes', () => {
     const { editSettings, waiting, user } = slowService();
     await user.click(box(copies));
     await user.click(box(follows));
-    await act(async () => waiting[0]?.reject(new OfflineError('gone')));
+    await settle(() => waiting[0]?.reject(new OfflineError('gone')));
     expect(box(copies)).toBeChecked();
     expect(box(follows)).not.toBeChecked();
     expect(screen.getByText(/^You’re offline/)).toBeVisible();
