@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { Visibility } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
@@ -10,7 +10,7 @@ import type { RackEdit } from '~/offline/rack-edit';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
 import { PublicCaution } from '../privacy-check/PublicCaution';
-import { AppsStep } from './AppsStep';
+import { AppsStep, type Unsaved } from './AppsStep';
 import { DoneStep } from './DoneStep';
 import { HardwareStep } from './HardwareStep';
 import { messages } from './messages';
@@ -25,7 +25,13 @@ function useStep() {
   const navigate = useNavigate();
   const asked = Number(search.get('step') ?? 1);
   const step = Number.isInteger(asked) && asked >= 1 && asked <= last ? asked : 1;
-  return { step, go: (to: number) => void navigate(`?step=${to}`) };
+  const go = (to: number) => {
+    // Whatever else the address carries, such as the way back, goes along.
+    const kept = new URLSearchParams(search);
+    kept.set('step', String(to));
+    void navigate(`?${kept.toString()}`);
+  };
+  return { step, go };
 }
 
 export function WelcomePage() {
@@ -39,6 +45,7 @@ export function WelcomePage() {
   const formId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [unsaved, setUnsaved] = useState<Unsaved[]>([]);
   const [waiting, setWaiting] = useState(false);
   const [chosen, setChosen] = useState<Visibility | null>(null);
   const visibility = chosen ?? mine.rack.visibility;
@@ -89,7 +96,7 @@ export function WelcomePage() {
         </h2>
         {waiting && <Hint>{mine.keptAfterReload ? messages.waiting : messages.unkept}</Hint>}
         {step < 3 && mine.rack.visibility === 'public' && <Hint>{messages.publicForNow}</Hint>}
-        {step === 1 && <AppsStep mine={mine} before={before} />}
+        {step === 1 && <AppsStep mine={mine} before={before} onUnsaved={setUnsaved} />}
         {step === 2 && (
           <HardwareStep
             rack={mine.rack}
@@ -125,6 +132,12 @@ export function WelcomePage() {
           </form>
         )}
         {step === last && <DoneStep rack={mine.rack} />}
+        {unsaved.map(({ key, name, error: problem }) => (
+          <Fragment key={key}>
+            {name !== null && <Hint tone="error">{messages.apps.notSaved(name)}</Hint>}
+            <ProblemHint error={problem} />
+          </Fragment>
+        ))}
         {error !== null && <ProblemHint error={error} />}
       </section>
       <div className={styles.actions}>

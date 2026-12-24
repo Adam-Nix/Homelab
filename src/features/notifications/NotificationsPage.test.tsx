@@ -41,6 +41,13 @@ const open = (items: Notification[], nextCursor: string | null = null) => {
 const sentences = () => screen.getAllByRole('listitem').map((item) => item.querySelector('p')?.textContent);
 
 describe('notifications', () => {
+  it('accounts for the people it does not name', async () => {
+    open([entry('2', ['Nadia', 'Freya', 'Priya'], 2), entry('1', ['Tomek', 'Mara', 'Ada'])]);
+    await screen.findByRole('list', { name: 'Notifications, newest first' });
+    const lines = screen.getAllByRole('listitem').map((one) => one.querySelectorAll('p')[1]?.textContent);
+    expect(lines).toEqual(['With Freya, Priya and 2 more', 'With Mara, Ada']);
+  });
+
   it('words one, two, three and many people', async () => {
     open([
       entry('4', ['Tomek']),
