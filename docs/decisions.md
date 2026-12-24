@@ -51,3 +51,4 @@ Newest last. Each says what was chosen, why, and what it costs.
 36. **A display name may be a real one, so only addresses, hosts and secrets are questioned,** as in the bio.
 37. **Only a rack carries a version (`ETag`).** Settings, want to try and follows are one person's short lists and switches, where the last change winning loses nothing worth a dialog. For the same reason the want-to-try and following lists come whole, not in pages.
 38. **Nobody is asked about push messages on the settings page until they are allowed.** Before that there can be no subscription, and asking crashes a page in WebKit's Linux build.
+39. **Fonts come from the saved copy first, with no check behind it.** The brief suggests using the copy while asking for a newer one. A font's file never changes under the same name here, so asking would only cost data. The catalogue does work that way.
