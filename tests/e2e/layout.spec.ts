@@ -83,8 +83,23 @@ async function arrive(page: Page, context: BrowserContext, path: string) {
   await page.waitForLoadState('networkidle');
 }
 
-const resize = (page: Page, [width, height]: readonly [number, number]) =>
-  page.setViewportSize({ width, height });
+/**
+ * Safari's engine leaves a few boxes at their old width when the window changes size,
+ * until the page is drawn anew. A page opened at that size is right, and that is what
+ * these checks are about, so there the page is drawn anew.
+ */
+async function resize(page: Page, [width, height]: readonly [number, number]) {
+  await page.setViewportSize({ width, height });
+  if (page.context().browser()?.browserType().name() !== 'webkit') return;
+  await page.evaluate(() => {
+    const { body } = document;
+    const top = window.scrollY;
+    body.style.display = 'none';
+    body.getBoundingClientRect();
+    body.style.display = '';
+    window.scrollTo(0, top);
+  });
+}
 
 /** A stylesheet the content policy allows, unlike an added `<style>` element. */
 const applyStyles = (page: Page, css: string) =>

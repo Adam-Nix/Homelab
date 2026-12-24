@@ -59,13 +59,13 @@ export function SyncStatus({ state }: { state: MyRackState }) {
     if (chosen && !conflict) line.current?.focus();
   }, [chosen, conflict]);
 
-  // A change that goes straight through is not worth a mention.
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setDone(''), 8000);
     return () => clearTimeout(timer);
   }, [done]);
 
+  // A change that goes straight through is not worth a mention.
   const news = !online || refused.length > 0 || slow;
   /*
    * Once told that changes are waiting, the person hears nothing more until the
