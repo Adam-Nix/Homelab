@@ -22,7 +22,7 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/apps/jellyfin');
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: /^(Follow|Unfollow)/ }).press('Enter');
+    await page.getByRole('button', { name: /follow/i }).press('Enter');
     await expect(page.getByRole('button', { name: 'Close message' })).toBeVisible();
     // Past the undo and back, then on to the end of the page.
     for (let presses = 0; presses < 3; presses += 1) await page.keyboard.press('Tab');

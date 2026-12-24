@@ -191,18 +191,16 @@ test.describe('beside the rack', () => {
     await expect(button(page, 'More')).toBeFocused();
   });
 
-  test('undo still acts on the same person after moving to another rack', async ({ page, context }) => {
+  test('a message does not follow to another rack', async ({ page, context }) => {
     await signIn(context, 'oskar');
     await open(page, '/@bo?app=adguard-home');
     await choose(page, 'Mute');
     await expect(page.getByText('Bo is muted.')).toBeVisible();
     await page.getByRole('region', { name: 'AdGuard Home' }).getByRole('link', { name: 'Jules' }).click();
     await expect(heading(page, 'Jules’ rack')).toBeVisible();
-    await button(page, 'Undo').click();
-    await expect(page.getByText('Bo is no longer muted')).toBeVisible();
+    await expect(page.getByText('Bo is muted.')).toBeHidden();
     await open(page, '/@bo');
-    await button(page, 'More').click();
-    await expect(button(page, 'Mute')).toBeVisible();
+    await choose(page, 'Unmute');
   });
 
   test('someone you block can be unblocked, and cannot be followed meanwhile', async ({ page, context }) => {
