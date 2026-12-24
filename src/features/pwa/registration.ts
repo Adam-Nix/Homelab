@@ -66,31 +66,11 @@ export async function applyUpdate() {
   waiting.postMessage({ type: 'skip-waiting' } satisfies PageMessage);
 }
 
-/** The worker asks the service itself who is signed in, so a stale page cannot mislead it. */
-export async function askToCheckAccount() {
+/** Says something to the worker, once there is one. */
+export async function tellWorker(message: PageMessage) {
   if (!('serviceWorker' in navigator)) return;
   const { active } = await navigator.serviceWorker.ready;
-  active?.postMessage({ type: 'check-account' } satisfies PageMessage);
-}
-
-/**
- * Asks the worker to keep the page being shown, so that it opens with no
- * connection however it was reached. Left until things have been quiet, and not
- * done at all for someone saving data.
- */
-export function keepThisPage() {
-  const { connection } = navigator as { connection?: { saveData?: boolean } }; // Not in every browser.
-  if (!('serviceWorker' in navigator) || connection?.saveData) return;
-  const path = location.pathname + location.search;
-  const ask = async () => {
-    const { active } = await navigator.serviceWorker.ready;
-    active?.postMessage({ type: 'keep-page', path } satisfies PageMessage);
-  };
-  // Safari has no idle callback.
-  setTimeout(
-    () => ('requestIdleCallback' in window ? requestIdleCallback(() => void ask()) : void ask()),
-    2000,
-  );
+  active?.postMessage(message);
 }
 
 /**

@@ -191,12 +191,10 @@ test('shared text is handed to the page once and never reaches the server', asyn
           navigator.serviceWorker.controller?.postMessage({ type: 'take-shared-text' }, [port2]);
         }),
     );
-  const stored = async () => (await savedEntries(page)).map((one) => one.body).join();
-  // Only the image name is written down, and only until the text is taken.
-  expect(await stored()).not.toContain('s3cret-9c1');
-  expect(await take()).toContain('s3cret-9c1');
+  const stored = (await savedEntries(page)).map((one) => one.body).join();
+  expect(stored).not.toContain('marker-7f3a');
+  expect(await take()).toContain('marker-7f3a');
   expect(await take()).toBeNull();
-  expect(await stored()).not.toContain('marker-7f3a');
 
   // As the system share sheet does it: the page that opens has the text filled in.
   await page.evaluate(() => {
@@ -213,20 +211,11 @@ test('shared text is handed to the page once and never reaches the server', asyn
   await expect(page.getByRole('textbox')).toHaveValue('image: nginx:1');
 });
 
-test('text shared while signed out is still there after signing in', async ({ page, context }) => {
+test('someone signed out is told that what they shared is not kept', async ({ page }) => {
   await openControlled(page, '/help');
-  await page.evaluate(async () => {
-    const form = new FormData();
-    form.set('text', 'services:\n  a:\n    image: nginx:1\n');
-    await fetch('/share-target', { method: 'POST', body: form });
-  });
-  // As a browser does when the app is left alone while you fetch the e-mail.
-  const devtools = await context.newCDPSession(page);
-  await devtools.send('ServiceWorker.enable');
-  await devtools.send('ServiceWorker.stopAllWorkers');
-  await signIn(page, 'mara');
   await page.goto('/share-target');
-  await expect(page.getByRole('textbox')).toHaveValue('services:\n  app1:\n    image: nginx:1\n');
+  await expect(page.getByText('share it again after you sign in')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
 
 test('a pushed message shows fixed wording and ignores anything else', async ({ page, context }) => {

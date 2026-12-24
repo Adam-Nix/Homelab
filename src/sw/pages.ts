@@ -5,7 +5,7 @@
  */
 const rack = ['/v1/me/rack'];
 
-const signedIn: Partial<Record<string, readonly string[]>> = {
+export const signedIn: Partial<Record<string, readonly string[]>> = {
   '/my-rack': rack,
   '/my-rack/add': rack,
   '/my-rack/import': rack,

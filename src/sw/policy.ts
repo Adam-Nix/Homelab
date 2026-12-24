@@ -1,4 +1,7 @@
 /** What may be kept on this device, and how. Pure, so that it can be tested on its own. */
+import { appConfig } from '~/app.config';
+import { cacheNames } from './names';
+
 export type Kind =
   /** Left to the browser entirely. */
   | 'untouched'
@@ -58,6 +61,32 @@ export function classify({ method, url, mode }: Asked, origin: string): Kind {
   if (method !== 'GET' || url.origin !== origin) return 'untouched';
   if (mode === 'navigate') return classifyPage(url);
   return under(url.pathname, '/v1') ? classifyData(url) : 'untouched';
+}
+
+export interface Store {
+  cacheName: string;
+  max: number;
+}
+
+const { offlineRacks } = appConfig;
+const data: Store = { cacheName: cacheNames.data, max: 60 };
+
+/** Where each kind of answer about a person is kept. The catalogue has rules of its own. */
+export const stores = {
+  page: { cacheName: cacheNames.pages, max: 30 },
+  'rack-page': { cacheName: cacheNames.rackPages, max: offlineRacks },
+  rack: { cacheName: cacheNames.racks, max: offlineRacks },
+  session: data,
+  data,
+} satisfies Partial<Record<Kind, Store>>;
+
+/**
+ * Where the answer to a request is kept, or nothing if it must not be. The one
+ * rule both for what a page asks for and for what the worker fetches itself.
+ */
+export function storeFor(asked: Asked, origin: string): Store | undefined {
+  const kept: Partial<Record<Kind, Store>> = stores;
+  return kept[classify(asked, origin)];
 }
 
 /** Only a complete, successful answer that does not forbid it is ever kept. */

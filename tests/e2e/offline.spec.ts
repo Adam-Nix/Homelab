@@ -581,16 +581,3 @@ test('a rack reached through Explore loads again with no connection, and goes on
   await signOut(page);
   await expect.poll(() => privateOnes(page)).toEqual([]);
 });
-
-test('nothing extra is fetched for someone saving data', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
-  });
-  await openControlled(page, '/help');
-  await signIn(page, 'mara');
-  await page.goto('/my-rack');
-  await nav(page, 'Want to try').click();
-  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/wants');
-  await page.waitForTimeout(3000);
-  expect(await savedPaths(page)).not.toContain('private-pages /want-to-try');
-});

@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { forgetAccount, noteAccount } from './account';
 import { fakeCaches } from './fake-caches';
+import { signedIn } from './pages';
+import { storeFor } from './policy';
 
 // Build-time and worker globals that the module reads as it loads.
 vi.hoisted(() => {
@@ -48,6 +50,31 @@ describe('making a shown page whole', () => {
     await keepPage('/@rowan?key=secret');
     await keepPage('/join/CODE');
     await keepPage('/help');
+    expect(asked).toEqual([]);
+  });
+
+  it('keeps every page of yours exactly where it would be kept if asked for', async () => {
+    const origin = 'https://rack.example';
+    for (const [path, answers = []] of Object.entries(signedIn)) {
+      vi.stubGlobal('caches', fakeCaches());
+      await noteAccount('mara', nothing);
+      await keepPage(path);
+      const asks = [{ path, mode: 'navigate' }, ...answers.map((one) => ({ path: one, mode: 'cors' }))];
+      for (const { path: address, mode } of asks) {
+        const store = storeFor({ method: 'GET', url: new URL(address, origin), mode }, origin);
+        expect(store, address).toBeDefined();
+        expect(await kept(store?.cacheName ?? ''), address).toContain(address);
+      }
+      const all = await Promise.all((await caches.keys()).map(kept));
+      // The account record, and nothing beyond what the page would have asked for.
+      expect(all.flat(), path).toHaveLength(asks.length + 1);
+    }
+  });
+
+  it('fetches nothing for someone saving data', async () => {
+    await noteAccount('mara', nothing);
+    vi.stubGlobal('navigator', { connection: { saveData: true } });
+    await keepPage('/want-to-try');
     expect(asked).toEqual([]);
   });
 

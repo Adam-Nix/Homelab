@@ -10,7 +10,7 @@ import { readPageMessage, sameOriginPath } from './messages';
 import { endPushSubscription, handlePush } from './push';
 import { forgetAccount } from './account';
 import { checkAccount, handleRequests, keepPage, shellCache, watchChanges } from './routes';
-import { handleShare, sweepShared, takeShared } from './share';
+import { handleShare, takeHeld } from './share';
 import { saved } from './store';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] };
@@ -59,20 +59,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const quietFor = 2000;
+
 self.addEventListener('message', (event) => {
   const message = readPageMessage(event.data);
   // Only pages of this site can reach the worker, and only for these things.
   if (message?.type === 'skip-waiting') void self.skipWaiting();
   if (message?.type === 'check-account') {
-    event.waitUntil(Promise.all([checkAccount(), sweepShared()]).catch(() => undefined));
+    event.waitUntil(checkAccount().catch(() => undefined));
   }
   if (message?.type === 'keep-page') {
     const path = sameOriginPath(message.path, self.location.origin);
-    if (path) event.waitUntil(keepPage(path).catch(() => undefined));
+    // Left until the page has had what it needs itself.
+    const later = new Promise((resolve) => setTimeout(resolve, quietFor));
+    if (path) event.waitUntil(later.then(() => keepPage(path)).catch(() => undefined));
   }
-  if (message?.type === 'take-shared-text') {
-    event.waitUntil(takeShared().then((text) => event.ports[0]?.postMessage(text)));
-  }
+  if (message?.type === 'take-shared-text') event.ports[0]?.postMessage(takeHeld());
   if (message?.type === 'forget-account') {
     const reply = (done: boolean) => event.ports[0]?.postMessage(done);
     event.waitUntil(

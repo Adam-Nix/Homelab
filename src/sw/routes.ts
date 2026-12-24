@@ -2,7 +2,6 @@
 import { ExpirationPlugin } from 'workbox-expiration';
 import { registerRoute } from 'workbox-routing';
 import { NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
-import { appConfig } from '~/app.config';
 import {
   changedAt,
   currentEpoch,
@@ -14,7 +13,17 @@ import {
   supersede,
 } from './account';
 import { cacheNames, storedAtHeader } from './names';
-import { type Kind, classify, isGone, isPrivateAddress, isStorable, pageKey } from './policy';
+import {
+  type Kind,
+  type Store,
+  classify,
+  isGone,
+  isPrivateAddress,
+  isStorable,
+  pageKey,
+  storeFor,
+  stores,
+} from './policy';
 import { endPushSubscription } from './push';
 import { wholeOf } from './pages';
 import { dropShared } from './share';
@@ -28,8 +37,6 @@ export const shellCache = `${cacheNames.shellPrefix}${SW_VERSION}`;
 
 const networkTimeoutSeconds = 4;
 const matchOptions = { ignoreVary: true };
-const { offlineRacks } = appConfig;
-const limits = { data: 60, pages: 30 };
 
 const rackPath = (handle: string) => `/v1/racks/${handle}`;
 
@@ -43,10 +50,8 @@ async function dropRack(handle: string) {
   await Promise.all([discardWhere(cacheNames.racks, is), discardWhere(cacheNames.rackPages, is)]);
 }
 
-interface Wanted {
+interface Wanted extends Store {
   path: string;
-  cacheName: string;
-  max: number;
   startedIn: number;
   /** Fetch it even when there is a copy already. */
   again?: boolean;
@@ -71,22 +76,25 @@ async function fetchAndKeep({ path, cacheName, max, startedIn, again, gone }: Wa
 /** Your own rack is worth having offline before you first open it that way. */
 export async function warmOwnRack() {
   const startedIn = currentEpoch();
-  const { data, pages } = cacheNames;
   await Promise.all([
-    fetchAndKeep({ path: '/v1/me/rack', cacheName: data, max: limits.data, startedIn, again: true }),
-    fetchAndKeep({ path: '/my-rack', cacheName: pages, max: limits.pages, startedIn }),
+    fetchAndKeep({ path: '/v1/me/rack', ...stores.data, startedIn, again: true }),
+    fetchAndKeep({ path: '/my-rack', ...stores.page, startedIn }),
   ]);
 }
 
 /**
  * Makes a page that has been shown whole on this device, however it was reached:
- * the page itself and what it asks for. Only what is missing is fetched.
+ * the page itself and what it asks for. Only what is missing is fetched, and not
+ * for someone saving data.
  */
 export async function keepPage(path: string) {
+  const { connection } = navigator as { connection?: { saveData?: boolean } }; // Not in every browser.
   const url = new URL(path, self.location.origin);
-  const kind = classify({ method: 'GET', url, mode: 'navigate' }, self.location.origin);
   const whole = wholeOf(url.pathname);
-  if ((kind !== 'page' && kind !== 'rack-page') || !whole) return;
+  const storeAt = (address: URL, mode: string) =>
+    storeFor({ method: 'GET', url: address, mode }, self.location.origin);
+  // An address that is itself a way in is left alone altogether.
+  if (connection?.saveData || !whole || !storeAt(url, 'navigate')) return;
   if (!(await readAccount())) await checkAccount();
   const account = await readAccount();
   // Your own pages answer a visitor with a refusal, so there is nothing to ask for.
@@ -94,19 +102,16 @@ export async function keepPage(path: string) {
   const startedIn = currentEpoch();
   const { handle } = whole;
   const gone = handle ? () => dropRack(handle) : undefined;
-  const [pages, data] = handle
-    ? [
-        { cacheName: cacheNames.rackPages, max: offlineRacks },
-        { cacheName: cacheNames.racks, max: offlineRacks },
-      ]
-    : [
-        { cacheName: cacheNames.pages, max: limits.pages },
-        { cacheName: cacheNames.data, max: limits.data },
-      ];
-  await Promise.all([
-    fetchAndKeep({ path: url.pathname, ...pages, startedIn, gone }),
-    ...whole.data.map((one) => fetchAndKeep({ path: one, ...data, startedIn, gone })),
-  ]);
+  const wanted = [
+    { address: url.pathname, mode: 'navigate' },
+    ...whole.data.map((address) => ({ address, mode: 'cors' })),
+  ];
+  await Promise.all(
+    wanted.map(({ address, mode }) => {
+      const store = storeAt(new URL(address, self.location.origin), mode);
+      return store ? fetchAndKeep({ path: address, ...store, startedIn, gone }) : Promise.resolve();
+    }),
+  );
 }
 
 /**
@@ -179,14 +184,14 @@ interface Handled {
   request: Request;
 }
 
-function dataStrategy(cacheName: string, max: number, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
+function dataStrategy({ cacheName, max }: Store, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
   // Past the browser's own cache: there, a second request for an address waits for the first,
   // so one that hangs would hold back every later one.
   const strategies = networkFirst(cacheName, { max, label: true, ...extra }, { cache: 'no-store' });
   return async (options: Handled) => (await pick(cacheName, strategies, options.request.url)).handle(options);
 }
 
-function pageStrategy(cacheName: string, max: number, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
+function pageStrategy({ cacheName, max }: Store, extra: Partial<Parameters<typeof keeping>[1]> = {}) {
   const strategies = networkFirst(cacheName, { max, key: pageKey, mark: true, ...extra });
   return async (options: Handled) => {
     const strategy = await pick(cacheName, strategies, pageKey(options.request.url));
@@ -199,8 +204,7 @@ function keepRackData(request: Request, startedIn: number) {
   const handle = handleOf(request.url);
   return fetchAndKeep({
     path: rackPath(handle),
-    cacheName: cacheNames.racks,
-    max: offlineRacks,
+    ...stores.rack,
     startedIn,
     again: true,
     gone: () => dropRack(handle),
@@ -210,9 +214,9 @@ function keepRackData(request: Request, startedIn: number) {
 const goneRack = (request: Request) => dropRack(handleOf(request.url));
 
 export function handleRequests() {
-  const data = dataStrategy(cacheNames.data, limits.data);
-  const session = dataStrategy(cacheNames.data, limits.data, { observe: observeAccount });
-  const racks = dataStrategy(cacheNames.racks, offlineRacks, { gone: goneRack });
+  const data = dataStrategy(stores.data);
+  const session = dataStrategy(stores.session, { observe: observeAccount });
+  const racks = dataStrategy(stores.rack, { gone: goneRack });
   const visitorCatalogue = new StaleWhileRevalidate({
     cacheName: cacheNames.catalogue,
     matchOptions,
@@ -233,8 +237,8 @@ export function handleRequests() {
     session,
     rack: racks,
     data,
-    page: pageStrategy(cacheNames.pages, limits.pages),
-    'rack-page': pageStrategy(cacheNames.rackPages, offlineRacks, {
+    page: pageStrategy(stores.page),
+    'rack-page': pageStrategy(stores['rack-page'], {
       allow: (request) => !new URL(request.url).searchParams.has('app'),
       kept: keepRackData,
       gone: goneRack,
@@ -288,7 +292,8 @@ export function watchChanges() {
     async ({ request }) => {
       const response = await fetch(request);
       if (response.ok) {
-        await Promise.all([forgetAccount(endPushSubscription), dropShared()]).catch(() => undefined);
+        dropShared();
+        await forgetAccount(endPushSubscription).catch(() => undefined);
       }
       return response;
     },
