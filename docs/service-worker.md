@@ -57,8 +57,17 @@ asked-for address, because the page would not match the address bar.
 
 ## How one account never sees another’s copy
 
-`Vary: Cookie` does not help here: a worker cannot see cookies, so cache matching cannot tell two
-accounts apart. Safety comes from deleting instead.
+Pages and their data are sent with `Vary: Cookie`, for the browser's own cache: without it the Back
+button can show a page made before signing out. It does nothing for the worker, which cannot see
+cookies, so every cache lookup there ignores `Vary` and safety comes from deleting instead.
+
+The browser's back/forward cache keeps a live page and reads no headers. The app hides a page that
+shows someone as it goes into that cache. When it comes back it is shown again only if the device's
+marks still name the same account, and loaded again otherwise (`watchForReturn` in `src/offline`).
+
+API answers are fetched past the browser's cache (`no-store`). There, a second request for an address
+waits for the first, so one request that hangs would hold back every later one, including the check
+made before a waiting edit is sent.
 
 - Everything about a person is in a cache starting `private-`.
 - The worker records the last handle it saw (`private-account`). It learns it only from the service: a

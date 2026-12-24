@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { queries } from '~/api/queries';
-import { watchForClearing } from './cleared';
+import { watchForClearing, watchForReturn } from './cleared';
 import { marks } from './marks';
 
 /**
@@ -24,6 +24,16 @@ export function useAccountGuard(): void {
   const handle = live ? (data.data.person?.handle ?? null) : undefined;
 
   useEffect(() => watchForClearing(client), [client]);
+  useEffect(() => watchForReturn(client), [client]);
+
+  // What is waiting does not depend on the page's own session answer, which may be a saved
+  // copy just as the connection returns. The store asks for itself before it sends, tries
+  // again until it can, and listens for the connection.
+  useEffect(() => {
+    const last = marks.lastSeen();
+    if (!last || marks.signedOut() || marks.clearPending()) return;
+    void import('./store').then(({ accountStore }) => accountStore(last, client));
+  }, [client]);
 
   useEffect(() => {
     if (handle === undefined) return;

@@ -116,3 +116,36 @@ it('gives up after 15 seconds at most', async () => {
 it('refuses to start in real mode without the service’s address', async () => {
   await expect(gateway('')).rejects.toThrow('API_ORIGIN');
 });
+
+/** A body of this many bytes that never says how long it is. */
+function endless(bytes: number) {
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent >= bytes) {
+        controller.close();
+        return;
+      }
+      sent += 64_000;
+      controller.enqueue(new Uint8Array(64_000));
+    },
+  });
+  return { body, sent: () => sent };
+}
+
+it.each(['mock', 'real'])('stops reading a body over the limit and answers 413 (%s)', async (mode) => {
+  const answer = await gateway();
+  vi.stubEnv('API_MODE', mode);
+  vi.resetModules();
+  const { answer: fresh } = await import('./gateway.server');
+  const huge = endless(50_000_000);
+  const request = new Request('http://app.test/v1/auth/email-links', {
+    method: 'POST',
+    body: huge.body,
+    duplex: 'half',
+  } as RequestInit);
+  const reply = await (mode === 'mock' ? fresh : answer)(request);
+  expect(reply.status).toBe(413);
+  expect(huge.sent()).toBeLessThan(1_500_000);
+  expect(seen).toEqual([]);
+});

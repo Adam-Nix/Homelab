@@ -16,6 +16,10 @@ const privateOnes = async (page: Parameters<typeof savedEntries>[0]) =>
     ({ cache }) => cache.startsWith('private-') && cache !== 'private-account',
   );
 
+/** The saved answer about who is here. A visitor's can be there before the sign-in one is. */
+const savedSession = async (page: Parameters<typeof savedEntries>[0]) =>
+  (await savedEntries(page)).find(({ path }) => path === '/v1/session')?.body ?? '';
+
 test('a rack you looked at opens with no connection and says it is a saved copy', async ({
   page,
   context,
@@ -77,7 +81,7 @@ test('the offline page knows you are signed in', async ({ page, context, own }) 
   await openControlled(page, '/help');
   await signIn(page, 'mara');
   await page.reload();
-  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/session');
+  await expect.poll(() => savedSession(page)).toContain('"handle":"mara"');
   await goOffline(context, own);
   await page.goto('/want-to-try');
   await expect(page).toHaveURL(/\/offline/);
@@ -125,10 +129,14 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   // Back online while on the offline page, where nothing else would send it.
   await page.goto(`${proxy.url}/never-opened`);
   await expect(page).toHaveURL(/\/offline/);
+  // The connection is often poor just as it returns: here the first question about who is
+  // signed in gets no answer in time, and the worker answers it from the saved copy.
+  void proxy.hold('/v1/session');
   proxy.cut(false);
   await setOffline(context, false);
-  const onServer = () => page.evaluate(async () => (await fetch('/v1/me/rack')).text());
-  await expect.poll(onServer).toContain('Written with no signal');
+  // Asked of the server itself, not through the page, where the worker could answer.
+  const onServer = async () => (await context.request.get(`${proxy.url}/v1/me/rack`)).text();
+  await expect.poll(onServer, { timeout: 20_000 }).toContain('Written with no signal');
 
   // A real sign-out still clears it.
   await signOut(page);
@@ -301,7 +309,7 @@ test('no saved copy holds the token that guards changes', async ({ page }) => {
   await signIn(page, 'mara');
   await page.reload();
   await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
-  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/session');
+  await expect.poll(() => savedSession(page)).toContain('"handle":"mara"');
   await page.goto('/about');
   await expect.poll(() => savedPaths(page)).toContain('private-pages /about');
   const token = await page.evaluate(
@@ -409,3 +417,91 @@ test('the page can ask the worker to forget, and hears back', async ({ page }) =
   expect(confirmed).toBe(true);
   expect((await privateOnes(page)).map((one) => one.path)).toEqual([]);
 });
+
+/** Her rack as her own editor lists it. Another person's has another name. */
+const herRack = (page: Page) => page.getByRole('list', { name: /Mara’s rack/ });
+
+/** What only Mara may see on the two pages the Back test goes back to. */
+const marasOwn = (page: Page) =>
+  page.getByText('mara@example.test').or(page.getByRole('button', { name: /Immich/ }));
+
+for (const workers of ['allow', 'block'] as const) {
+  for (const next of [null, 'rowan']) {
+    test(`Back after signing out shows nothing of hers (workers ${workers}, then ${next ?? 'nobody'})`, async ({
+      browser,
+      own,
+    }) => {
+      const context = await browser.newContext({ baseURL: own.url, serviceWorkers: workers });
+      const page = await context.newPage();
+      if (workers === 'allow') await openControlled(page, '/help');
+      else await page.goto('/help');
+      await signIn(page, 'mara');
+      await page.goto('/my-rack');
+      await expect(marasOwn(page).first()).toBeVisible();
+      await page.goto('/settings');
+      await expect(marasOwn(page).first()).toBeVisible();
+      await page.goto('/about');
+
+      await signOut(page);
+      if (next) await signIn(page, next);
+      await page.goBack();
+      await expect(page).toHaveURL('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(marasOwn(page)).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL('/my-rack');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(herRack(page)).toHaveCount(0);
+      await context.close();
+    });
+  }
+}
+
+for (const next of [null, 'rowan']) {
+  test(`a page the browser kept alive is loaded again once it is not hers (then ${next ?? 'nobody'})`, async ({
+    playwright,
+    browserName,
+    own,
+  }) => {
+    // Playwright turns Chromium's back/forward cache off unless told not to.
+    const kept = browserName === 'chromium';
+    const browser = await playwright[browserName].launch(
+      kept ? { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {},
+    );
+    const page = await browser.newPage({ baseURL: own.url });
+    await page.addInitScript(() => {
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) sessionStorage.setItem('came-back-alive', 'yes');
+      });
+    });
+    await openControlled(page, '/help');
+    await signIn(page, 'mara');
+    await page.goto('/my-rack');
+    await expect(page.getByRole('button', { name: /Immich/ })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:account'))).toBe('mara');
+    await page.goto('/about');
+    await signOut(page);
+    if (next) await signIn(page, next);
+    if (next) {
+      // What the new person's first page writes down. Writing it here keeps Chromium's copy of
+      // the old page alive: a message from another page would make it throw the copy away.
+      await page.evaluate((handle) => localStorage.setItem('homelab:account', handle), next);
+    } else {
+      // A fresh page hears that nobody is signed in and puts the device in order.
+      await page.goto('/help');
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:signed-out'))).toBe('yes');
+    }
+    // A page brought back alive fires no load event, so only the address is waited for.
+    // In one step, and without waiting: a page brought back alive fires no load event.
+    await page.evaluate((steps) => history.go(steps), next ? -1 : -2);
+    await expect(page).toHaveURL('/my-rack');
+    if (kept) {
+      const cameBack = () => page.evaluate(() => sessionStorage.getItem('came-back-alive')).catch(() => null);
+      await expect.poll(cameBack).toBe('yes');
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(herRack(page)).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-away');
+    await browser.close();
+  });
+}

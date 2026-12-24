@@ -1,4 +1,5 @@
 import { env } from '~/env.server';
+import { withinLimit } from './body.server';
 import { problemTypes } from './errors';
 
 /**
@@ -25,12 +26,20 @@ function unavailable() {
   return Response.json(problem, { status: 503, headers: { 'Content-Type': 'application/problem+json' } });
 }
 
+function tooLarge() {
+  const problem = { type: 'about:blank', title: 'That is too much to send at once', status: 413 };
+  const headers = { 'Content-Type': 'application/problem+json', Connection: 'close' };
+  return Response.json(problem, { status: 413, headers });
+}
+
 /**
  * Answers one `/v1` request, from the mock service or by passing it to the
  * real one. Everything the app asks for goes through here, so switching
  * services is a matter of configuration.
  */
-export async function answer(request: Request): Promise<Response> {
+export async function answer(incoming: Request): Promise<Response> {
+  const request = await withinLimit(incoming);
+  if (!request) return tooLarge();
   if (env.mode === 'mock') {
     const { answerFromMock } = await import('~/mock/service.server');
     return answerFromMock(request);

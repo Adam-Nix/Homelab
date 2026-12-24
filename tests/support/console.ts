@@ -9,6 +9,8 @@ const harmless = [
   /is not used because it is a cross-world service worker resource mismatch/,
   // The same, said another way.
   /\/assets\/\S+\.js was preloaded using link preload but not used/,
+  // Firefox: the font was a few seconds late on a busy machine.
+  /\/fonts\/\S+ preloaded with link preload was not used within a few seconds/,
   // Safari: a page change cut short a request to our own server.
   /^\/localhost:\d+\/\S+ due to access control checks/,
 ];
