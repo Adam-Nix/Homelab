@@ -100,10 +100,15 @@ async function catchUp(context: SyncContext, head: QueuedEdit, api: ApiClient): 
   if (reply.savedAt) return { state: 'waiting' };
   if (notOurs(context, reply)) return { state: 'sign-in' };
   if (context.cancelled()) return { state: 'done' };
-  const record = await context.queue.read(context.handle);
-  const { conflict, change } = meet(record, head, reply.data, reply.etag ?? '');
-  await context.queue.update(context.handle, change);
-  if (conflict) return { state: 'conflict', theirs: conflict };
+  const met: { conflict: ServerCopy | null } = { conflict: null };
+  // Worked out on the record as it is when written, so an edit queued meanwhile is not lost.
+  await context.queue.update(context.handle, (record) => {
+    if (!record.edits.some((one) => one.key === head.key)) return record;
+    const { conflict, change } = meet(record, head, reply.data, reply.etag ?? '');
+    met.conflict = conflict;
+    return change(record);
+  });
+  if (met.conflict) return { state: 'conflict', theirs: met.conflict };
   context.confirmed(reply, true);
   return null;
 }
@@ -138,6 +143,19 @@ async function verify(context: SyncContext): Promise<Verified | SyncEnd> {
   return { api: await pinnedApi(data.csrfToken), token: data.csrfToken };
 }
 
+/** A request did not get through. If the service asked for quiet, every later one waits too. */
+async function hold(context: SyncContext, error: unknown): Promise<SyncEnd> {
+  if (!(error instanceof ApiError) || error.status !== 429) return { state: 'waiting' };
+  const retryAfterMs = (error.problem.retryAfterSeconds ?? 30) * 1000;
+  if (!context.cancelled()) {
+    await context.queue.update(context.handle, (record) => ({
+      ...record,
+      notBefore: Date.now() + retryAfterMs,
+    }));
+  }
+  return { state: 'waiting', retryAfterMs };
+}
+
 async function failed(
   context: SyncContext,
   head: QueuedEdit,
@@ -145,16 +163,9 @@ async function failed(
   used: Verified,
 ): Promise<SyncEnd | Verified | null> {
   if (!(error instanceof ApiError)) return { state: 'waiting' };
-  const { status, problem } = error;
+  const { status } = error;
   if (status === 401) return { state: 'sign-in' };
-  if (status === 429) {
-    const retryAfterMs = (problem.retryAfterSeconds ?? 30) * 1000;
-    await context.queue.update(context.handle, (record) => ({
-      ...record,
-      notBefore: Date.now() + retryAfterMs,
-    }));
-    return { state: 'waiting', retryAfterMs };
-  }
+  if (status === 429) return hold(context, error);
   if (status === 408 || status >= 500) return { state: 'waiting' };
   if (status === 403) {
     // Another tab may have signed in again, or as someone else: neither is the edit's fault.
@@ -186,6 +197,7 @@ export async function flush(context: SyncContext): Promise<SyncEnd> {
         if ('state' in checked) return checked;
         verified = checked;
       }
+      if (context.cancelled()) return { state: 'done' };
       await context.queue.update(context.handle, (current) => ({
         ...current,
         edits: current.edits.map((one) => (one.key === head.key ? { ...one, attempted: true } : one)),
@@ -194,8 +206,10 @@ export async function flush(context: SyncContext): Promise<SyncEnd> {
       if (end) return end;
       moved = 0;
     } catch (error) {
-      if (!verified) return { state: 'waiting' };
+      // Cleared part way through: what failed no longer matters.
+      if (context.cancelled()) return { state: 'done' };
       try {
+        if (!verified) return await hold(context, error);
         const isStale = error instanceof ApiError && error.status === 412;
         // A rack that will not hold still, or a token that keeps changing, is tried again later.
         if ((isStale || (error instanceof ApiError && error.status === 403)) && ++moved > 3) {
@@ -208,8 +222,9 @@ export async function flush(context: SyncContext): Promise<SyncEnd> {
         if (next) verified = next;
       } catch (second) {
         if (second instanceof ApiError && second.status === 401) return { state: 'sign-in' };
+        if (context.cancelled()) return { state: 'done' };
         if (!(second instanceof ApiError || second instanceof OfflineError)) console.error(second);
-        return { state: 'waiting' };
+        return hold(context, second);
       }
     }
   }

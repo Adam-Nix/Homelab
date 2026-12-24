@@ -153,6 +153,7 @@ function Row({ want, installing, removing, onInstall, onRemove }: RowProps) {
           look="main"
           icon="check"
           busy={installing}
+          aria-disabled={removing || undefined}
           aria-label={text.installLabel(app.name)}
           onClick={onInstall}
         >
@@ -162,6 +163,7 @@ function Row({ want, installing, removing, onInstall, onRemove }: RowProps) {
           look="plain"
           icon="remove"
           busy={removing}
+          aria-disabled={installing || undefined}
           aria-label={text.removeLabel(app.name)}
           onClick={onRemove}
         >

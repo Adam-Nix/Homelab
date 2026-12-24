@@ -18,7 +18,7 @@ const targets = (edits: QueuedEdit[]) =>
  */
 export function signedOutRecord(record: AccountRecord): AccountRecord {
   const { server, edits } = record;
-  if (!server) return { ...record, refused: [] };
+  if (!server || edits.length === 0) return { ...record, server: null, refused: [] };
   const needed = targets(edits);
   const { rack } = server;
   return {
