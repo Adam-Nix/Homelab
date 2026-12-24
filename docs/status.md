@@ -13,7 +13,7 @@ Last updated 24 December 2026.
 
 ## Left
 
-- The improvement rounds in section 15 of the brief. The first is under way.
+- The improvement rounds in section 15 of the brief. Two are finished and written up in [reviews](reviews), and the third is under way.
 - The service itself. See [Building the service](backend-handoff.md).
 - Checks that need a person and real devices: iPhones and Android phones, screen readers, a real pushed message, real passkeys. The steps are in [Accessibility checks](accessibility-manual-tests.md).
 
@@ -27,6 +27,6 @@ Last updated 24 December 2026.
 
 ## Start here next time
 
-1. `npm ci`, `npm run check`, `npm run build`, `npm run test:e2e`.
+1. `npm ci`, `npx playwright install`, `npm run check`, `npm run build`, `npm run test:e2e`.
 2. Read [decisions](decisions.md) and the newest file in [reviews](reviews).
 3. Pick up the improvement rounds, or start on the service.
