@@ -12,6 +12,8 @@ const build = (await import(buildPath)) as ServerBuild;
 
 const app = express();
 app.disable('x-powered-by');
+// Whatever NODE_ENV says: otherwise Express shows visitors its stack traces.
+app.set('env', 'production');
 // One reverse proxy in front is the usual home set-up. It decides the public address and scheme.
 app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 
@@ -40,6 +42,15 @@ app.use((_, response, next) => {
   });
   next();
 });
+// The same figure as `bodyLimit` in the app, which also counts bodies that declare no length.
+app.use((request, response, next) => {
+  if (Number(request.headers['content-length']) <= 1_000_000 || !request.headers['content-length']) {
+    next();
+    return;
+  }
+  response.status(413).set('Connection', 'close').type('text').send('That is too much to send at once.');
+});
+
 app.get('/healthz', (_, response) => {
   response.type('text').send('ok');
 });
@@ -62,6 +73,22 @@ app.use(
 
 app.use(compression());
 app.use(createRequestHandler({ build, mode: 'production' }));
+
+const failed: express.ErrorRequestHandler = (error, _, response, next) => {
+  const { code, status, message } = error as { code?: string; status?: number; message?: string };
+  if (response.headersSent) {
+    next(error);
+    return;
+  }
+  // A Host header that makes no address is the sender's mistake.
+  const answer = code === 'ERR_INVALID_URL' ? 400 : (status ?? 500);
+  if (answer >= 500) console.error('Server error:', message);
+  response
+    .status(answer)
+    .type('text')
+    .send(answer >= 500 ? 'Something went wrong.' : 'That request could not be read.');
+};
+app.use(failed);
 
 const server = app.listen(port, () => {
   console.log(`Ready on http://localhost:${port}`);

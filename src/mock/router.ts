@@ -62,7 +62,6 @@ function parse(schema: z.ZodMiniType, value: unknown, refuse: (errors: [string, 
 
 async function readInput(endpoint: Endpoint, request: Request, params: unknown) {
   const text = endpoint.body ? await request.text() : '';
-  if (text.length > 1_000_000) throw badRequest('body', 'That is too much to send at once.');
   let body: unknown;
   if (endpoint.body) {
     try {

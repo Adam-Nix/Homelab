@@ -8,6 +8,21 @@ import { setPageSecurity } from '~/app/security-headers.server';
 
 const renderTimeout = 10_000;
 
+/**
+ * Pages and their data carry the reader's own session, so no shared cache may keep
+ * them. `Vary` also stops the Back button showing one that was made before the
+ * cookie changed: a browser reuses a page for history without asking.
+ */
+function keepPersonal(headers: Headers) {
+  headers.set('Cache-Control', 'private, no-cache');
+  headers.append('Vary', 'Cookie');
+}
+
+export function handleDataRequest(response: Response) {
+  keepPersonal(response.headers);
+  return response;
+}
+
 export default function handleRequest(
   request: Request,
   status: number,
@@ -24,8 +39,7 @@ export default function handleRequest(
       started = true;
       const body = new PassThrough();
       headers.set('Content-Type', 'text/html; charset=utf-8');
-      // Pages carry the reader's own session, so no shared cache may keep them.
-      headers.set('Cache-Control', 'private, no-cache');
+      keepPersonal(headers);
       setPageSecurity(headers, nonce);
       resolve(new Response(createReadableStreamFromReadable(body), { status: finalStatus, headers }));
       pipe(body);
