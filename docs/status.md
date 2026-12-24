@@ -23,7 +23,6 @@ Last updated 24 December 2026.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.
 - A rack a moderator has hidden can't be shown again from the site.
-- In Safari's engine, turning the device or resizing the window with text at 200% can leave a box too wide until the page is opened again.
 - A sign-in link can't say which address it is for until it is used.
 - ESLint is held at version 9 and TypeScript at 6.0 by their plugins (decisions 4 and 5).
 

@@ -21,3 +21,4 @@ Four new agents: changing a rack on two devices, the screens looked at least so 
 ## Found by the lead
 
 - After the connection came back, a waiting change could take many seconds to be sent, because the pause between tries had grown while offline.
+- The search box on "Add an app" was shown for a moment without its styles, in every browser, because they came with a script that was loaded later. Safari's engine caught it. Every page is now tested for this.

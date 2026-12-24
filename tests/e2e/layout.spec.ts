@@ -83,26 +83,8 @@ async function arrive(page: Page, context: BrowserContext, path: string) {
   await page.waitForLoadState('networkidle');
 }
 
-/**
- * Safari's engine leaves a few boxes at their old width when the window changes size,
- * until the page is drawn anew. A page opened at that size is right, and that is what
- * these checks are about, so there the page is drawn anew.
- */
-async function resize(page: Page, [width, height]: readonly [number, number]) {
-  await page.setViewportSize({ width, height });
-  if (page.context().browser()?.browserType().name() !== 'webkit') return;
-  // The new size reaches the page a moment later. Drawing it anew before that is no use.
-  await page.waitForFunction((expected) => window.innerWidth === expected, width);
-  await page.evaluate(async () => {
-    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
-    const { body } = document;
-    const top = window.scrollY;
-    body.style.display = 'none';
-    body.getBoundingClientRect();
-    body.style.display = '';
-    window.scrollTo(0, top);
-  });
-}
+const resize = (page: Page, [width, height]: readonly [number, number]) =>
+  page.setViewportSize({ width, height });
 
 /** A stylesheet the content policy allows, unlike an added `<style>` element. */
 const applyStyles = (page: Page, css: string) =>
@@ -157,6 +139,26 @@ for (const { path: route, as } of routes) {
         });
       });
     }
+
+    test('arrives with the styles for all it shows', async ({ browser, context }) => {
+      // Without scripts there are only the styles the page itself asks for.
+      const plain = await browser.newContext({
+        javaScriptEnabled: false,
+        storageState: await context.storageState(),
+      });
+      const page = await plain.newPage();
+      await page.goto(route);
+      const bare = await page.evaluate(() => {
+        const css = [...document.styleSheets]
+          .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+          .join('\n');
+        const used = [...document.querySelectorAll('[class]')].flatMap((element) => [...element.classList]);
+        // Ours start with an underscore. The libraries' own names need no styles.
+        return [...new Set(used)].filter((name) => name.startsWith('_') && !css.includes(`.${name}`));
+      });
+      await plain.close();
+      expect(bare).toEqual([]);
+    });
 
     test('nothing focused hides behind the bottom bar', async ({ page, context }) => {
       await arrive(page, context, route);

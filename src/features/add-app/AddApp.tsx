@@ -1,10 +1,9 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem, StoppedItem } from '~/api/contract/racks';
 import { ApiError } from '~/api/errors';
 import { Button, ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
-import { Bone } from '~/components/Skeleton';
 import { NoteField } from '~/features/my-rack/NoteField';
 import { SyncStatus } from '~/features/my-rack/SyncStatus';
 import { useEdit } from '~/features/my-rack/use-edit';
@@ -15,10 +14,9 @@ import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { categoryNames } from '~/messages/vocabulary';
 import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
+import AppPicker from './AppPicker';
 import styles from './AddApp.module.css';
 import { messages } from './messages';
-
-const AppPicker = lazy(() => import('./AppPicker'));
 
 const text = messages.page;
 
@@ -117,15 +115,13 @@ export function AddApp({ state }: { state: MyRackState }) {
             }}
           />
         ) : (
-          <Suspense fallback={<Bone size="unit" />}>
-            <AppPicker
-              ownAppIds={state.rack.items.map((item) => item.app.id)}
-              onPick={(input, app) => {
-                setStatus({ said: '' });
-                setPicked({ input, app });
-              }}
-            />
-          </Suspense>
+          <AppPicker
+            ownAppIds={state.rack.items.map((item) => item.app.id)}
+            onPick={(input, app) => {
+              setStatus({ said: '' });
+              setPicked({ input, app });
+            }}
+          />
         )}
       </div>
     </div>
