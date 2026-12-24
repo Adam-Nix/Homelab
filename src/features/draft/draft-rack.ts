@@ -12,12 +12,29 @@ export interface DraftRack {
 }
 
 const storageKey = 'draft-rack';
+const finishes: readonly unknown[] = ['charcoal', 'beige', 'blueprint', 'oxide'] satisfies Finish[];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/** Enough of an app to draw it. Anything less would break the rack. */
+function isItem(value: unknown): value is DraftRack['items'][number] {
+  if (!isRecord(value) || typeof value.note !== 'string' || !isRecord(value.app)) return false;
+  const { id, name, category, cable, summary, slug } = value.app;
+  return (
+    [id, name, category, cable, summary].every((part) => typeof part === 'string') &&
+    (slug === null || typeof slug === 'string')
+  );
+}
 
 export function readDraft(): DraftRack | null {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-    if (typeof saved !== 'object' || saved === null || !('items' in saved)) return null;
-    return Array.isArray(saved.items) ? (saved as DraftRack) : null;
+    if (!isRecord(saved) || !Array.isArray(saved.items)) return null;
+    return {
+      items: saved.items.filter(isItem),
+      finish: finishes.includes(saved.finish) ? (saved.finish as Finish) : 'charcoal',
+    };
   } catch {
     // Storage can be blocked or damaged. Either way there is no draft to show.
     return null;
