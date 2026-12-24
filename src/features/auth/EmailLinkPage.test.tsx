@@ -34,6 +34,11 @@ describe('finishing with an email link', () => {
     expect(screen.getByRole('link', { name: 'Stay signed in as Mara' })).toHaveAttribute('href', '/my-rack');
   });
 
+  it('says what would be deleted after a session has run out too', async () => {
+    open({ person: null, role: 'visitor', csrfToken: '', unreadNotifications: 0 }, 2);
+    expect(await screen.findByRole('button', { name: 'Sign in and delete 2 unsent changes' })).toBeVisible();
+  });
+
   it('keeps the plain button when nothing would be lost', async () => {
     open(mara, 0);
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Finish signing in' })).toBeEnabled());

@@ -84,7 +84,7 @@ export function EmailLinkPage() {
             disabled={!hydrated || waiting === null}
             onClick={() => open.mutate(token)}
           >
-            {person && waiting ? text.finishAndDelete(waiting) : text.finish}
+            {waiting ? text.finishAndDelete(waiting) : text.finish}
           </Button>
           {person && !open.isSuccess && (
             <ButtonLink to="/my-rack">{text.stay(person.displayName)}</ButtonLink>

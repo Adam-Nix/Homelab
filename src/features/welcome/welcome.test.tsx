@@ -49,10 +49,26 @@ function open(
     items: items.map(item),
     stopped: [],
   } as unknown as MyRack;
-  edit.mockResolvedValue({ status: 'saved', rack });
+  // Enough of the real thing: what is added shows, and an app already there is passed by.
+  let now = rack;
+  const put = (of: AppRef, note = '') =>
+    now.items.some((one) => one.app.id === of.id)
+      ? now
+      : { ...now, items: [...now.items, { ...item(of), note }] };
+  edit.mockImplementation((change) => {
+    if (change.kind === 'add') now = put(change.app);
+    if (change.kind === 'import') for (const one of change.items) now = put(one.app, one.input.note);
+    if (change.kind === 'note') {
+      const items = now.items.map((one) => (one.id === change.itemId ? { ...one, note: change.note } : one));
+      now = { ...now, items };
+    }
+    return Promise.resolve({ status: 'saved', rack: now });
+  });
   if (save) edit.mockImplementation(save);
   // Only what the first run reads.
-  vi.mocked(useMyRack).mockReturnValue({ rack, edit } as unknown as ReturnType<typeof useMyRack>);
+  vi.mocked(useMyRack).mockImplementation(
+    () => ({ rack: now, edit }) as unknown as ReturnType<typeof useMyRack>,
+  );
   answer({
     listApps: () =>
       Promise.resolve({
@@ -143,6 +159,37 @@ describe('first run', () => {
     expect(sentNotes()).toEqual([
       { appId: 'id-Jellyfin', acceptPrivacyWarning: true, note: 'Reach it on 192.168.1.10' },
     ]);
+  });
+
+  it('writes the note onto a held app that was picked in the meantime', async () => {
+    draft('Reach it on 192.168.1.10');
+    const { user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Jellyfin' }));
+    await user.click(screen.getByRole('button', { name: 'Save the notes as they are' }));
+    expect(edit).toHaveBeenLastCalledWith({
+      kind: 'note',
+      itemId: 'item-Jellyfin',
+      note: 'Reach it on 192.168.1.10',
+      acceptPrivacyWarning: true,
+    });
+    expect(readDraft()).toBeNull();
+  });
+
+  it('keeps the draft when a note could not go beside the one already written', async () => {
+    draft('From before');
+    const rack = { items: [{ ...item(jellyfin), note: 'Another' }] } as unknown as MyRack;
+    open([], '/welcome', () => Promise.resolve({ status: 'saved', rack }));
+    await vi.waitFor(() => expect(edit).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+    expect(readDraft()).not.toBeNull();
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the three choices by the names the editor uses', async () => {
+    open([], '/welcome?step=3');
+    for (const name of [/^Public/, /^Only people with the link/, /^Private/]) {
+      expect(await screen.findByRole('radio', { name })).toBeVisible();
+    }
   });
 
   it('keeps the draft and shows the warning when the service is the one to object', async () => {

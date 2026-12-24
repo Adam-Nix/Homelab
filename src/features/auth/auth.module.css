@@ -25,14 +25,25 @@
 
   .panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
-    padding: var(--s4) var(--s5);
+
+    /* Large text on a narrow screen needs the width more than the margin. */
+    padding: var(--s4) min(var(--s5), 5%);
     border-radius: var(--corner);
     background: var(--panel);
   }
 
+  .panel button,
+  .practice button {
+    max-inline-size: 100%;
+    padding-inline: min(var(--s4), 5%);
+    overflow-wrap: anywhere;
+  }
+
   .form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
   }
 

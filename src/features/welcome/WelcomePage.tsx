@@ -13,7 +13,7 @@ import { AppsStep } from './AppsStep';
 import { DoneStep } from './DoneStep';
 import { HardwareStep } from './HardwareStep';
 import { messages } from './messages';
-import { visibilityOptions } from './visibility';
+import { visibilityOptions } from '~/messages/vocabulary';
 import styles from './welcome.module.css';
 
 const last = messages.steps.length;

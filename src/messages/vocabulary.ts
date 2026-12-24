@@ -68,6 +68,20 @@ export const visibilityNames: Record<Visibility, string> = {
   private: 'Private',
 };
 
+/** What each choice means, shown beside its name. */
+const visibilityHints: Record<Visibility, string> = {
+  public: 'Anyone can find it, follow it and compare it. It counts towards app figures.',
+  link: 'Only someone with your private link can read it. Nobody can follow or compare it.',
+  private: 'Only you. Anyone else is told there’s no rack here.',
+};
+
+/** The three choices, in the order shown wherever one is made. */
+export const visibilityOptions = (['public', 'link', 'private'] as const).map((value) => ({
+  value,
+  label: visibilityNames[value],
+  hint: visibilityHints[value],
+}));
+
 export const finishNames: Record<Finish, string> = {
   charcoal: 'Charcoal',
   beige: 'Office beige',

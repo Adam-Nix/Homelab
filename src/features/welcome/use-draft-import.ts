@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { addInputFor } from '../add-app/custom-app';
 import { usePrivacyCheck } from '../privacy-check/use-privacy-check';
+import type { MyRack } from '~/api/contract/racks';
+import { appKey } from '~/offline/identity';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
 import { type DraftRack, clearDraft, readDraft, saveDraft } from '../draft/draft-rack';
 
@@ -17,6 +19,29 @@ export function draftEdits(draft: DraftRack, withNotes: boolean, accept: boolean
   return edits;
 }
 
+/** Puts the draft in the rack and says how many of its apps are there. */
+async function importAll(edit: MyRackState['edit'], withNotes: boolean, accept: boolean) {
+  const draft = readDraft();
+  if (!draft || draft.items.length === 0) return 0;
+  let rack: MyRack | undefined;
+  for (const change of draftEdits(draft, withNotes, accept)) ({ rack } = await edit(change));
+  let there = 0;
+  let unwritten = false;
+  for (const { app, note } of draft.items) {
+    const held = rack?.items.find((item) => appKey(item.app) === appKey(app));
+    if (!held) continue;
+    there += 1;
+    const wanted = withNotes ? note.trim() : '';
+    if (!wanted || held.note === wanted) continue;
+    // The app was already there, picked while the draft was held, so the import passed it by.
+    if (held.note) unwritten = true;
+    else await edit({ kind: 'note', itemId: held.id, note: wanted, acceptPrivacyWarning: accept });
+  }
+  // Kept while anything typed is only here.
+  if (there === draft.items.length && !unwritten) clearDraft();
+  return there;
+}
+
 /**
  * The import under way. Held here so that leaving the step and coming back
  * while it runs waits for it, and does not send it again.
@@ -24,13 +49,7 @@ export function draftEdits(draft: DraftRack, withNotes: boolean, accept: boolean
 let running: Promise<number> | null = null;
 
 function importDraft(edit: MyRackState['edit'], withNotes: boolean, accept: boolean) {
-  running ??= (async () => {
-    const draft = readDraft();
-    if (!draft || draft.items.length === 0) return 0;
-    for (const change of draftEdits(draft, withNotes, accept)) await edit(change);
-    clearDraft();
-    return draft.items.length;
-  })().finally(() => {
+  running ??= importAll(edit, withNotes, accept).finally(() => {
     running = null;
   });
   return running;
