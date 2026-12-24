@@ -1,19 +1,39 @@
-import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { usePreferences } from '~/app/PreferencesProvider';
+import { useCallback, useRef, useState } from 'react';
 import { Button } from '~/components/Button';
-import { useHydrated, useMediaQuery } from '~/components/hydration';
 import styles from './Notices.module.css';
 import { messages } from './messages';
 import { applyUpdate, useUpdateReady } from './registration';
 import { hasUnsavedTyping } from './typing';
 
-/** A bar that stays put would take too much of a small screen or of large text. */
-function useInPage() {
-  const cramped = useMediaQuery('(max-width: 19em), (height < 30em)');
-  const narrow = useMediaQuery('(width < 48rem)');
-  const { text } = usePreferences().preferences;
-  return cramped || (narrow && (text === 'larger' || text === 'largest'));
+/**
+ * A bar fixed to the screen must not take much of it. Its height is measured,
+ * because a small screen, large text and zoom all change it.
+ */
+function useFitsAsBar() {
+  const [tall, setTall] = useState(false);
+  const bar = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    let width = window.innerWidth;
+    const measure = () => {
+      if (element.dataset.updateBar === 'fixed' && element.offsetHeight > window.innerHeight * 0.3) {
+        setTall(true);
+      }
+    };
+    // A different width may give it room again.
+    const resized = () => {
+      if (window.innerWidth === width) measure();
+      else setTall(false);
+      width = window.innerWidth;
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener('resize', resized);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', resized);
+    };
+  }, []);
+  return { bar, fits: !tall };
 }
 
 /** Offers the new version. Nothing reloads until a button here is pressed. */
@@ -22,8 +42,7 @@ export function UpdateNotice() {
   const [later, setLater] = useState(false);
   const [warned, setWarned] = useState(false);
   const cameFrom = useRef<Element | null>(null);
-  const inPage = useInPage();
-  const hydrated = useHydrated();
+  const { bar, fits } = useFitsAsBar();
   const text = messages.update;
 
   const reload = () => {
@@ -39,7 +58,7 @@ export function UpdateNotice() {
     setLater(true);
   };
 
-  const region = (
+  return (
     // The region is always there, so that filling it is announced.
     <div role="status" className={styles.region} data-print="hide">
       {ready && !later && (
@@ -47,7 +66,8 @@ export function UpdateNotice() {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
           className={styles.update}
-          data-update-bar={inPage ? 'page' : 'fixed'}
+          ref={bar}
+          data-update-bar={fits ? 'fixed' : 'page'}
           onFocus={({ currentTarget, relatedTarget }) => {
             if (relatedTarget && !currentTarget.contains(relatedTarget)) cameFrom.current = relatedTarget;
           }}
@@ -61,6 +81,4 @@ export function UpdateNotice() {
       )}
     </div>
   );
-  // Outside the main part, so that it is fixed to the screen in every browser.
-  return hydrated && !inPage ? createPortal(region, document.body) : region;
 }

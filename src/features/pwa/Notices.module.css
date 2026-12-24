@@ -1,9 +1,6 @@
 @layer components {
-  .region {
-    container-type: inline-size;
-  }
-
   .update {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);

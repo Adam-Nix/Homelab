@@ -136,6 +136,13 @@ test('the update bar moves nothing and never covers what has focus', async ({ pa
     const [control, covering] = [await row.boundingBox(), await bar.boundingBox()];
     expect((control?.y ?? 0) + (control?.height ?? 0), `Row ${i}`).toBeLessThanOrEqual(covering?.y ?? 0);
   }
+
+  // Where it would take too much of the screen, it is part of the page instead.
+  await page.setViewportSize({ width: 390, height: 300 });
+  await expect(bar).toHaveAttribute('data-update-bar', 'page');
+  await expect(bar).toHaveCSS('position', 'static');
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(bar).toHaveCSS('position', 'fixed');
 });
 
 test('the switch-off build removes the worker and everything it saved', async ({ page, own }) => {
