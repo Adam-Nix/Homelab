@@ -1,0 +1,109 @@
+import { type SubmitEvent, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useSession } from '~/app/session';
+import { useSite } from '~/app/site';
+import { Button } from '~/components/Button';
+import { TextField } from '~/components/Field';
+import { useHydrated } from '~/components/hydration';
+import { Hint } from '~/components/Notice';
+import { AlreadyIn } from './AlreadyIn';
+import styles from './auth.module.css';
+import { describeError } from './describe-error';
+import { EmailSent } from './EmailSent';
+import { fieldValue, isEmail } from './field-value';
+import { messages } from './messages';
+import { passkeysSupported } from './passkey';
+import { PracticeMode } from './PracticeMode';
+import { safePath } from './safe-path';
+import { useEmailLink } from './use-email-link';
+import { usePasskeySignIn } from './use-passkey-sign-in';
+import { useEnter } from './session-change';
+
+const text = messages.signIn;
+
+export function SignInPage() {
+  const [search] = useSearchParams();
+  const next = search.get('next') ? safePath(search.get('next')) : null;
+  const session = useSession();
+  const { mock } = useSite();
+  const hydrated = useHydrated();
+  const passkeys = hydrated && passkeysSupported();
+  const enter = useEnter();
+  const passkey = usePasskeySignIn((signed) => enter(signed, next), passkeys && !session.person);
+  const send = useEmailLink();
+  const [email, setEmail] = useState('');
+  const [invalid, setInvalid] = useState(false);
+
+  if (session.person && !send.data) {
+    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = fieldValue(event.currentTarget, 'email');
+    setEmail(value);
+    setInvalid(!isEmail(value));
+    if (isEmail(value)) send.mutate({ email: value, next: next ?? undefined });
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.head}>
+        <h1>{text.title}</h1>
+        <p className={styles.lead}>{text.lead}</p>
+      </header>
+      <div className={styles.column}>
+        {send.data ? (
+          <EmailSent send={send} sent={send.data} onChangeAddress={() => send.reset()} />
+        ) : (
+          <div className={styles.panel}>
+            {passkeys && (
+              <>
+                <Button look="main" icon="key" busy={passkey.busy} onClick={() => void passkey.start()}>
+                  {text.passkey}
+                </Button>
+                <div role="status" className={styles.status}>
+                  {passkey.note && (
+                    <Hint tone={passkey.note.failed ? 'error' : 'quiet'}>{passkey.note.text}</Hint>
+                  )}
+                </div>
+              </>
+            )}
+            <form
+              className={passkeys ? `${styles.form} ${styles.divided}` : styles.form}
+              onSubmit={submit}
+              noValidate
+            >
+              {passkeys && <h2>{text.or}</h2>}
+              <TextField
+                label={text.email}
+                name="email"
+                type="email"
+                autoComplete="username webauthn"
+                autoCapitalize="none"
+                spellCheck={false}
+                defaultValue={email}
+                error={invalid ? messages.signUp.errors.email : null}
+              />
+              <Button type="submit" icon="mail" busy={send.isPending} disabled={!hydrated}>
+                {text.send}
+              </Button>
+              {send.error && <Hint tone="error">{describeError(send.error)}</Hint>}
+              <noscript>
+                <p>{messages.needsScript}</p>
+              </noscript>
+            </form>
+          </div>
+        )}
+      </div>
+      <div className={styles.aside}>
+        <p>{text.aside}</p>
+        <p>
+          {text.newHere}{' '}
+          <Link to={next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up'}>{text.create}</Link>
+        </p>
+        {mock && !send.data && <PracticeMode next={next} />}
+      </div>
+    </div>
+  );
+}

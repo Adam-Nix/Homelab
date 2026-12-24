@@ -1,0 +1,23 @@
+@layer components {
+  .summary {
+    display: grid;
+    gap: var(--s1);
+    padding: var(--s3) var(--s4);
+    border: 2px solid var(--danger);
+    border-radius: var(--corner);
+    color: var(--ink);
+  }
+
+  .summary > p {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    font-weight: var(--weight-strong);
+  }
+
+  .summary a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+}

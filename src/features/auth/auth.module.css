@@ -1,0 +1,100 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--s5) var(--s6);
+    align-items: start;
+    max-inline-size: 66rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s3);
+    max-inline-size: var(--measure);
+  }
+
+  .lead {
+    font-size: var(--text-l);
+    line-height: 1.45;
+  }
+
+  .column {
+    display: grid;
+    gap: var(--s4);
+    align-content: start;
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--s4);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .form {
+    display: grid;
+    gap: var(--s4);
+  }
+
+  .form > button,
+  .panel > button {
+    justify-self: start;
+  }
+
+  .divided {
+    padding-block-start: var(--s4);
+    border-block-start: 2px solid var(--ink);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .strong {
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+    align-items: center;
+  }
+
+  .row a,
+  .aside > p > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  .aside {
+    display: grid;
+    gap: var(--s4);
+    align-content: start;
+  }
+
+  /* Deliberately unlike the panels: it is not part of the real product. */
+  .practice {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+    padding: var(--s4);
+    border: 2px dashed var(--ink);
+  }
+
+  .practice h2 {
+    font-size: var(--text-l);
+  }
+
+  @container main (inline-size >= 52rem) {
+    .page {
+      grid-template-columns: minmax(0, 34rem) minmax(0, 24rem);
+    }
+
+    .head {
+      grid-column: 1 / -1;
+    }
+  }
+}
