@@ -8,7 +8,7 @@ import type {
   RackSummary,
   StoppedItem,
 } from '~/api/contract/racks';
-import { isListed } from './access';
+import { canSee } from './access';
 import { sizeOf } from './figures';
 import { badRequest, notFound } from './problems';
 import type { ItemRecord, PersonRecord, StoppedRecord } from './records';
@@ -20,10 +20,11 @@ export const personRef = ({ handle, displayName, sample }: PersonRecord): Person
   sample,
 });
 
-export const refsFor = (handles: string[]): PersonRef[] =>
+/** The people among `handles` that `viewer` may be told the names of. See `canSee`. */
+export const refsFor = (viewer: PersonRecord, handles: string[]): PersonRef[] =>
   handles.flatMap((handle) => {
     const person = store().people.get(handle);
-    return person ? [personRef(person)] : [];
+    return person && canSee(viewer, person) ? [personRef(person)] : [];
   });
 
 export function appById(id: string): AppRef {
@@ -34,25 +35,18 @@ export function appById(id: string): AppRef {
 
 export const appIds = (person: PersonRecord) => new Set(person.rack.items.map((item) => item.app.id));
 
-/** A credit is shown only while the credited rack is one the viewer could find. */
-function creditFor(
-  handle: string | null,
-  viewer: PersonRecord | null,
-  owner: PersonRecord,
-): PersonRef | null {
+/** A credit is shown only while the reader could open that person's rack. */
+function creditFor(handle: string | null, viewer: PersonRecord | null): PersonRef | null {
   const credited = handle ? store().people.get(handle) : undefined;
-  if (!credited) return null;
-  const known = viewer?.handle === credited.handle || viewer?.handle === owner.handle;
-  const blocked = viewer !== null && credited.blocked.includes(viewer.handle);
-  return !blocked && (known || isListed(credited)) ? personRef(credited) : null;
+  return credited && canSee(viewer, credited) ? personRef(credited) : null;
 }
 
-const itemView = (item: ItemRecord, viewer: PersonRecord | null, owner: PersonRecord): RackItem => ({
+const itemView = (item: ItemRecord, viewer: PersonRecord | null): RackItem => ({
   id: item.id,
   app: item.app,
   note: item.note,
   addedAt: item.addedAt,
-  creditedTo: creditFor(item.creditedTo, viewer, owner),
+  creditedTo: creditFor(item.creditedTo, viewer),
 });
 
 const stoppedView = (stopped: StoppedRecord): StoppedItem => ({
@@ -100,7 +94,7 @@ export function rackView(owner: PersonRecord, viewer: PersonRecord | null): Rack
     visibility: rack.visibility,
     finish: rack.finish,
     hardware: rack.hardware,
-    items: rack.items.map((item) => itemView(item, viewer, owner)),
+    items: rack.items.map((item) => itemView(item, viewer)),
     stopped: rack.stopped.map(stoppedView),
     changes: changesOf(owner),
     followers: followerCount(owner.handle),

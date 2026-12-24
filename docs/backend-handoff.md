@@ -33,6 +33,15 @@ Set `API_MODE=real` and `API_ORIGIN=https://your-service` and restart. Nothing e
 
 The server checks this on every request. The screens hide what someone cannot do, but that is a courtesy and not a defence.
 
+### Who may be named
+
+You only see a person's name while you could open their public rack: it is public, not hidden by a moderator, and they have not blocked you. Your own name is always yours to see. This holds for every answer that names somebody: your following list, notifications, the roundup, the data export, credits ("Idea from"), where a saved idea came from, notes on app pages, explore and comparisons.
+
+- Keep what is stored (follows, credits, notification entries), so the name comes back if the rack does.
+- Leave the person out altogether, and out of counts such as "and 2 others" and the unread count. An entry with nobody left to name is not sent.
+- Blocked and muted lists keep everyone, so that a block can always be undone. Someone whose rack cannot be opened is sent with their handle as their display name, and `sample: false`.
+- Exceptions: the holder of a private link sees that rack and its owner's name; an invite code names its sender to whoever holds it, except someone the sender has blocked; moderators see everybody.
+
 <!-- access:start -->
 
 | Endpoint                                | Who       | What they may see or change                                                                                                                                                                                                  |
