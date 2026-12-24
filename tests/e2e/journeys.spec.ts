@@ -72,7 +72,7 @@ const heading = (page: Page, name: string | RegExp, level = 1) =>
 /** A unit is named "Jellyfin, media, 1 of 3"; Chromium puts a space before the comma. */
 const unit = (page: Page, app: string) =>
   page
-    .getByRole('list', { name: /rack, \d+ apps?$/ })
+    .getByRole('list', { name: /( runs|rack), \d+ apps?$/ })
     .getByRole('button', { name: new RegExp(`^${app} ?, `) });
 
 async function open(page: Page, address: string) {
