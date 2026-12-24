@@ -1,6 +1,7 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { AppRef } from '~/api/contract/catalogue';
-import { Button } from '~/components/Button';
+import { signInPath, useSession } from '~/app/session';
+import { Button, ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import styles from './WantButton.module.css';
 import { messages } from './messages';
@@ -14,6 +15,8 @@ interface WantButtonProps {
 }
 
 export function WantButton({ app, wanted, from }: WantButtonProps) {
+  const { person } = useSession();
+  const { pathname, search } = useLocation();
   const { busy, save } = useWant(app, from);
   if (wanted) {
     return (
@@ -21,6 +24,13 @@ export function WantButton({ app, wanted, from }: WantButtonProps) {
         <Icon name="check" />
         {messages.onList}
       </Link>
+    );
+  }
+  if (!person) {
+    return (
+      <ButtonLink look="main" icon="bookmark" to={signInPath(pathname + search)}>
+        {messages.save}
+      </ButtonLink>
     );
   }
   return (

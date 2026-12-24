@@ -12,7 +12,13 @@ import { isTooMany, useReport } from './use-person-actions';
 const text = messages.reportDialog;
 const reasons = ReportReason.options.map((value) => ({ value, label: text.reasons[value] }));
 
-export default function ReportDialog({ owner, onClose }: { owner: PersonRef; onClose: () => void }) {
+interface ReportDialogProps {
+  owner: PersonRef;
+  linkKey?: string;
+  onClose: () => void;
+}
+
+export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogProps) {
   const { say } = useToasts();
   const [reason, setReason] = useState<ReportReason>('private-information');
   const [detail, setDetail] = useState('');
@@ -26,7 +32,7 @@ export default function ReportDialog({ owner, onClose }: { owner: PersonRef; onC
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          report.mutate({ handle: owner.handle, reason, detail });
+          report.mutate({ handle: owner.handle, key: linkKey, reason, detail });
         }}
       >
         <Choice legend={text.reason} name="reason" value={reason} options={reasons} onChange={setReason} />

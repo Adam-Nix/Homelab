@@ -1,18 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { AppRef } from '~/api/contract/catalogue';
 import { keys } from '~/api/queries';
-import { signInPath, useSession } from '~/app/session';
 import { useToasts } from '~/components/Toasts';
 import { messages } from './messages';
 
 /** Saves an app to the list, with where the idea came from, and offers to undo it. */
 export function useWant(app: AppRef, from?: string) {
   const client = useQueryClient();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { person } = useSession();
   const { say } = useToasts();
 
   const refresh = () =>
@@ -44,9 +39,6 @@ export function useWant(app: AppRef, from?: string) {
 
   return {
     busy: add.isPending || remove.isPending,
-    save: () => {
-      if (person) add.mutate();
-      else void navigate(signInPath(location.pathname + location.search));
-    },
+    save: () => add.mutate(),
   };
 }

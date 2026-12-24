@@ -54,7 +54,7 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
     missing: 'explore',
     signedOut: 'key',
     refused: 'passwords',
-    tooMany: 'roundup',
+    tooMany: 'wait',
     broken: 'warning',
   };
   const text = copy[kind] ?? messages.errors[kind];

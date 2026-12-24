@@ -13,7 +13,7 @@ import {
   useMatches,
   useRouteLoaderData,
 } from 'react-router';
-import { setCsrfToken } from '~/api/browser-client';
+import { setRequestSession } from '~/api/browser-client';
 import { queries } from '~/api/queries';
 import { appConfig } from '~/app.config';
 import { PreferencesProvider } from '~/app/PreferencesProvider';
@@ -110,22 +110,23 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Hands every route's server results to the query cache before its screen reads them. */
-function HydrateMatches({ children }: { children: ReactNode }) {
-  const matches = useMatches();
-  return matches.reduceRight((inner, match) => {
-    const state = (match.loaderData as Partial<RouteData> | undefined)?.dehydrated;
-    return (
-      <HydrationBoundary key={match.id} state={state}>
-        {inner}
-      </HydrationBoundary>
-    );
-  }, children);
+/**
+ * Hands every route's server results to the query cache before its screen reads
+ * them. These come before the screen rather than around it, so moving between
+ * pages does not rebuild everything inside.
+ */
+function HydrateMatches() {
+  return useMatches().map((match) => (
+    <HydrationBoundary
+      key={match.id}
+      state={(match.loaderData as Partial<RouteData> | undefined)?.dehydrated}
+    />
+  ));
 }
 
-function KeepCsrfToken() {
-  const { csrfToken } = useSession();
-  useEffect(() => setCsrfToken(csrfToken), [csrfToken]);
+function KeepRequestSession() {
+  const session = useSession();
+  useEffect(() => setRequestSession(session), [session]);
   return null;
 }
 
@@ -136,16 +137,15 @@ function Providers({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>('root');
   return (
     <QueryClientProvider client={client}>
-      <HydrateMatches>
-        <LocaleContext value={data?.site.locale ?? 'en-IE'}>
-          <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
-            <ToastProvider>
-              <KeepCsrfToken />
-              <Shell>{children}</Shell>
-            </ToastProvider>
-          </PreferencesProvider>
-        </LocaleContext>
-      </HydrateMatches>
+      <HydrateMatches />
+      <LocaleContext value={data?.site.locale ?? 'en-IE'}>
+        <PreferencesProvider initial={data?.preferences ?? defaultPreferences}>
+          <ToastProvider>
+            <KeepRequestSession />
+            <Shell>{children}</Shell>
+          </ToastProvider>
+        </PreferencesProvider>
+      </LocaleContext>
     </QueryClientProvider>
   );
 }

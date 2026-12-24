@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.css';
+import { dialogOpened } from './open-dialogs';
 
 interface DialogProps {
   title: string;
@@ -19,10 +20,17 @@ export function Dialog({ title, shape = 'centre', onClose, children }: DialogPro
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
+  // A layout effect, because the browser only gives focus back if the dialog
+  // is closed while it is still on the page.
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog) return;
+    dialog.showModal();
+    const closed = dialogOpened(dialog);
+    return () => {
+      dialog.close();
+      closed();
+    };
   }, []);
 
   return (

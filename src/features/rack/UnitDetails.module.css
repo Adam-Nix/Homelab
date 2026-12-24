@@ -81,4 +81,11 @@
     color: var(--good);
     font-weight: var(--weight-strong);
   }
+
+  /* Room for a fingertip around each link, without moving the lines apart. */
+  .facts a {
+    display: inline-block;
+    margin-block: calc(-1 * var(--s3));
+    padding-block: var(--s3);
+  }
 }

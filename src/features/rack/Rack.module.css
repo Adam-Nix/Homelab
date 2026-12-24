@@ -23,10 +23,8 @@
     position: absolute;
     inset-block: 0.875rem;
     inline-size: 0.5rem;
-    background: repeating-linear-gradient(
-      var(--rack-hole) 0 0.5rem,
-      transparent 0.5rem calc((var(--unit) + var(--gap)) / 3)
-    );
+    background: linear-gradient(var(--rack-hole) 0.5rem, transparent 0.5rem) 0 0 / 100%
+      calc((var(--unit) + var(--gap)) / 3) space;
   }
 
   .rack::before {
@@ -247,11 +245,15 @@
     opacity: 0.75;
   }
 
+  /* On a phone the panels get narrower. They only go when the names need the room. */
   @container rack (inline-size < 21rem) {
     .face {
-      display: none;
+      inline-size: 2.25rem;
     }
+  }
 
+  @container rack (inline-size < 15rem) {
+    .face,
     .bays {
       display: none;
     }

@@ -30,7 +30,7 @@ const moderator = { access: 'moderator' } as const;
 
 export const moderationRoutes = [
   on('createReport', { access: 'member' }, ({ me, body }) => {
-    const about = visiblePerson(me, body.handle);
+    const about = visiblePerson(me, body.handle, body.key);
     if (body.itemId && !about.rack.items.some((item) => item.id === body.itemId)) throw notFound();
     // The contract gives no way to accept a warning here, and a report may well
     // quote the address it is about, so only likely secrets are refused.

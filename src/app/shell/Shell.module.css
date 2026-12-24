@@ -1,7 +1,5 @@
 @layer components {
   .shell {
-    --bar-block-end: calc(3.75rem + env(safe-area-inset-bottom));
-
     display: grid;
     grid-template-rows: auto 1fr auto;
     min-block-size: 100dvb;
@@ -215,8 +213,6 @@
   /* Tablet and small laptop: a rail down the side, like the rack's own upright. */
   @media (width >= 48rem) {
     .shell {
-      --bar-block-end: 0px;
-
       grid-template-columns: 7rem minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
     }

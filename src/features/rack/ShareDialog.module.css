@@ -1,5 +1,6 @@
 @layer components {
   .picture {
+    inline-size: 100%;
     block-size: auto;
     border: 2px solid var(--ink);
   }

@@ -15,6 +15,19 @@ app.disable('x-powered-by');
 // One reverse proxy in front is the usual home set-up. It decides the public address and scheme.
 app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 
+/**
+ * Anyone can send X-Forwarded headers. These are replaced with what Express
+ * worked out under the trust setting above, so what reads them later can rely on them.
+ */
+app.use((request, _, next) => {
+  const { ip, protocol, host } = request;
+  delete request.headers.forwarded;
+  request.headers['x-forwarded-for'] = ip;
+  request.headers['x-forwarded-proto'] = protocol;
+  request.headers['x-forwarded-host'] = host;
+  next();
+});
+
 app.use((_, response, next) => {
   response.set({
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',

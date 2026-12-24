@@ -1,6 +1,8 @@
 import { type ReactNode, createContext, use, useCallback, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from './Button';
 import styles from './Toasts.module.css';
+import { useTopDialog } from './open-dialogs';
 
 interface Toast {
   id: number;
@@ -29,30 +31,62 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   const api = useMemo(() => ({ say }), [say]);
 
+  const dialog = useTopDialog();
+  const message = toast && <Message key={toast.id} toast={toast} onClose={() => setToast(null)} />;
+
   return (
     <ToastContext value={api}>
       {children}
-      <div className={styles.region} role="status" data-print="hide">
-        {toast && (
-          <div className={styles.toast} key={toast.id}>
-            <p>{toast.text}</p>
-            {toast.undo && (
-              <Button
-                look="plain"
-                onClick={() => {
-                  toast.undo?.();
-                  setToast(null);
-                }}
-              >
-                Undo
-              </Button>
-            )}
-            <Button look="plain" icon="close" iconOnly onClick={() => setToast(null)}>
-              Close message
-            </Button>
-          </div>
-        )}
-      </div>
+      {/* A modal dialog puts everything outside it out of reach, so messages move into it. */}
+      <Region>{!dialog && message}</Region>
+      {dialog && createPortal(<Region>{message}</Region>, dialog)}
     </ToastContext>
+  );
+}
+
+function Region({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.region} role="status" data-print="hide">
+      {children}
+    </div>
+  );
+}
+
+function Message({ toast, onClose }: { toast: Toast; onClose: () => void }) {
+  const cameFrom = useRef<Element | null>(null);
+
+  /** The pressed button is about to go, so focus returns to where it was before. */
+  const close = () => {
+    const previous = cameFrom.current;
+    const target = previous?.isConnected ? previous : document.querySelector('main');
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+    onClose();
+  };
+
+  return (
+    // Only listens to where focus came from. The buttons inside do the work.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className={styles.toast}
+      onFocus={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) cameFrom.current = relatedTarget;
+      }}
+    >
+      <p>{toast.text}</p>
+      {toast.undo && (
+        <Button
+          look="plain"
+          onClick={() => {
+            toast.undo?.();
+            close();
+          }}
+        >
+          Undo
+        </Button>
+      )}
+      <Button look="plain" icon="close" iconOnly onClick={close}>
+        Close message
+      </Button>
+    </div>
   );
 }

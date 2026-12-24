@@ -86,6 +86,13 @@
   [hidden] {
     display: none !important;
   }
+
+  /* Buttons that only a script can answer are not offered without one. */
+  @media (scripting: none) {
+    [data-needs-script] {
+      display: none !important;
+    }
+  }
 }
 
 @layer base {
@@ -98,6 +105,13 @@
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     scroll-padding-block: 5rem calc(var(--bar-block-end) + 1rem);
+  }
+
+  /* On very wide screens everything grows a little, so text is not tiny in a corner. */
+  @media (width >= 160rem) {
+    html:not([data-text]) {
+      font-size: clamp(100%, 0.55vw, 125%);
+    }
   }
 
   :root[data-spacing='extra'] {

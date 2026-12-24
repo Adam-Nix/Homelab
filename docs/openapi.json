@@ -7479,6 +7479,10 @@
           "itemId": {
             "$ref": "#/components/schemas/Id"
           },
+          "key": {
+            "type": "string",
+            "maxLength": 100
+          },
           "reason": {
             "$ref": "#/components/schemas/ReportReason"
           },

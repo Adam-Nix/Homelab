@@ -86,7 +86,7 @@ export function Drawer({ id, title, onClose, children }: DrawerProps) {
         <h2 id={headingId} tabIndex={-1}>
           {title}
         </h2>
-        <Button look="plain" icon="close" iconOnly onClick={onClose}>
+        <Button look="plain" icon="close" iconOnly onClick={onClose} data-needs-script>
           {text.close}
         </Button>
       </header>

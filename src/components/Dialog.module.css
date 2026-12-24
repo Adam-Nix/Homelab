@@ -37,6 +37,7 @@
 
   .body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     padding: var(--s4) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
   }

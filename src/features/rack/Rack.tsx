@@ -18,6 +18,8 @@ interface RackProps {
   onToggle: (key: string) => void;
   /** Taken as the current time, so the server and browser agree on what is new. */
   now: number;
+  /** The private link's key, kept when a unit opens without script. */
+  linkKey?: string;
   /** Fills the first empty slot, for example with a button to add an app. */
   slot?: ReactNode;
 }
@@ -29,11 +31,23 @@ const minimumUnits = 6;
  * Someone's server, drawn as a rack. Newest apps are at the top and the
  * hardware sits at the bottom, where the heavy machines go.
  */
-export function Rack({ label, items, hardware, finish, openKey, detailsId, onToggle, now, slot }: RackProps) {
+export function Rack({
+  label,
+  items,
+  hardware,
+  finish,
+  openKey,
+  detailsId,
+  onToggle,
+  now,
+  linkKey,
+  slot,
+}: RackProps) {
   const blanks = Math.max(0, minimumUnits - items.length - (slot ? 1 : 0));
   return (
     // A plain form, so a unit opens by reloading the page if the script has not arrived yet.
     <form method="get" className={styles.rack} data-finish={finish}>
+      {linkKey && <input type="hidden" name="key" value={linkKey} />}
       {slot}
       {items.length > 0 && (
         <ol role="list" aria-label={label} className={styles.units}>

@@ -9,8 +9,12 @@ interface HttpClientOptions {
   fetch: (request: Request) => Promise<Response>;
   /** Headers added to every request, such as a forwarded cookie on the server. */
   headers?: Record<string, string>;
-  csrfToken: () => string | null | Promise<string | null>;
+  csrfToken: () => string | null;
+  /** Asked once when a change is refused. A new token means the change is worth sending again. */
+  renewCsrfToken?: () => Promise<string | null>;
 }
+
+const csrfHeader = 'X-CSRF-Token';
 
 interface LooseInput {
   params?: Record<string, string>;
@@ -51,7 +55,7 @@ export function createHttpClient(options: HttpClientOptions): ApiClient {
     const endpoint: Endpoint = endpoints[operation];
     const headers = new Headers(options.headers);
     headers.set('Accept', 'application/json, application/problem+json');
-    if (endpoint.method !== 'GET') headers.set('X-CSRF-Token', (await options.csrfToken()) ?? '');
+    if (endpoint.method !== 'GET') headers.set(csrfHeader, options.csrfToken() ?? '');
     if (input.body !== undefined) headers.set('Content-Type', 'application/json');
     if (input.ifMatch) headers.set('If-Match', input.ifMatch);
     if (endpoint.idempotent) {
@@ -66,12 +70,23 @@ export function createHttpClient(options: HttpClientOptions): ApiClient {
       ...(callOptions.signal ? { signal: callOptions.signal } : {}),
     });
 
-    let response: Response;
-    try {
-      response = await options.fetch(request);
-    } catch (error) {
-      if (callOptions.signal?.aborted) throw error;
-      throw new OfflineError('The service could not be reached.', { cause: error });
+    const send = async (outgoing: Request) => {
+      try {
+        return await options.fetch(outgoing);
+      } catch (error) {
+        if (callOptions.signal?.aborted) throw error;
+        throw new OfflineError('The service could not be reached.', { cause: error });
+      }
+    };
+    // Sending uses up a request's body, so a possible second try needs its own copy.
+    const again = endpoint.method === 'GET' || !options.renewCsrfToken ? null : request.clone();
+    let response = await send(request);
+    if (again && response.status === 403) {
+      const token = await options.renewCsrfToken?.().catch(() => null);
+      if (token && token !== again.headers.get(csrfHeader)) {
+        again.headers.set(csrfHeader, token);
+        response = await send(again);
+      }
     }
     if (!response.ok) throw await toError(operation, response);
 

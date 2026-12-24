@@ -27,6 +27,6 @@ const faces: Record<Category, 'drives' | 'ports' | 'vents' | 'mesh'> = {
   monitoring: 'vents',
   dashboards: 'vents',
   development: 'vents',
-  other: 'vents',
+  other: 'mesh',
 };
 export const faceFor = (category: Category) => faces[category];

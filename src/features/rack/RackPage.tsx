@@ -1,30 +1,30 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
-import { useSession } from '~/app/session';
 import { useSite } from '~/app/site';
-import { Button, ButtonLink } from '~/components/Button';
+import { ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { useMediaQuery } from '~/components/hydration';
 import { State } from '~/components/Notice';
 import { SavedCopy } from '~/components/SavedCopy';
 import { Time } from '~/components/Time';
 import { Rack } from './Rack';
+import { RackActions } from './RackActions';
 import { ChangeList, Panel, StoppedList } from './RackLists';
 import styles from './RackPage.module.css';
 import { Drawer, UnitDetails } from './UnitDetails';
 import { messages } from './messages';
 import { itemKey } from './rack-item';
-import { usePersonActions } from './use-person-actions';
-
-// Fetched on first use, to keep what a visitor downloads small.
-const ReportDialog = lazy(() => import('./ReportDialog'));
-const ShareDialog = lazy(() => import('./ShareDialog'));
 
 const parameter = 'app';
+
+/** Past this many apps, a phone needs links to what comes after the rack. */
+const longRack = 12;
+/** Longer names get a smaller heading, so they do not fill the screen. */
+const longName = 24;
 
 /** Which unit is open lives in the address, so it can be shared and "back" closes it. */
 function useOpenUnit() {
@@ -63,7 +63,10 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
     const previous = opened.current;
     if (previous === openKey) return;
     opened.current = openKey;
-    if (phone) return;
+    if (phone) {
+      // The sheet gives focus back to its unit, unless the page opened with the sheet already up.
+      if (openKey !== null || document.activeElement !== document.body) return;
+    }
     const target = openKey
       ? page.current?.querySelector<HTMLElement>(`[id="${CSS.escape(detailsId)}"] h2`)
       : page.current?.querySelector<HTMLElement>(`[data-unit="${CSS.escape(previous ?? '')}"]`);
@@ -75,10 +78,17 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
   return (
     <div className={styles.page} data-open={open && !phone ? true : undefined} ref={page}>
       <header className={styles.who}>
-        <Who rack={rack} />
+        <Who rack={rack} linkKey={linkKey} />
       </header>
       <div className={styles.rack}>
         <SavedCopy savedAt={result.savedAt} />
+        {items.length > longRack && (
+          <p className={styles.jump}>
+            <a href="#stopped">{messages.stopped.title}</a>
+            <a href="#changes">{messages.changes.title}</a>
+          </p>
+        )}
+        {items.some((item) => item.note) && <p className={styles.key}>{messages.lampKey}</p>}
         <Rack
           label={messages.rackLabel(owner.displayName, items.length)}
           items={items}
@@ -88,8 +98,8 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
           detailsId={detailsId}
           onToggle={(key) => show(key === openKey ? null : key)}
           now={now}
+          linkKey={linkKey}
         />
-        {items.some((item) => item.note) && <p className={styles.key}>{messages.lampKey}</p>}
         {items.length === 0 && <EmptyRack rack={rack} />}
       </div>
       {open && !phone && (
@@ -105,10 +115,10 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
         </Dialog>
       )}
       <div className={styles.context}>
-        <Panel title={messages.stopped.title}>
+        <Panel id="stopped" title={messages.stopped.title}>
           <StoppedList stopped={rack.stopped} name={owner.displayName} />
         </Panel>
-        <Panel title={messages.changes.title}>
+        <Panel id="changes" title={messages.changes.title}>
           <ChangeList changes={rack.changes} />
         </Panel>
       </div>
@@ -136,11 +146,19 @@ function EmptyRack({ rack }: { rack: RackData }) {
   );
 }
 
-function Who({ rack }: { rack: RackData }) {
+interface WhoProps {
+  rack: RackData;
+  linkKey: string | undefined;
+}
+
+function Who({ rack, linkKey }: WhoProps) {
   const { owner, viewer, items, followers, visibility } = rack;
   return (
     <>
-      <h1>{messages.title(owner.displayName)}</h1>
+      <h1 data-long={owner.displayName.length > longName || undefined}>
+        {messages.title(owner.displayName)}
+      </h1>
+      {owner.sample && <p className={styles.sample}>{messages.sample}</p>}
       {owner.bio && <p className={styles.bio}>{owner.bio}</p>}
       <p className={styles.stats}>
         <span>{messages.stats.apps(items.length)}</span>
@@ -148,71 +166,10 @@ function Who({ rack }: { rack: RackData }) {
         <span>
           {messages.stats.since} <Time iso={owner.joinedAt} format="month" />
         </span>
-        {owner.sample && <span className={styles.sample}>{messages.sample}</span>}
       </p>
       {viewer.isOwner && visibility === 'private' && <p>{messages.yoursPrivate}</p>}
       {viewer.isOwner && visibility === 'link' && <p>{messages.yoursLink}</p>}
-      <Actions rack={rack} />
+      <RackActions rack={rack} linkKey={linkKey} />
     </>
-  );
-}
-
-function Actions({ rack }: { rack: RackData }) {
-  const { person } = useSession();
-  const { owner, viewer } = rack;
-  const { pending, run } = usePersonActions(rack);
-  const [dialog, setDialog] = useState<'share' | 'report' | null>(null);
-  const menuId = useId();
-  const close = () => setDialog(null);
-  const busyFollowing = pending === 'follow' || pending === 'unfollow';
-
-  return (
-    <div className={styles.actions} data-print="hide">
-      {viewer.isOwner ? (
-        <ButtonLink look="main" to="/my-rack" icon="edit">
-          {messages.edit}
-        </ButtonLink>
-      ) : (
-        <Button
-          look={viewer.isFollowing ? 'outline' : 'main'}
-          icon={viewer.isFollowing ? 'check' : 'add'}
-          busy={busyFollowing}
-          onClick={() => run(viewer.isFollowing ? 'unfollow' : 'follow')}
-          aria-pressed={viewer.isFollowing}
-        >
-          {viewer.isFollowing ? messages.following : messages.follow}
-        </Button>
-      )}
-      {person && !viewer.isOwner && (
-        <ButtonLink to={`/compare/${person.handle}/${owner.handle}`} icon="compare">
-          {messages.compare}
-        </ButtonLink>
-      )}
-      <Button icon="share" onClick={() => setDialog('share')}>
-        {messages.share}
-      </Button>
-      {!viewer.isOwner && (
-        <div className={styles.more}>
-          <Button icon="more" iconOnly popoverTarget={menuId}>
-            {messages.more.label}
-          </Button>
-          <div id={menuId} popover="auto" className={styles.menu}>
-            <Button look="plain" onClick={() => run(viewer.isMuted ? 'unmute' : 'mute')}>
-              {viewer.isMuted ? messages.more.muted : messages.more.mute}
-            </Button>
-            <Button look="plain" onClick={() => run('block')}>
-              {messages.more.block}
-            </Button>
-            <Button look="plain" icon="flag" onClick={() => setDialog('report')}>
-              {messages.more.report}
-            </Button>
-          </div>
-        </div>
-      )}
-      <Suspense>
-        {dialog === 'share' && <ShareDialog rack={rack} onClose={close} />}
-        {dialog === 'report' && <ReportDialog owner={owner} onClose={close} />}
-      </Suspense>
-    </div>
   );
 }

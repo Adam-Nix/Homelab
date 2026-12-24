@@ -19,17 +19,17 @@
   }
 
   .change {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     column-gap: var(--s4);
     align-items: baseline;
+    justify-content: space-between;
   }
 
   .when {
     color: var(--ink-quiet);
     font-size: var(--text-s);
     font-variant-numeric: tabular-nums;
-    text-align: end;
   }
 
   .stopped {
@@ -39,5 +39,12 @@
 
   .stopped blockquote {
     color: var(--ink-quiet);
+  }
+
+  /* Room for a fingertip around each link, without moving the lines apart. */
+  .panel li a {
+    display: inline-block;
+    margin-block: calc(-1 * var(--s3));
+    padding-block: var(--s3);
   }
 }

@@ -33,7 +33,11 @@ const one = <T>(
 ) => queryOptions({ queryKey, queryFn: async ({ signal }) => read(await getApi(), signal) });
 
 export const queries = {
-  session: (api: GetApi) => one(api, keys.session, (c, signal) => c.getSession({}, { signal })),
+  session: (api: GetApi) => ({
+    ...one(api, keys.session, (c, signal) => c.getSession({}, { signal })),
+    // Someone may have signed in or out in another tab.
+    refetchOnWindowFocus: true,
+  }),
   app: (api: GetApi, slug: string) =>
     one(api, keys.app(slug), (c, signal) => c.getApp({ params: { slug } }, { signal })),
   apps: (api: GetApi, query: NonNullable<Input<'listApps'>['query']>) =>

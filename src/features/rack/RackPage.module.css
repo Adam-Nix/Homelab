@@ -9,10 +9,14 @@
   .who {
     display: grid;
     gap: var(--s3);
-    max-inline-size: var(--measure);
+  }
+
+  .who h1[data-long] {
+    font-size: var(--text-2xl);
   }
 
   .bio {
+    max-inline-size: var(--measure);
     font-size: var(--text-l);
     line-height: 1.45;
   }
@@ -26,35 +30,11 @@
   }
 
   .sample {
+    justify-self: start;
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
     padding-inline: 0.4rem;
     border: 1px dashed var(--ink);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin-block-start: var(--s1);
-  }
-
-  .more {
-    position: relative;
-  }
-
-  .menu {
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-inline, flip-block;
-    margin: var(--s1) 0;
-    padding: var(--s2);
-    border: 2px solid var(--ink);
-    border-radius: var(--corner);
-    background: var(--panel);
-    color: var(--ink);
-  }
-
-  .menu:popover-open {
-    display: grid;
-    justify-items: start;
   }
 
   .rack {
@@ -64,6 +44,18 @@
 
   .key {
     font-size: var(--text-s);
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+  }
+
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
   }
 
   .context {
@@ -80,6 +72,10 @@
 
     .who {
       grid-column: 1 / -1;
+    }
+
+    .jump {
+      display: none;
     }
 
     .rack {

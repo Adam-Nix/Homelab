@@ -21,6 +21,7 @@ export const followingRoutes = [
   on('followPerson', member, ({ me, params }) => {
     if (params.handle === me.handle) throw invalidField('handle', 'You cannot follow yourself.');
     const other = visiblePerson(me, params.handle);
+    if (me.blocked.includes(other.handle)) throw invalidField('handle', 'Unblock them first.');
     if (!me.followsPeople.includes(other.handle)) {
       me.followsPeople.push(other.handle);
       notify(other, 'followed', me);

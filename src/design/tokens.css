@@ -87,7 +87,9 @@
     --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
     /* Sizes the layout has to keep clear of. Set by the shell. */
-    --bar-block-end: 0px;
+
+    /* The bottom navigation on phones. Wider screens have a side rail instead. */
+    --bar-block-end: calc(3.75rem + env(safe-area-inset-bottom));
   }
 
   :root[data-theme='light'] {
@@ -192,6 +194,12 @@
       --host-ink: #000000;
       --tab-edge: #ffffff;
       --lamp: #7be08a;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :root {
+      --bar-block-end: 0px;
     }
   }
 

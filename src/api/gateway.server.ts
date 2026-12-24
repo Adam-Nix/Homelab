@@ -1,4 +1,29 @@
 import { env } from '~/env.server';
+import { problemTypes } from './errors';
+
+/**
+ * These describe the hop to us, not the hop to the service. The X-Forwarded
+ * headers stay: `server/index.ts` has replaced them with values it trusts.
+ */
+const hopHeaders = [
+  'host',
+  'connection',
+  'keep-alive',
+  'content-length',
+  'transfer-encoding',
+  'accept-encoding',
+  'expect',
+  'te',
+  'trailer',
+  'upgrade',
+];
+
+const patience = 15_000;
+
+function unavailable() {
+  const problem = { type: problemTypes.unavailable, title: 'The service did not answer', status: 503 };
+  return Response.json(problem, { status: 503, headers: { 'Content-Type': 'application/problem+json' } });
+}
 
 /**
  * Answers one `/v1` request, from the mock service or by passing it to the
@@ -12,18 +37,21 @@ export async function answer(request: Request): Promise<Response> {
   }
   const { pathname, search } = new URL(request.url);
   const headers = new Headers(request.headers);
-  // These describe the hop to us, not the hop to the service.
-  for (const name of ['host', 'connection', 'content-length', 'transfer-encoding', 'accept-encoding']) {
-    headers.delete(name);
-  }
+  for (const name of hopHeaders) headers.delete(name);
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const response = await fetch(`${env.apiOrigin}${pathname}${search}`, {
-    method: request.method,
-    headers,
-    redirect: 'manual',
-    signal: request.signal,
-    ...(hasBody ? { body: await request.arrayBuffer() } : {}),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${env.apiOrigin}${pathname}${search}`, {
+      method: request.method,
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(patience)]),
+      ...(hasBody ? { body: await request.arrayBuffer() } : {}),
+    });
+  } catch (error) {
+    if (request.signal.aborted) throw error;
+    return unavailable();
+  }
   const responseHeaders = new Headers(response.headers);
   // fetch has already unpacked the body.
   responseHeaders.delete('content-encoding');

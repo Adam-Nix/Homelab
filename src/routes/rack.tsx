@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
 import { type ShouldRevalidateFunctionArgs, data } from 'react-router';
+import type { ApiResult } from '~/api/client';
 import type { Rack } from '~/api/contract/racks';
 import { type GetApi, keys, queries } from '~/api/queries';
+import { browserQueryClient } from '~/app/query-client';
 import { RouteError } from '~/app/RouteError';
 import { loadInBrowser } from '~/app/route-data';
 import { loadOnServer } from '~/app/route-data.server';
@@ -45,7 +47,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function clientLoader({ request, params }: Route.ClientLoaderArgs) {
   const { handle, linkKey } = readAddress(params.at, request.url);
-  return { ...(await loadInBrowser(build(handle, linkKey))), handle, linkKey, preview: null };
+  const loaded = await loadInBrowser(build(handle, linkKey));
+  // Not there yet when the service is slow. The handle stands in for the name.
+  const rack = browserQueryClient().getQueryData<ApiResult<Rack>>(keys.rack(handle))?.data;
+  return { ...loaded, handle, linkKey, preview: null, name: rack?.owner.displayName };
 }
 
 /** Opening a unit only changes the address; the rack is already here. */
@@ -63,7 +68,11 @@ export function shouldRevalidate({
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const preview = loaderData?.preview;
-  if (!preview) return [{ title: `@${loaderData?.handle ?? ''} · ${appConfig.name}` }];
+  if (!preview) {
+    const name = loaderData && 'name' in loaderData ? loaderData.name : null;
+    const title = name ? messages.title(name) : `@${loaderData?.handle ?? ''}`;
+    return [{ title: `${title} · ${appConfig.name}` }];
+  }
   const { title, description, url, image } = preview;
   return [
     { title: `${title} · ${appConfig.name}` },

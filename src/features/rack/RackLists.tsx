@@ -12,9 +12,16 @@ export function AppName({ app }: { app: AppRef }) {
   return app.slug ? <Link to={`/apps/${app.slug}`}>{app.name}</Link> : <span>{app.name}</span>;
 }
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+interface PanelProps {
+  /** For links within the page. */
+  id?: string;
+  title: string;
+  children: ReactNode;
+}
+
+export function Panel({ id, title, children }: PanelProps) {
   return (
-    <section className={styles.panel}>
+    <section id={id} className={styles.panel}>
       <h2>{title}</h2>
       {children}
     </section>

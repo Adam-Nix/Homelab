@@ -1,11 +1,24 @@
 import type { ApiClient } from './client';
+import type { Session } from './contract/account';
 
-let csrfToken: string | null = null;
+let session: Pick<Session, 'csrfToken' | 'person'> | null = null;
 let client: Promise<ApiClient> | undefined;
 
-/** Called whenever the session is read, because the token belongs to the session. */
-export function setCsrfToken(token: string) {
-  csrfToken = token;
+/** Called whenever the session is read. Changes are sent with its token. */
+export function setRequestSession(next: Pick<Session, 'csrfToken' | 'person'>) {
+  session = next;
+}
+
+/**
+ * Signing in again in another tab replaces the token. The new one is only used
+ * when it belongs to the same person: nobody should act as someone else because
+ * a different tab changed accounts.
+ */
+async function renewCsrfToken() {
+  const { data } = await (await browserApi()).getSession();
+  if (data.person?.handle !== session?.person?.handle) return null;
+  session = data;
+  return data.csrfToken;
 }
 
 /**
@@ -17,7 +30,8 @@ export function browserApi(): Promise<ApiClient> {
     createHttpClient({
       baseUrl: `${location.origin}/v1`,
       fetch: (request) => fetch(request),
-      csrfToken: () => csrfToken,
+      csrfToken: () => session?.csrfToken ?? null,
+      renewCsrfToken,
     }),
   );
   return client;

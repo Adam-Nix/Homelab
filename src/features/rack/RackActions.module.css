@@ -1,0 +1,28 @@
+@layer components {
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-block-start: var(--s1);
+  }
+
+  .more {
+    position: relative;
+  }
+
+  .menu {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block;
+    margin: var(--s1) 0;
+    padding: var(--s2);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  .menu:popover-open {
+    display: grid;
+    justify-items: start;
+  }
+}

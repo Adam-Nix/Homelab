@@ -159,6 +159,8 @@ export type ReportReason = z.infer<typeof ReportReason>;
 export const ReportInput = z.object({
   handle: Handle,
   itemId: z.optional(Id),
+  /** The private link's key, when that is how the rack was seen. */
+  key: z.optional(z.string().check(z.maxLength(100))),
   reason: ReportReason,
   detail: z.optional(Note),
 });
