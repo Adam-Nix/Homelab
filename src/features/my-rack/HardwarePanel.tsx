@@ -50,6 +50,12 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
     say(saveWords(outcome, text.saved));
     close();
   };
+  /** The system's name, and which one it is where several machines run the same. */
+  const named = (host: Hardware) => {
+    const alike = hardware.filter((one) => one.system === host.system);
+    const name = systemNames[host.system];
+    return alike.length > 1 ? text.nth(name, alike.indexOf(host) + 1, alike.length) : name;
+  };
   const remove = (host: Hardware) => {
     const before = hardware.map(inputOf);
     heading.current?.focus();
@@ -86,7 +92,7 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
                 <div className={styles.actions}>
                   <Button
                     look="plain"
-                    aria-label={text.edit(systemNames[host.system])}
+                    aria-label={text.edit(named(host))}
                     onClick={() => setEditing(host.id)}
                     data-needs-script
                   >
@@ -94,7 +100,7 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
                   </Button>
                   <Button
                     look="plain"
-                    aria-label={text.remove(systemNames[host.system])}
+                    aria-label={text.remove(named(host))}
                     onClick={() => remove(host)}
                     data-needs-script
                   >

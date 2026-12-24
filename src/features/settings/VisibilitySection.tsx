@@ -8,6 +8,7 @@ import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
 import { PublicCaution } from '../privacy-check/PublicCaution';
 import { SignInToSend } from '../privacy-check/SignInToSend';
+import { useUnsentVisibility } from '../privacy-check/use-unsent-visibility';
 import { HiddenNotice } from '../rack/HiddenNotice';
 import { CopyField } from '../rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
@@ -18,19 +19,22 @@ import styles from './settings.module.css';
 const text = messages.visibility;
 
 export function VisibilitySection() {
-  const { rack, edit, keptAfterReload, queued, signInNeeded } = useMyRack();
+  const { rack, edit, keptAfterReload, signInNeeded } = useMyRack();
   // The screen already shows a waiting change as made. Others do not see it yet.
-  const unsent = queued.some((one) => one.kind === 'rack' && one.input.visibility !== undefined);
+  const unsent = useUnsentVisibility();
   const hydrated = useHydrated();
   const { origin } = useSite();
-  const [chosen, setChosen] = useState(rack.visibility);
-  const [state, setState] = useState<{ busy?: true; said?: 'saved' | 'waiting'; error?: unknown }>({});
+  // Only what the person picked: the rack itself can still change under the form.
+  const [picked, setPicked] = useState<typeof rack.visibility | null>(null);
+  const chosen = picked ?? rack.visibility;
+  const [state, setState] = useState<{ busy?: true; saved?: boolean; error?: unknown }>({});
 
   async function save() {
     setState({ busy: true });
     try {
       const outcome = await edit({ kind: 'rack', input: { visibility: chosen } });
-      setState({ said: outcome.status });
+      setPicked(null);
+      setState({ saved: outcome.status === 'saved' });
     } catch (error) {
       setState({ error });
     }
@@ -41,7 +45,7 @@ export function VisibilitySection() {
     setState({});
     try {
       await edit({ kind: 'rack', input: { visibility: 'link' } });
-      setChosen('link');
+      setPicked('link');
     } catch (error) {
       setState({ error });
     }
@@ -64,7 +68,7 @@ export function VisibilitySection() {
             value={chosen}
             options={visibilityOptions}
             onChange={(value) => {
-              setChosen(value);
+              setPicked(value);
               setState({});
             }}
           />
@@ -87,7 +91,9 @@ export function VisibilitySection() {
           {text.save}
         </Button>
         <Status>
-          {unsent ? (keptAfterReload ? text.waiting : text.unkept) : state.said && messages.saved}
+          {unsent
+            ? unsent.told && (keptAfterReload ? text.waiting : text.unkept)
+            : state.saved && messages.saved}
         </Status>
         {signInNeeded && (
           <div role="alert">

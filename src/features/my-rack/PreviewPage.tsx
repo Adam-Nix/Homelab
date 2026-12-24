@@ -10,6 +10,7 @@ import page from '~/features/rack/RackPage.module.css';
 import { Drawer, UnitDetails } from '~/features/rack/UnitDetails';
 import { itemKey } from '~/features/rack/rack-item';
 import { messages as rackMessages } from '~/features/rack/messages';
+import { useUnsentVisibility } from '~/features/privacy-check/use-unsent-visibility';
 import type { MyRackState } from '~/offline/rack-edit';
 import { messages } from './messages';
 
@@ -19,6 +20,7 @@ const text = messages.asOthers;
 export function PreviewPage({ state }: { state: MyRackState }) {
   const { rack } = state;
   const { owner, items, visibility } = rack;
+  const unsent = useUnsentVisibility();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const phone = useMediaQuery('(width < 48rem)');
   const detailsId = useId();
@@ -30,7 +32,12 @@ export function PreviewPage({ state }: { state: MyRackState }) {
     <div className={page.page} data-open={open && !phone ? true : undefined}>
       <header className={page.who}>
         <h1>{messages.previewTitle}</h1>
-        <Hint tone={visibility === 'public' ? 'quiet' : 'warning'}>{text[visibility]}</Hint>
+        {/* Nothing is claimed while a change is on its way. */}
+        {(!unsent || unsent.told) && (
+          <Hint tone={visibility === 'public' && !unsent ? 'quiet' : 'warning'}>
+            {unsent ? text.unsent : text[visibility]}
+          </Hint>
+        )}
         <hgroup className={page.name}>
           <h2>{owner.displayName}</h2>
           <p className={page.handle}>@{owner.handle}</p>

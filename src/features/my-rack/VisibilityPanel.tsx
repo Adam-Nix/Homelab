@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { ApiResult } from '~/api/client';
 import type { MyRack, Visibility } from '~/api/contract/racks';
@@ -24,18 +24,15 @@ export function VisibilityPanel({ state }: { state: MyRackState }) {
   const { visibility } = state.rack;
   const { run } = useEdit(state);
   const [saved, setSaved] = useState(false);
-  const [sending, setSending] = useState(false);
   // Read from the queue, so that it is still said after a reload, until the change has gone.
   const unsent = useUnsentVisibility();
-  const waiting = unsent && (unsent.kept ? text.waiting : text.unkept);
-  const status = unsent ? (sending ? '' : waiting) : saved ? text.saved : '';
+  const waiting = unsent?.told ? (unsent.kept ? text.waiting : text.unkept) : '';
+  const status = unsent ? waiting : saved ? text.saved : '';
 
   const choose = async (next: Visibility) => {
     setSaved(false);
-    setSending(true);
     const outcome = await run({ kind: 'rack', input: { visibility: next } }, messages.failed.setting);
     setSaved(outcome?.status === 'saved');
-    setSending(false);
   };
 
   return (
@@ -69,6 +66,7 @@ function PrivateLink({ rack }: { rack: MyRack }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState<unknown>(null);
   const start = useRef<HTMLDivElement>(null);
+  const warning = useId();
 
   const asked = useRef(false);
 
@@ -108,12 +106,12 @@ function PrivateLink({ rack }: { rack: MyRack }) {
       />
       {asking ? (
         <>
-          <p>{text.resetWarning}</p>
+          <p id={warning}>{text.resetWarning}</p>
           <div className={styles.actions}>
             <Button look="danger" busy={busy} onClick={() => void reset()}>
               {text.resetConfirm}
             </Button>
-            <Button data-next onClick={close}>
+            <Button data-next aria-describedby={warning} onClick={close}>
               {text.resetKeep}
             </Button>
           </div>

@@ -3,7 +3,11 @@ import { createRoutesStub } from 'react-router';
 import ShareDialog from './ShareDialog';
 import type { Rack } from '~/api/contract/racks';
 
-const rack = { owner: { handle: 'bo', displayName: 'Bo', sample: true }, visibility: 'public' } as Rack;
+const rack = {
+  owner: { handle: 'bo', displayName: 'Bo', sample: true },
+  visibility: 'public',
+  viewer: { isOwner: false },
+} as Rack;
 
 const show = (shown: Rack) => {
   const Stub = createRoutesStub([

@@ -17,11 +17,23 @@ interface HardwareFormProps {
   onCancel: () => void;
 }
 
+interface Fields {
+  kind: HardwareKind;
+  system: HostSystem;
+  memory: string;
+  storage: string;
+}
+
 export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormProps) {
-  const [kind, setKind] = useState<HardwareKind>(initial?.kind ?? 'mini-pc');
-  const [system, setSystem] = useState<HostSystem>(initial?.system ?? 'debian');
-  const [memory, setMemory] = useState(initial?.memoryGb?.toString() ?? '');
-  const [storage, setStorage] = useState(initial?.storageTb?.toString() ?? '');
+  // Only what the person has changed, so that the rest follows the rack.
+  const [picked, setPicked] = useState<Partial<Fields>>({});
+  const {
+    kind = initial?.kind ?? 'mini-pc',
+    system = initial?.system ?? 'debian',
+    memory = initial?.memoryGb?.toString() ?? '',
+    storage = initial?.storageTb?.toString() ?? '',
+  } = picked;
+  const set = (next: Partial<Fields>) => setPicked((now) => ({ ...now, ...next }));
   const [tried, setTried] = useState(false);
   const memoryGb = readAmount(memory, 4096, 1, true);
   const storageTb = readAmount(storage, 10000, 0, false);
@@ -44,7 +56,9 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         // The form appears because someone asked for it, so typing starts here.
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
-        onChange={(event) => setKind(HardwareKind.options.find((one) => one === event.target.value) ?? kind)}
+        onChange={(event) =>
+          set({ kind: HardwareKind.options.find((one) => one === event.target.value) ?? kind })
+        }
       >
         {HardwareKind.options.map((one) => (
           <option key={one} value={one}>
@@ -56,7 +70,7 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         label={text.system}
         value={system}
         onChange={(event) =>
-          setSystem(HostSystem.options.find((one) => one === event.target.value) ?? system)
+          set({ system: HostSystem.options.find((one) => one === event.target.value) ?? system })
         }
       >
         {HostSystem.options.map((one) => (
@@ -69,14 +83,14 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         label={text.memory}
         value={memory}
         inputMode="numeric"
-        onChange={(event) => setMemory(event.target.value)}
+        onChange={(event) => set({ memory: event.target.value })}
         error={tried && memoryGb === undefined ? text.memoryError : null}
       />
       <TextField
         label={text.storage}
         value={storage}
         inputMode="decimal"
-        onChange={(event) => setStorage(event.target.value)}
+        onChange={(event) => set({ storage: event.target.value })}
         error={tried && storageTb === undefined ? text.storageError : null}
       />
       <div className={styles.actions}>

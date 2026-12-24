@@ -18,7 +18,21 @@ it('says the rack is still public until the change is sent, and only then that i
   const user = userEvent.setup();
   const { rerender } = render(note('public'));
   await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
-  vi.mocked(useUnsentVisibility).mockReturnValue({ was: 'public', signInNeeded: true, kept: false });
+  vi.mocked(useUnsentVisibility).mockReturnValue({
+    told: false,
+    was: 'public',
+    signInNeeded: false,
+    kept: true,
+  });
+  rerender(note('link'));
+  // On its way: neither done nor waiting yet.
+  expect(screen.queryByText(/stays public|now only for people/)).toBeNull();
+  vi.mocked(useUnsentVisibility).mockReturnValue({
+    told: true,
+    was: 'public',
+    signInNeeded: true,
+    kept: false,
+  });
   rerender(note('link'));
   const said = screen.getByText(/Your rack stays public until it is/);
   expect(said).toHaveTextContent('Keep this page open until then.');

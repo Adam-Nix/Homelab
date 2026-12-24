@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router';
 import type { MyRack } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
@@ -18,10 +19,13 @@ interface ConflictDialogProps {
   conflict: NonNullable<MyRackState['conflict']>;
   onResolve: MyRackState['resolveConflict'];
   onClose: () => void;
+  /** Where to sign in, when the session ended before a choice was made. */
+  signIn?: string | null;
 }
 
 /** Both versions side by side, and one button for each. */
-export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogProps) {
+export function ConflictDialog({ conflict, onResolve, onClose, signIn }: ConflictDialogProps) {
+  const [first] = useState(conflict.id);
   const [busy, setBusy] = useState<'mine' | 'theirs' | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -29,7 +33,7 @@ export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogP
     setBusy(which);
     setFailed(false);
     try {
-      await onResolve(which);
+      await onResolve(which, conflict.id);
     } catch {
       setFailed(true);
     } finally {
@@ -51,6 +55,13 @@ export function ConflictDialog({ conflict, onResolve, onClose }: ConflictDialogP
         {/* Stays at the foot of the dialog, however long the two versions are. */}
         <div className={styles.choices}>
           {failed && <Hint tone="error">{text.failed}</Hint>}
+          <div role="alert">{conflict.id !== first && <Hint tone="warning">{text.changed}</Hint>}</div>
+          {signIn && (
+            <div role="alert">
+              <Hint tone="warning">{messages.sync.signInNeeded}</Hint>
+              <Link to={signIn}>{messages.sync.signIn}</Link>
+            </div>
+          )}
           <Button look="main" busy={busy === 'mine'} onClick={() => void keep('mine')}>
             {text.keepMine}
           </Button>

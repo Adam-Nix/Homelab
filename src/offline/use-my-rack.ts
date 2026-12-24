@@ -4,7 +4,7 @@ import { browserApi } from '~/api/browser-client';
 import { queries } from '~/api/queries';
 import { stuckChange } from './stuck';
 import type { MyRackState, RackEdit } from './rack-edit';
-import { applyQueued, thisVersion } from './resolve';
+import { applyQueued, questionId, thisVersion } from './resolve';
 import { accountStore, baseFor, serverSnapshot } from './store';
 
 /** Your rack, and the one way to change it. Suspends until the rack is here. */
@@ -27,7 +27,8 @@ export function useMyRack(): MyRackState {
   const actions = useMemo(
     () => ({
       edit: (edit: RackEdit) => accountStore(handle, client).submit(edit, result),
-      resolveConflict: (keep: 'mine' | 'theirs') => accountStore(handle, client).resolve(keep),
+      resolveConflict: (keep: 'mine' | 'theirs', shown?: string) =>
+        accountStore(handle, client).resolve(keep, shown),
       dismissRefusal: (key: string) => accountStore(handle, client).dismiss(key),
     }),
     [handle, client, result],
@@ -37,12 +38,16 @@ export function useMyRack(): MyRackState {
 
   return {
     ...actions,
-    stuck: change && { change, discard: () => void accountStore(handle, client).discard(change.key) },
+    stuck: change && { change, discard: () => accountStore(handle, client).discard(change.key) },
     rack,
     savedAt: result.savedAt,
     waiting: record.edits.length,
     syncing: snapshot.syncing,
-    conflict: conflict && { mine: thisVersion(rack, conflict.rack, record.edits), theirs: conflict.rack },
+    conflict: conflict && {
+      mine: thisVersion(rack, conflict.rack, record.edits),
+      theirs: conflict.rack,
+      id: questionId(conflict, record.edits),
+    },
     refused: record.refused,
     signInNeeded: snapshot.signInNeeded,
     keptAfterReload: snapshot.durable,

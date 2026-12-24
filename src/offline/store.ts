@@ -12,7 +12,7 @@ import { messages } from './messages';
 import { onlyOneTab } from './lock';
 import { type AccountRecord, type QueuedEdit, type ServerCopy, emptyRecord, openQueue } from './queue';
 import type { EditOutcome, RackEdit } from './rack-edit';
-import { applyQueued, keepMine } from './resolve';
+import { applyQueued, keepMine, questionId } from './resolve';
 import { signedOutRecord } from './signed-out';
 import { whole } from './whole';
 import { type SyncEnd, flush } from './sync';
@@ -23,6 +23,8 @@ export interface Snapshot {
   conflict: ServerCopy | null;
   signInNeeded: boolean;
   durable: boolean;
+  /** Keys of edits that have had a try which ended with them still waiting, or not. */
+  tried: string[];
 }
 
 const fromResult = ({ data, etag }: ApiResult<MyRack>): ServerCopy => ({ rack: data, etag: etag ?? '' });
@@ -55,6 +57,7 @@ export const serverSnapshot = (handle: string): Snapshot => ({
   conflict: null,
   signInNeeded: false,
   durable: true,
+  tried: [],
 });
 
 function createStore(handle: string, client: QueryClient) {
@@ -127,13 +130,15 @@ function createStore(handle: string, client: QueryClient) {
   };
 
   const run = async () => {
-    if ((await inTurn()).edits.length === 0) return;
+    const asked = (await inTurn()).edits.map((one) => one.key);
+    if (asked.length === 0) return;
     const queue = await openQueue();
     let api;
     try {
       api = await browserApi();
     } catch {
       // Its code has not been downloaded yet, and there is no connection to do it with.
+      publish({ tried: asked });
       schedule({ state: 'waiting' });
       return;
     }
@@ -154,6 +159,7 @@ function createStore(handle: string, client: QueryClient) {
       publish({ syncing: false });
       if (alive()) {
         await inTurn();
+        publish({ tried: asked });
         tellOtherTabs({ handle });
       }
     }
@@ -202,30 +208,76 @@ function createStore(handle: string, client: QueryClient) {
     }
   }
 
-  async function resolve(keep: 'mine' | 'theirs') {
-    const reply = await (await browserApi()).getMyRack();
+  /**
+   * Carries out a choice, but only on the two versions it was made between.
+   * `shown` names them; where either has moved on, the question is asked again.
+   */
+  async function resolve(keep: 'mine' | 'theirs', shown?: string) {
+    const { conflict, record } = snapshot;
+    const asked = shown ?? (conflict && questionId(conflict, record.edits));
+    let reply;
+    try {
+      reply = await (await browserApi()).getMyRack();
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
+      publish({ signInNeeded: true });
+      return;
+    }
     if (reply.savedAt) throw new OfflineError('Choosing needs a connection.');
     if (!alive()) return;
     if (reply.data.owner.handle !== handle) {
       publish({ signInNeeded: true });
       return;
     }
+    // Nothing was asked, so there is nothing to carry out.
+    if (!asked) return;
     const queue = await openQueue();
-    await onlyOneTab(queue, handle, () =>
-      inTurn((record) => {
+    const made = await onlyOneTab(queue, handle, async () => {
+      let done = false;
+      const changed: { to?: ServerCopy } = {};
+      await inTurn((kept) => {
         const theirs = fromResult(reply);
-        const base = whole(record.server ?? theirs, reply.data);
-        const edits = keep === 'mine' ? keepMine(base, theirs, record.edits) : [];
-        return { ...record, server: theirs, edits };
-      }),
-    );
-    if (!alive()) return;
+        const base = whole(kept.server ?? theirs, reply.data);
+        if (questionId(theirs, kept.edits) !== asked) {
+          changed.to = { ...theirs, rack: keepPlaces(base.rack, reply.data) };
+          return kept;
+        }
+        done = true;
+        const edits = keep === 'mine' ? keepMine(base, theirs, kept.edits) : [];
+        return { ...kept, server: theirs, edits };
+      });
+      if (changed.to && snapshot.record.edits.length > 0) publish({ conflict: changed.to });
+      return done;
+    });
+    if (!made || !alive()) return;
     publish({ conflict: null });
     confirmed(reply, false);
     await sync();
   }
 
+  /** Puts the service's copy on screen as it is now. False if it cannot be had. */
+  async function readAgain() {
+    try {
+      const reply = await (await browserApi()).getMyRack();
+      if (reply.savedAt || reply.data.owner.handle !== handle || !alive()) return false;
+      client.setQueryData(keys.myRack, reply);
+      await inTurn((record) => {
+        const { server: kept, edits } = record;
+        const waiting = edits.map((one) => one.edit);
+        if (edits.length > 0 && (!kept || collides(kept.rack, reply.data, waiting))) return record;
+        const rack = kept ? keepPlaces(kept.rack, reply.data) : reply.data;
+        return { ...record, server: { rack, etag: reply.etag ?? '' } };
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return {
+    forgetFailures: () => {
+      failures = 0;
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -247,6 +299,8 @@ function createStore(handle: string, client: QueryClient) {
       void inTurn((record) => {
         const { server: kept, edits } = record;
         if (kept && kept.rack.updatedAt > result.data.updatedAt) return record;
+        // Moving on would let what was chosen write over something nobody was shown.
+        if (edits.some((one) => one.chosen)) return record;
         // Where waiting edits clash with it, the old copy stays so that sending them asks.
         const waiting = edits.map((one) => one.edit);
         if (edits.length > 0 && (!kept || collides(kept.rack, result.data, waiting))) return record;
@@ -262,9 +316,10 @@ function createStore(handle: string, client: QueryClient) {
         const gone = new Set([key, ...dependents(head, later).map((one) => one.key)]);
         return { ...record, edits: record.edits.filter((one) => !gone.has(one.key)) };
       });
-      // The service may have taken it after all, so its copy is asked for again.
-      void client.invalidateQueries({ queryKey: keys.myRack });
+      // The service may have taken it after all, so its copy is read again.
+      const read = await readAgain();
       await sync();
+      return read;
     },
     dismiss: (key: string) =>
       void inTurn((record) => ({ ...record, refused: record.refused.filter((one) => one.key !== key) })),
@@ -292,7 +347,12 @@ const syncAll = () => {
 function listen() {
   if (listening || typeof window === 'undefined') return;
   listening = true;
-  window.addEventListener('online', syncAll);
+  // The browser says online a moment before requests work, so the waits start again
+  // from the shortest rather than from the failures made while there was no line.
+  window.addEventListener('online', () => {
+    for (const store of stores.values()) store.forgetFailures();
+    syncAll();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') syncAll();
   });

@@ -58,6 +58,22 @@ function touchedBy(edit: RackEdit): string[] {
   }
 }
 
+/**
+ * Whether two copies say the same in everything a person can set. Credits are
+ * left out: only the service knows them until it has added the app.
+ */
+export function alike(a: MyRack, b: MyRack): boolean {
+  const said = (rack: MyRack) =>
+    JSON.stringify([
+      rack.visibility,
+      rack.finish,
+      describeHardware(rack.hardware),
+      rack.items.map((one) => [one.id, one.note]),
+      rack.stopped.map((one) => [one.id, one.reason, one.note, one.movedTo?.id ?? null]).sort(),
+    ]);
+  return said(a) === said(b);
+}
+
 /** Whether any waiting edit would write over something that changed somewhere else. */
 export function collides(base: MyRack, theirs: MyRack, edits: RackEdit[]): boolean {
   const changed = changedSince(base, theirs);

@@ -7,7 +7,7 @@ import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
 import { clearPrivateData, countWaiting, guardAccount } from './private-data';
 import { dropQueue, openQueue } from './queue';
-import { applyQueued } from './resolve';
+import { applyQueued, questionId } from './resolve';
 import type { RackEdit } from './rack-edit';
 import { type AccountStore, accountStore, baseFor, forgetStores } from './store';
 import { stuckChange } from './stuck';
@@ -401,6 +401,116 @@ describe('keeping this device’s version', () => {
     const now = await theirs();
     expect(now.items.map((item) => item.note)).toEqual(['Untouched', 'Written here']);
     expect(now.stopped.map((one) => [one.reason, one.note])).toEqual([['found-better', 'Why it went']]);
+  });
+});
+
+describe('a choice acts only on what was shown', () => {
+  const asking = (store: AccountStore) => {
+    const { conflict } = store.snapshot();
+    if (!conflict) throw new Error('Nothing was asked.');
+    return conflict;
+  };
+  const theirs = async () => (await elsewhere.api.getMyRack()).data;
+
+  async function asked() {
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    await theyWrite('Jellyfin', 'Theirs');
+    net.down = false;
+    await store.sync();
+    return { store, loaded };
+  }
+
+  it.each(['mine', 'theirs'] as const)(
+    'sends nothing and asks again when the account changed (%s)',
+    async (keep) => {
+      const { store } = await asked();
+      const id = questionId(asking(store), store.snapshot().record.edits);
+      await elsewhere.add('gitea', { note: 'Added meanwhile' });
+      const before = await theirs();
+      await store.resolve(keep, id);
+      expect(await theirs()).toEqual(before);
+      expect((await record()).edits).toHaveLength(1);
+      expect(names(asking(store).rack)).toContain('Gitea');
+      await store.resolve(keep);
+      expect((await record()).edits).toEqual([]);
+    },
+  );
+
+  it('does the same when this device has a change the question did not show', async () => {
+    const { store, loaded } = await asked();
+    const id = questionId(asking(store), store.snapshot().record.edits);
+    net.down = true;
+    await store.submit(add('immich'), loaded);
+    net.down = false;
+    await store.resolve('theirs', id);
+    expect((await record()).edits).toHaveLength(2);
+  });
+
+  it('keeps the question, and asks to sign in, when the session has ended', async () => {
+    const { store } = await asked();
+    net.api = {
+      ...me.api,
+      getMyRack: () =>
+        Promise.reject(new ApiError({ type: '/problems/unauthorised', title: 'No', status: 401 })),
+    };
+    await store.resolve('mine');
+    expect(store.snapshot()).toMatchObject({ signInNeeded: true });
+    expect(store.snapshot().conflict).not.toBeNull();
+    expect((await record()).edits).toHaveLength(1);
+  });
+
+  it('asks again when something else changes while the choice is being sent', async () => {
+    const { store } = await asked();
+    const real = me.api;
+    net.api = {
+      ...real,
+      editItem: async (...args) => {
+        net.api = real;
+        await elsewhere.add('gitea', { note: 'Third' });
+        return real.editItem(...args);
+      },
+    };
+    const before = names(await theirs());
+    await store.resolve('mine');
+    expect(names(await theirs())).toEqual(['Gitea', ...before]);
+    expect(store.snapshot().conflict).not.toBeNull();
+  });
+
+  it('puts back an app of one’s own whose summary was accepted as looking private', async () => {
+    const custom = { name: 'Probe', category: 'media' as const, summary: 'Runs at 192.168.1.20' };
+    await elsewhere.api.addItem({
+      body: { custom, acceptPrivacyWarning: true },
+      ifMatch: (await elsewhere.api.getMyRack()).etag ?? '',
+    });
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Probe'), 'Written here'), loaded);
+    const { data, etag } = await elsewhere.api.getMyRack();
+    await elsewhere.api.removeItem({ params: { id: idOf(data, 'Probe') }, ifMatch: etag ?? '' });
+    net.down = false;
+    await store.sync();
+    await store.resolve('mine');
+    expect((await record()).refused).toEqual([]);
+    expect(names(await theirs())).toContain('Probe');
+  });
+});
+
+describe('coming back online', () => {
+  it('starts the waits between tries again, however long they had grown', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Kept'), loaded);
+    for (let tries = 0; tries < 4; tries += 1) await store.sync();
+    const waits = vi.spyOn(globalThis, 'setTimeout');
+    // The browser says so before requests work: this try fails too.
+    window.dispatchEvent(new Event('online'));
+    await store.sync();
+    const delays = () => waits.mock.calls.map(([, delay]) => delay).filter((delay) => (delay ?? 0) >= 2000);
+    await vi.waitFor(() => expect(delays()).not.toEqual([]));
+    expect(delays()[0]).toBe(2000);
+    waits.mockRestore();
   });
 });
 

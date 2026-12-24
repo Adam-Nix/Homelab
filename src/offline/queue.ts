@@ -15,6 +15,8 @@ export interface QueuedEdit {
   attempted?: boolean;
   /** How often the service has failed on this edit, as opposed to not being reached. */
   failures?: number;
+  /** Part of carrying out a choice between two versions, so it may only follow what was shown. */
+  chosen?: boolean;
 }
 
 export interface ServerCopy {

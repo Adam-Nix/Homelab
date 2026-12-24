@@ -7,7 +7,7 @@ import { HardwarePanel } from './HardwarePanel';
 import { VisibilityPanel } from './VisibilityPanel';
 import { rack, show } from './test-rack';
 
-const hook = vi.hoisted((): { unsent: { kept: boolean } | null } => ({ unsent: null }));
+const hook = vi.hoisted((): { unsent: { kept: boolean; told: boolean } | null } => ({ unsent: null }));
 vi.mock('~/features/privacy-check/use-unsent-visibility', () => ({
   useUnsentVisibility: () => hook.unsent,
 }));
@@ -23,7 +23,7 @@ describe('a change that only waits', () => {
     ['is stored', true, /^Saved on this device\..*others still see the old setting\.$/],
     ['would be lost with the page', false, /^Not sent yet, so others still see the old setting\./],
   ])('says who still sees the old setting, and offers no link, when it %s', (_, kept, words) => {
-    hook.unsent = { kept };
+    hook.unsent = { kept, told: true };
     show((state) => <VisibilityPanel state={state} />, { start: { ...rack, visibility: 'link' } });
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(words);
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();

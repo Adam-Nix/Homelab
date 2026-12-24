@@ -1,7 +1,7 @@
 /** What to do when the service's copy of the rack has moved on since an edit was made. */
 import type { MyRack } from '~/api/contract/racks';
 import { applyEdit, idsFor } from './apply-edit';
-import { alreadyDone, collides, runningAs } from './compare';
+import { alike, alreadyDone, collides, runningAs } from './compare';
 import { keepPlaces, newAliases, renamed, withRealIds } from './ids';
 import { applyQueued } from './resolve';
 import type { AccountRecord, QueuedEdit, ServerCopy } from './queue';
@@ -62,11 +62,14 @@ export function meet(record: AccountRecord, head: QueuedEdit, reply: MyRack, eta
   if (alreadyDone(reply, head.edit, base)) {
     // Our own edit is in the reply. The rest must still be checked against what else is.
     const mine = withRealIds(predicted, aliases);
-    const clash = collides(
-      mine,
-      reply,
-      later.map((one) => one.edit),
-    );
+    // After a choice, anything else that changed since is asked about, never merged.
+    const clash = head.chosen
+      ? !alike(mine, reply)
+      : collides(
+          mine,
+          reply,
+          later.map((one) => one.edit),
+        );
     // On a clash the old version stays, so the next try meets it again.
     const server = clash
       ? { ...kept, rack: mine }
@@ -76,6 +79,9 @@ export function meet(record: AccountRecord, head: QueuedEdit, reply: MyRack, eta
       change: (now) => ({ ...now, server, edits: later, aliases: merged }),
     };
   }
+
+  // A choice was made about the copy shown then, and this is another one.
+  if (head.chosen) return { conflict: theirs, change: (now) => ({ ...now, server: kept }) };
 
   const adopted = absorbNotes(reply, head);
   const checked = adopted && adopted !== 'clash' ? later : record.edits;

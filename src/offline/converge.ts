@@ -23,7 +23,10 @@ const added = (edits: QueuedEdit[]) =>
 
 /** Whether an edit of mine said these words may look private. */
 const accepted = (edits: QueuedEdit[], words: string) =>
-  added(edits).some(({ input }) => input.note?.trim() === words && Boolean(input.acceptPrivacyWarning)) ||
+  added(edits).some(({ input }) => {
+    const said = [input.note, input.custom?.name, input.custom?.summary];
+    return Boolean(input.acceptPrivacyWarning) && said.some((one) => one?.trim() === words);
+  }) ||
   edits.some(({ edit }) => {
     if (edit.kind === 'note') return edit.note.trim() === words && Boolean(edit.acceptPrivacyWarning);
     if (edit.kind !== 'reason') return false;
@@ -82,16 +85,22 @@ export function converge(
     const { name, category, summary, caution } = app;
     const note = item?.note ?? '';
     const creditedTo = item && creditOf(item, edits);
+    // One answer covers all the words sent together, so someone's own app is judged by
+    // what it is, and a note nobody has answered for yet follows on its own.
+    const described = [name, summary].every((words) => !words || accept(words));
+    const later = app.slug === null && note !== '' && !accept(note);
     const input: Entry['input'] = {
       ...(app.slug === null ? { custom: { name, category, summary, caution } } : { appId: app.id }),
-      note,
+      note: later ? '' : note,
       ...(creditedTo ? { creditedTo } : {}),
-      acceptPrivacyWarning: accept(note),
+      acceptPrivacyWarning: app.slug === null ? described : accept(note),
     };
     // A name can be taken by a different kind of app, which has to make way.
     const inTheWay = runningAs(now, { input, app });
     if (inTheWay) push({ kind: 'remove', itemId: inTheWay.id });
     push({ kind: 'add', input, app });
+    const made = later && running(app);
+    if (made) push({ kind: 'note', itemId: made.id, note });
   };
 
   const setRack = (input: Extract<RackEdit, { kind: 'rack' }>['input']) => push({ kind: 'rack', input });

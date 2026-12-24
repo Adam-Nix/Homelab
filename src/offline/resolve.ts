@@ -19,7 +19,13 @@ export function thisVersion(shown: MyRack, account: MyRack, edits: QueuedEdit[])
   return chosen ? shown : { ...shown, visibility: account.visibility };
 }
 
-const words = (rack: MyRack) => [...rack.items, ...rack.stopped].map((one) => one.note);
+/** Everything typed that the service has had to be asked about. */
+const words = (rack: MyRack) =>
+  [...rack.items, ...rack.stopped].flatMap((one) => [one.note, one.app.name, one.app.summary]);
+
+/** Names the two versions a question is about: anything that changes either changes this. */
+export const questionId = (theirs: ServerCopy, edits: QueuedEdit[]) =>
+  [theirs.etag, ...edits.map((one) => one.key)].join(' ');
 
 /** Keeping my version: the service's copy is brought to what this device showed. */
 export function keepMine(base: ServerCopy, theirs: ServerCopy, edits: QueuedEdit[]): QueuedEdit[] {
@@ -38,6 +44,7 @@ export function keepMine(base: ServerCopy, theirs: ServerCopy, edits: QueuedEdit
     key: crypto.randomUUID(),
     edit,
     etag: theirs.etag,
+    chosen: true,
     createdAt: new Date().toISOString(),
   }));
 }

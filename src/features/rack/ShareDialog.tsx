@@ -10,6 +10,7 @@ import styles from './ShareDialog.module.css';
 import HiddenWords from './HiddenWords';
 import { messages } from './dialog-messages';
 import { messages as rackMessages } from './messages';
+import { useUnsentVisibility } from '../privacy-check/use-unsent-visibility';
 
 const text = messages.shareDialog;
 
@@ -51,6 +52,9 @@ export default function ShareDialog({
   const { origin } = useSite();
   const canUseSystem = useHydrated() && 'share' in navigator;
   const { owner, visibility, linkKey } = rack;
+  // Only ever about your own rack.
+  const waiting = useUnsentVisibility();
+  const unsent = rack.viewer.isOwner ? waiting : null;
   const base = `${origin}/@${owner.handle}`;
   const url = visibility === 'link' && linkKey ? `${base}?key=${linkKey}` : base;
   const badge = `[![${rackMessages.title(owner.displayName, owner.handle)}](${origin}/badge/${owner.handle}.svg)](${base})`;
@@ -61,6 +65,15 @@ export default function ShareDialog({
     return (
       <Dialog title={text.title} onClose={onClose}>
         <HiddenWords />
+      </Dialog>
+    );
+  }
+
+  // Who the link, picture and badge would work for is not yet what the screen says.
+  if (unsent) {
+    return (
+      <Dialog title={text.title} onClose={onClose}>
+        {unsent.told && <Hint tone="warning">{text.unsent}</Hint>}
       </Dialog>
     );
   }
