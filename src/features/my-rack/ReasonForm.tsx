@@ -1,0 +1,119 @@
+import { type ReactNode, useState } from 'react';
+import { StopReason } from '~/api/contract/catalogue';
+import type { RackItem, StoppedItem } from '~/api/contract/racks';
+import { Button } from '~/components/Button';
+import { SelectField, TextField } from '~/components/Field';
+import { useCatalogue } from '~/features/add-app/catalogue';
+import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
+import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
+import { reasonNames } from '~/messages/vocabulary';
+import type { MyRackState } from '~/offline/rack-edit';
+import styles from './panels.module.css';
+import { messages } from './messages';
+import { useEdit } from './use-edit';
+
+const text = messages.reason;
+
+interface ReasonFormProps {
+  stopped: StoppedItem;
+  state: MyRackState;
+  onSaved: () => void;
+  /** Buttons beside "Save reason", such as Skip and Undo. */
+  children: ReactNode;
+}
+
+/** Why you stopped using something. Every part of it is optional. */
+export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProps) {
+  const [reason, setReason] = useState<StopReason | ''>(stopped.reason ?? '');
+  const [note, setNote] = useState(stopped.note);
+  const [movedTo, setMovedTo] = useState(stopped.movedTo?.id ?? '');
+  const privacy = usePrivacyCheck(note);
+  const { run, busy } = useEdit(state);
+
+  const send = async (accept: true | undefined) => {
+    const input = {
+      reason: reason || null,
+      note: note.trim(),
+      movedToAppId: movedTo || null,
+      acceptPrivacyWarning: accept,
+    };
+    if (await run({ kind: 'reason', stoppedId: stopped.id, input }, text.failed)) onSaved();
+  };
+
+  return (
+    <form
+      className={styles.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void privacy.save(send);
+      }}
+    >
+      <SelectField
+        label={text.label}
+        value={reason}
+        onChange={(event) => setReason(StopReason.options.find((one) => one === event.target.value) ?? '')}
+      >
+        <option value="">{text.none}</option>
+        {StopReason.options.map((one) => (
+          <option key={one} value={one}>
+            {reasonNames[one]}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label={text.note}
+        value={note}
+        maxLength={280}
+        onChange={(event) => setNote(event.target.value)}
+        hint={privacy.hint}
+        error={privacy.error}
+      />
+      <MovedTo value={movedTo} onChange={setMovedTo} items={state.rack.items} stopped={stopped} />
+      <div className={styles.actions}>
+        <Button type="submit" look="main" busy={busy}>
+          {text.save}
+        </Button>
+        <SaveAnyway privacy={privacy} busy={busy} />
+        {children}
+      </div>
+    </form>
+  );
+}
+
+interface MovedToProps {
+  value: string;
+  onChange: (id: string) => void;
+  items: RackItem[];
+  stopped: StoppedItem;
+}
+
+/** Apps in your rack come first, as the likeliest replacements. */
+function MovedTo({ value, onChange, items, stopped }: MovedToProps) {
+  const catalogue = useCatalogue().data ?? [];
+  const mine = items.map((item) => item.app).filter((app) => app.id !== stopped.app.id);
+  const taken = new Set([stopped.app.id, ...mine.map((app) => app.id)]);
+  const others = catalogue.filter((app) => !taken.has(app.id));
+  // Keeps an earlier choice on the list while the catalogue is away.
+  const earlier = stopped.movedTo;
+  const missing = earlier && ![...mine, ...others].some((app) => app.id === earlier.id);
+  return (
+    <SelectField label={text.movedTo} value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{text.nowhere}</option>
+      {missing && <option value={earlier.id}>{earlier.name}</option>}
+      {mine.length > 0 && <Group label={text.inRack} apps={mine} />}
+      {others.length > 0 && <Group label={text.others} apps={others} />}
+    </SelectField>
+  );
+}
+
+function Group({ label, apps }: { label: string; apps: { id: string; name: string }[] }) {
+  return (
+    <optgroup label={label}>
+      {apps.map((app) => (
+        <option key={app.id} value={app.id}>
+          {app.name}
+        </option>
+      ))}
+    </optgroup>
+  );
+}

@@ -1,0 +1,118 @@
+import { useRef, useState } from 'react';
+import type { Hardware, HardwareInput } from '~/api/contract/racks';
+import { Button } from '~/components/Button';
+import { useToasts } from '~/components/Toasts';
+import { messages as rackMessages } from '~/features/rack/messages';
+import { hardwareNames, systemNames } from '~/messages/vocabulary';
+import type { MyRackState } from '~/offline/rack-edit';
+import { HardwareForm } from './HardwareForm';
+import styles from './panels.module.css';
+import { messages } from './messages';
+import { useEdit } from './use-edit';
+
+const text = messages.hardware;
+const most = 12;
+
+const inputOf = ({ id: _, ...rest }: Hardware): HardwareInput => rest;
+
+const describe = (host: Hardware) =>
+  [
+    hardwareNames[host.kind],
+    host.memoryGb === null ? null : rackMessages.memory(host.memoryGb),
+    host.storageTb === null ? null : rackMessages.storage(host.storageTb),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+export function HardwarePanel({ state }: { state: MyRackState }) {
+  const { hardware } = state.rack;
+  /** The ID being edited, or "new". */
+  const [editing, setEditing] = useState<string | null>(null);
+  const { run, busy } = useEdit(state);
+  const { say } = useToasts();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const save = async (list: HardwareInput[]) => {
+    const outcome = await run({ kind: 'rack', input: { hardware: list } }, messages.failed.setting);
+    return outcome !== null;
+  };
+  const close = () => {
+    setEditing(null);
+    heading.current?.focus();
+  };
+  const submit = async (next: HardwareInput) => {
+    const list = hardware.map(inputOf);
+    const at = hardware.findIndex((host) => host.id === editing);
+    if (at < 0) list.push(next);
+    else list[at] = next;
+    if (!(await save(list))) return;
+    say(text.saved);
+    close();
+  };
+  const remove = (host: Hardware) => {
+    const before = hardware.map(inputOf);
+    heading.current?.focus();
+    void save(hardware.filter((one) => one.id !== host.id).map(inputOf)).then((done) => {
+      if (done) say(text.removed(systemNames[host.system]), { undo: () => void save(before) });
+    });
+  };
+
+  return (
+    <section className={styles.panel}>
+      <h2 ref={heading} tabIndex={-1}>
+        {text.title}
+      </h2>
+      {hardware.length === 0 && <p>{text.none}</p>}
+      <ul role="list" className={styles.list}>
+        {hardware.map((host) => (
+          <li key={host.id} className={styles.entry}>
+            {editing === host.id ? (
+              <HardwareForm
+                initial={inputOf(host)}
+                busy={busy}
+                onSave={(next) => void submit(next)}
+                onCancel={close}
+              />
+            ) : (
+              <div className={styles.between}>
+                <p>
+                  <strong>{systemNames[host.system]}</strong>
+                  <span className={styles.quietBlock}>{describe(host)}</span>
+                </p>
+                <div className={styles.actions}>
+                  <Button
+                    look="plain"
+                    aria-label={text.edit(systemNames[host.system])}
+                    onClick={() => setEditing(host.id)}
+                    data-needs-script
+                  >
+                    {text.editShort}
+                  </Button>
+                  <Button
+                    look="plain"
+                    aria-label={text.remove(systemNames[host.system])}
+                    onClick={() => remove(host)}
+                    data-needs-script
+                  >
+                    {text.removeShort}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editing === 'new' ? (
+        <HardwareForm busy={busy} onSave={(next) => void submit(next)} onCancel={close} />
+      ) : hardware.length >= most ? (
+        <p>{text.full}</p>
+      ) : (
+        <div>
+          <Button icon="add" onClick={() => setEditing('new')} data-needs-script>
+            {text.add}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
