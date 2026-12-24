@@ -11,9 +11,14 @@ export function renamed(edit: RackEdit, aliases: Record<string, string>): RackEd
     case 'remove':
       return { ...edit, itemId: real(edit.itemId) };
     case 'restore':
-    case 'reason':
     case 'forget':
       return { ...edit, stoppedId: real(edit.stoppedId) };
+    case 'reason': {
+      // Someone's own app has a made-up id of its own until the service names it.
+      const { movedToAppId } = edit.input;
+      const input = movedToAppId ? { ...edit.input, movedToAppId: real(movedToAppId) } : edit.input;
+      return { ...edit, stoppedId: real(edit.stoppedId), input };
+    }
     case 'reorder':
       return { ...edit, itemIds: edit.itemIds.map(real) };
     default:
@@ -31,7 +36,9 @@ export function newAliases(predicted: MyRack, reply: MyRack): Record<string, str
     for (const one of local) {
       if (!one.id.startsWith('local-')) continue;
       const found = real.find((other) => appKey(other.app) === appKey(one.app));
-      if (found) pairs.push([one.id, found.id]);
+      if (!found) continue;
+      pairs.push([one.id, found.id]);
+      if (one.app.id.startsWith('own-local-')) pairs.push([one.app.id, found.app.id]);
     }
   };
   match(predicted.items, reply.items);

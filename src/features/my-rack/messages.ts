@@ -114,6 +114,8 @@ export const messages = {
     resetKeep: 'Keep this one',
     resetDone: 'New link made. The old one no longer works.',
     saved: 'Saved',
+    waiting: 'Saved on this device. Others still see the old setting until it is sent.',
+    unkept: 'Not sent yet. Others still see the old setting. Keep this page open until it is sent.',
   },
   sync: {
     waiting: (count: number) => `${changes(count)} waiting to be sent`,
@@ -124,6 +126,8 @@ export const messages = {
     sorted: 'Your choice is made.',
     wrote: 'What you wrote',
     dismiss: 'Dismiss',
+    dismissed: 'Message dismissed.',
+    discarded: 'Change discarded.',
     discard: 'Discard this change',
     signInNeeded: 'Your changes are waiting on this device until you sign in again.',
     signIn: 'Sign in',

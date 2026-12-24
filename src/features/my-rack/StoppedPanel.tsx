@@ -9,6 +9,7 @@ import type { MyRackState } from '~/offline/rack-edit';
 import { ReasonForm } from './ReasonForm';
 import styles from './panels.module.css';
 import { messages } from './messages';
+import { saveWords } from './save-words';
 import { useEdit } from './use-edit';
 
 const text = messages.stopped;
@@ -85,8 +86,8 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
         <ReasonForm
           stopped={item}
           state={state}
-          onSaved={() => {
-            say(messages.reason.saved);
+          onSaved={(outcome) => {
+            say(saveWords(outcome, messages.reason.saved));
             close();
           }}
         >

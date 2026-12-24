@@ -50,6 +50,8 @@ export function SyncStatus({ state }: { state: MyRackState }) {
   // Kept as the version of the other rack, so that only a newer one asks again unprompted.
   const [aside, setAside] = useState<string | null>(null);
   const [chosen, setChosen] = useState(false);
+  /** What a button just did, since the thing it was on has gone. */
+  const [done, setDone] = useState('');
   const line = useRef<HTMLParagraphElement>(null);
 
   // The dialog and its button go once the choice is made, so focus comes here.
@@ -58,6 +60,12 @@ export function SyncStatus({ state }: { state: MyRackState }) {
   }, [chosen, conflict]);
 
   // A change that goes straight through is not worth a mention.
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(''), 8000);
+    return () => clearTimeout(timer);
+  }, [done]);
+
   const news = !online || refused.length > 0 || slow;
   /*
    * Once told that changes are waiting, the person hears nothing more until the
@@ -79,7 +87,7 @@ export function SyncStatus({ state }: { state: MyRackState }) {
       <SavedCopy savedAt={savedAt} />
       {/* Always on the page and a line high, so that nothing moves when it has something to say. */}
       <p role="status" className={styles.line} ref={line} tabIndex={-1}>
-        {(chosen && !conflict && !status ? text.sorted : status) || ''}
+        {[done, chosen && !conflict && !status ? text.sorted : status].filter(Boolean).join(' ')}
       </p>
       <div aria-live="polite" className={styles.refused}>
         {refused.map((refusal) => (
@@ -87,6 +95,7 @@ export function SyncStatus({ state }: { state: MyRackState }) {
             key={refusal.key}
             refusal={refusal}
             onDismiss={() => {
+              setDone(text.dismissed);
               line.current?.focus();
               state.dismissRefusal(refusal.key);
             }}
@@ -97,6 +106,7 @@ export function SyncStatus({ state }: { state: MyRackState }) {
             refusal={stuck.change}
             action={text.discard}
             onDismiss={() => {
+              setDone(text.discarded);
               line.current?.focus();
               stuck.discard();
             }}

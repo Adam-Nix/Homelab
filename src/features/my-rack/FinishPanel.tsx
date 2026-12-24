@@ -21,18 +21,32 @@ export function FinishPanel({ state }: { state: MyRackState }) {
   // Until the answer is here nothing is locked; the service has the last word anyway.
   const locked = invite.data?.data.finishesUnlocked === false;
   const [refused, setRefused] = useState(false);
-  const [status, setStatus] = useState('');
+  const [said, setSaid] = useState<'saved' | 'failed' | null>(null);
+  const [sending, setSending] = useState(false);
+  const waiting = state.queued.some((edit) => edit.kind === 'rack' && edit.input.finish !== undefined);
+  const unsent = state.keptAfterReload ? messages.note.waiting : messages.note.unkept;
+  const status = waiting
+    ? sending
+      ? ''
+      : unsent
+    : said === 'saved'
+      ? messages.visibility.saved
+      : said === 'failed'
+        ? messages.failed.setting
+        : '';
 
   const choose = async (finish: Finish) => {
     setRefused(false);
-    setStatus('');
+    setSaid(null);
+    setSending(true);
     try {
-      await state.edit({ kind: 'rack', input: { finish } });
-      setStatus(messages.visibility.saved);
+      const outcome = await state.edit({ kind: 'rack', input: { finish } });
+      setSaid(outcome.status === 'saved' ? 'saved' : null);
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) setRefused(true);
-      else setStatus(messages.failed.setting);
+      else setSaid('failed');
     }
+    setSending(false);
   };
 
   return (

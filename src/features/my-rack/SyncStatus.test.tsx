@@ -35,6 +35,7 @@ describe('SyncStatus', () => {
     expect(screen.getByText('and these too')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(dismiss).toHaveBeenCalledWith('one');
+    expect(screen.getByRole('status')).toHaveTextContent('Message dismissed.');
     expect(screen.getByRole('status')).toHaveFocus();
   });
 
@@ -168,7 +169,7 @@ describe('SyncStatus', () => {
     expect(screen.getByText('words I typed')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Discard this change' }));
     expect(discard).toHaveBeenCalled();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Change discarded\.$/);
     expect(screen.getByRole('status')).toHaveFocus();
   });
 });

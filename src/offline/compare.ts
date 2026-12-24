@@ -91,8 +91,13 @@ export function alreadyDone(rack: MyRack, edit: RackEdit, base: MyRack = rack): 
       return edit.items.every((one) => alreadyThere(rack, one));
     case 'note':
       return rack.items.some((item) => item.id === edit.itemId && item.note === edit.note.trim());
-    case 'remove':
-      return !rack.items.some((item) => item.id === edit.itemId);
+    case 'remove': {
+      // Taken out and added again elsewhere is still running.
+      const app = base.items.find((item) => item.id === edit.itemId)?.app;
+      return !rack.items.some(
+        (item) => item.id === edit.itemId || (app !== undefined && appKey(item.app) === appKey(app)),
+      );
+    }
     case 'restore': {
       // Gone from the list and running again. Merely forgotten elsewhere is not the same.
       const app = base.stopped.find((one) => one.id === edit.stoppedId)?.app;
@@ -101,8 +106,16 @@ export function alreadyDone(rack: MyRack, edit: RackEdit, base: MyRack = rack): 
         rack.items.some((item) => app !== undefined && appKey(item.app) === appKey(app))
       );
     }
-    case 'forget':
-      return !rack.stopped.some((one) => one.id === edit.stoppedId);
+    case 'forget': {
+      // Nor is it forgotten if it was stopped again elsewhere.
+      const app = base.stopped.find((one) => one.id === edit.stoppedId)?.app;
+      const known = new Set(base.stopped.map((one) => one.id));
+      return !rack.stopped.some(
+        (one) =>
+          one.id === edit.stoppedId ||
+          (app !== undefined && !known.has(one.id) && appKey(one.app) === appKey(app)),
+      );
+    }
     case 'reason': {
       const { reason, note, movedToAppId } = edit.input;
       const one = rack.stopped.find((entry) => entry.id === edit.stoppedId);

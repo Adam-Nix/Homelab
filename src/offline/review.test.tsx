@@ -356,7 +356,7 @@ describe('G: the first edit was already made elsewhere', () => {
   });
 });
 
-it('H: keeping mine leaves alone what I never touched', async () => {
+it('H: keeping mine gives what was shown as mine, what I never touched included', async () => {
   const loaded = await mine();
   const { store } = await queued(note(loaded.data, 'jellyfin', 'Mine'));
   await write('jellyfin', 'Theirs');
@@ -366,8 +366,8 @@ it('H: keeping mine leaves alone what I never touched', async () => {
   await store.sync();
   await store.resolve('mine');
   const after = await theirs();
-  expect(after.visibility).toBe('private');
-  expect(after.items.map((item) => item.note)).toEqual(['Written elsewhere', 'Mine']);
+  expect(after.visibility).toBe('public');
+  expect(after.items.map((item) => item.note)).toEqual(['', 'Mine']);
 });
 
 describe('I: an app added offline with a note, and added elsewhere too', () => {

@@ -7,8 +7,9 @@ import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
 import { clearPrivateData, countWaiting, guardAccount } from './private-data';
 import { dropQueue, openQueue } from './queue';
+import { applyQueued } from './resolve';
 import type { RackEdit } from './rack-edit';
-import { type AccountStore, accountStore, forgetStores } from './store';
+import { type AccountStore, accountStore, baseFor, forgetStores } from './store';
 import { stuckChange } from './stuck';
 
 /** The network between the app and the mock, which the tests can cut. */
@@ -271,12 +272,13 @@ describe('when the rack changed somewhere else', () => {
     expect((await record()).edits).toHaveLength(1);
   });
 
-  it('keeps mine, without losing what was added elsewhere', async () => {
+  it('keeps mine, which has nothing that was added elsewhere', async () => {
     const { store } = await clash();
     await store.resolve('mine');
     const now = await server();
-    expect(names(now)).toEqual(['Gitea', 'Nextcloud', 'Jellyfin']);
-    expect(now.items[2]?.note).toBe('Mine');
+    expect(names(now)).toEqual(['Nextcloud', 'Jellyfin']);
+    expect(now.items[1]?.note).toBe('Mine');
+    expect(now.stopped).toEqual([]);
     expect(store.snapshot().conflict).toBeNull();
     expect((await record()).edits).toEqual([]);
   });
@@ -305,6 +307,100 @@ describe('when the rack changed somewhere else', () => {
     expect(names(now)).toEqual(['Jellyfin', 'Nextcloud']);
     expect(now.items[0]?.note).toBe('Keep this');
     expect(now.stopped).toEqual([]);
+  });
+});
+
+describe('keeping this device’s version', () => {
+  const theirs = async () => (await elsewhere.api.getMyRack()).data;
+  async function there(change: (etag: string, rack: MyRack) => Promise<unknown>) {
+    const { data, etag } = await elsewhere.api.getMyRack();
+    await change(etag ?? '', data);
+  }
+  const takeOut = (name: string) =>
+    there((ifMatch, rack) => elsewhere.api.removeItem({ params: { id: idOf(rack, name) }, ifMatch }));
+
+  it('has back what was forgotten and re-added elsewhere, with the reason written here', async () => {
+    await takeOut('Nextcloud');
+    await takeOut('Jellyfin');
+    const { store, loaded } = await open();
+    const [jellyfin, nextcloud] = loaded.data.stopped;
+    net.down = true;
+    await store.submit({ kind: 'restore', stoppedId: nextcloud?.id ?? '' }, loaded);
+    const input = { reason: 'found-better' as const, note: 'Words written here' };
+    await store.submit({ kind: 'reason', stoppedId: jellyfin?.id ?? '', input }, loaded);
+    await there((ifMatch) => elsewhere.api.deleteStopped({ params: { id: nextcloud?.id ?? '' }, ifMatch }));
+    await there((ifMatch) => elsewhere.api.restoreStopped({ params: { id: jellyfin?.id ?? '' }, ifMatch }));
+    net.down = false;
+    await store.sync();
+    await store.resolve('mine');
+    const now = await theirs();
+    expect(names(now)).toEqual(['Nextcloud']);
+    expect(now.stopped.map((one) => [one.app.name, one.reason, one.note])).toEqual([
+      ['Jellyfin', 'found-better', 'Words written here'],
+    ]);
+  });
+
+  it('keeps removed what was removed here, though added again elsewhere', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit({ kind: 'remove', itemId: idOf(loaded.data, 'Jellyfin') }, loaded);
+    await takeOut('Jellyfin');
+    await elsewhere.add('jellyfin');
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict).not.toBeNull();
+    await store.resolve('mine');
+    expect(names(await theirs())).toEqual(['Nextcloud']);
+  });
+
+  it('is private where this device says private, though it was changed and changed back', async () => {
+    const setTo = (visibility: 'private' | 'public' | 'link') =>
+      there((ifMatch) => elsewhere.api.editRack({ body: { visibility }, ifMatch }));
+    await setTo('private');
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit({ kind: 'rack', input: { visibility: 'public' } }, loaded);
+    await store.submit({ kind: 'rack', input: { visibility: 'private' } }, loaded);
+    await setTo('link');
+    net.down = false;
+    await store.sync();
+    await store.resolve('mine');
+    expect((await theirs()).visibility).toBe('private');
+  });
+
+  it('asks about the true words after the session ended, and keeps them', async () => {
+    await theyWrite('Nextcloud', 'Written before');
+    await takeOut('Jellyfin');
+    await there((ifMatch, rack) =>
+      elsewhere.api.editStopped({
+        params: { id: rack.stopped[0]?.id ?? '' },
+        body: { reason: 'found-better', note: 'Why it went' },
+        ifMatch,
+      }),
+    );
+    await elsewhere.add('gitea');
+    await theyWrite('Gitea', 'Untouched');
+    const { store, loaded } = await open();
+    await guardAccount('tester');
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Nextcloud'), 'Written here'), loaded);
+    await guardAccount(null);
+    expect(JSON.stringify(await record())).not.toMatch(/Why it went|Untouched/);
+    await theyWrite('Nextcloud', 'Written elsewhere');
+    await guardAccount('tester');
+    net.down = false;
+    const again = accountStore('tester', client);
+    await again.sync();
+
+    const reply = await me.api.getMyRack();
+    const mine = applyQueued(baseFor(reply, await record()).rack, (await record()).edits);
+    expect(mine.items.map((item) => item.note)).toEqual(['Untouched', 'Written here']);
+    expect(mine.stopped.map((one) => one.note)).toEqual(['Why it went']);
+    expect(again.snapshot().conflict).not.toBeNull();
+    await again.resolve('mine');
+    const now = await theirs();
+    expect(now.items.map((item) => item.note)).toEqual(['Untouched', 'Written here']);
+    expect(now.stopped.map((one) => [one.reason, one.note])).toEqual([['found-better', 'Why it went']]);
   });
 });
 

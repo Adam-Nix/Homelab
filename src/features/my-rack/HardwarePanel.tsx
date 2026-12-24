@@ -8,6 +8,7 @@ import type { MyRackState } from '~/offline/rack-edit';
 import { HardwareForm } from './HardwareForm';
 import styles from './panels.module.css';
 import { messages } from './messages';
+import { saveWords } from './save-words';
 import { useEdit } from './use-edit';
 
 const text = messages.hardware;
@@ -33,8 +34,7 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   const save = async (list: HardwareInput[]) => {
-    const outcome = await run({ kind: 'rack', input: { hardware: list } }, messages.failed.setting);
-    return outcome !== null;
+    return run({ kind: 'rack', input: { hardware: list } }, messages.failed.setting);
   };
   const close = () => {
     setEditing(null);
@@ -45,8 +45,9 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
     const at = hardware.findIndex((host) => host.id === editing);
     if (at < 0) list.push(next);
     else list[at] = next;
-    if (!(await save(list))) return;
-    say(text.saved);
+    const outcome = await save(list);
+    if (!outcome) return;
+    say(saveWords(outcome, text.saved));
     close();
   };
   const remove = (host: Hardware) => {
@@ -55,8 +56,8 @@ export function HardwarePanel({ state }: { state: MyRackState }) {
     void save(hardware.filter((one) => one.id !== host.id).map(inputOf)).then((done) => {
       if (!done) return;
       const name = systemNames[host.system];
-      const undo = () => void save(before).then((back) => back && say(text.backAgain(name)));
-      say(text.removed(name), { undo });
+      const undo = () => void save(before).then((back) => back && say(saveWords(back, text.backAgain(name))));
+      say(saveWords(done, text.removed(name)), { undo });
     });
   };
 

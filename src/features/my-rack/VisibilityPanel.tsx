@@ -22,13 +22,19 @@ const text = messages.visibility;
 export function VisibilityPanel({ state }: { state: MyRackState }) {
   const { visibility } = state.rack;
   const { run } = useEdit(state);
-  const [status, setStatus] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [sending, setSending] = useState(false);
+  // Read from the queue, so that it is still said after a reload, until the change has gone.
+  const waiting = state.queued.some((edit) => edit.kind === 'rack' && edit.input.visibility !== undefined);
+  const unsent = state.keptAfterReload ? text.waiting : text.unkept;
+  const status = waiting ? (sending ? '' : unsent) : saved ? text.saved : '';
 
   const choose = async (next: Visibility) => {
-    setStatus('');
-    if (await run({ kind: 'rack', input: { visibility: next } }, messages.failed.setting)) {
-      setStatus(text.saved);
-    }
+    setSaved(false);
+    setSending(true);
+    const outcome = await run({ kind: 'rack', input: { visibility: next } }, messages.failed.setting);
+    setSaved(outcome?.status === 'saved');
+    setSending(false);
   };
 
   return (

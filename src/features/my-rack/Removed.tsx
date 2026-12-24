@@ -6,6 +6,7 @@ import type { MyRackState } from '~/offline/rack-edit';
 import { ReasonForm } from './ReasonForm';
 import styles from './panels.module.css';
 import { messages } from './messages';
+import { saveWords } from './save-words';
 
 const text = messages.removed;
 
@@ -47,8 +48,8 @@ export function Removed({ stopped, name, state, onUndo, onDone }: RemovedProps) 
           key={stopped.app.id}
           stopped={stopped}
           state={state}
-          onSaved={() => {
-            say(messages.reason.saved);
+          onSaved={(outcome) => {
+            say(saveWords(outcome, messages.reason.saved));
             onDone();
           }}
         >

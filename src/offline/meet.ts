@@ -6,6 +6,7 @@ import { keepPlaces, newAliases, renamed, withRealIds } from './ids';
 import { applyQueued } from './resolve';
 import type { AccountRecord, QueuedEdit, ServerCopy } from './queue';
 import type { RackEdit } from './rack-edit';
+import { whole } from './whole';
 
 export interface Meeting {
   /** `null` to carry on sending; otherwise the copy to choose against. */
@@ -49,7 +50,8 @@ function absorbNotes(reply: MyRack, head: QueuedEdit): QueuedEdit[] | 'clash' | 
 }
 
 export function meet(record: AccountRecord, head: QueuedEdit, reply: MyRack, etag: string): Meeting {
-  const base = record.server?.rack ?? reply;
+  const kept = whole(record.server ?? { rack: reply, etag }, reply);
+  const base = kept.rack;
   const theirs: ServerCopy = { rack: keepPlaces(base, reply), etag };
   const rest = record.edits.filter((one) => one.key !== head.key);
   const predicted = applyEdit(base, head.edit, new Date(head.createdAt), idsFor(head.key));
@@ -67,7 +69,7 @@ export function meet(record: AccountRecord, head: QueuedEdit, reply: MyRack, eta
     );
     // On a clash the old version stays, so the next try meets it again.
     const server = clash
-      ? { ...record.server, rack: mine, etag: record.server?.etag ?? '' }
+      ? { ...kept, rack: mine }
       : { ...theirs, rack: keepPlaces(predicted, reply, aliases) };
     return {
       conflict: clash ? theirs : null,
@@ -85,7 +87,8 @@ export function meet(record: AccountRecord, head: QueuedEdit, reply: MyRack, eta
       checked.map((one) => one.edit),
     )
   ) {
-    return { conflict: theirs, change: (now) => now };
+    // The copy with its words back is what the question is asked about.
+    return { conflict: theirs, change: (now) => ({ ...now, server: kept }) };
   }
   if (!adopted) return { conflict: null, change: (now) => ({ ...now, server: theirs }) };
   // What is still to be added gets new local ids, so later edits must follow them.

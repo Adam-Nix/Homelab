@@ -194,3 +194,155 @@ test('a change the service keeps failing on can be discarded', async ({ page, co
   await expect(discard).toBeHidden();
   await expect(page.getByText(/waiting to be sent|were sent/)).toHaveCount(0);
 });
+
+/** A change made straight at the service, as another device would make it. */
+async function elsewhere(context: BrowserContext, method: string, path: string, data?: object) {
+  const session = await context.request.get('/v1/session');
+  const { csrfToken } = (await session.json()) as { csrfToken: string };
+  const rack = await context.request.get('/v1/me/rack');
+  const reply = await context.request.fetch(`/v1/me/rack${path}`, {
+    method,
+    data,
+    headers: { ...headers, 'X-CSRF-Token': csrfToken, 'If-Match': rack.headers().etag ?? '' },
+  });
+  expect(reply.ok()).toBe(true);
+}
+
+interface Saved {
+  visibility: string;
+  items: { id: string; note: string; app: { name: string } }[];
+  stopped: { id: string; note: string; app: { name: string } }[];
+}
+
+const atService = async (context: BrowserContext) =>
+  (await (await context.request.get('/v1/me/rack')).json()) as Saved;
+
+/** Errors the browser reports for the requests these tests cut off or make clash. */
+function expectClashes(context: BrowserContext) {
+  allowStatus(context, 412);
+  allow(context, /net::ERR_INTERNET_DISCONNECTED/);
+}
+
+const question = (page: Page) => page.getByRole('dialog', { name: 'Two versions of your rack' });
+const keepThese = (page: Page) => question(page).getByRole('button', { name: 'Keep this device’s' }).click();
+
+test('keeping this device’s has back what was forgotten elsewhere, and the reason written here', async ({
+  page,
+  context,
+}) => {
+  expectClashes(context);
+  await signUp(context, 2);
+  const [first, second] = (await atService(context)).items;
+  await elsewhere(context, 'DELETE', `/items/${first?.id}`);
+  await elsewhere(context, 'DELETE', `/items/${second?.id}`);
+  const stopped = (await atService(context)).stopped;
+  const named = (name = '') => stopped.find((one) => one.app.name === name)?.id;
+  const [back, kept] = [first?.app.name ?? '', second?.app.name ?? ''];
+
+  await open(page);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: `Put it back: ${back}` }).click();
+  await page.getByRole('button', { name: `Edit reason for ${kept}` }).click();
+  await page.getByRole('textbox', { name: 'Anything to add (optional)' }).fill('written here');
+  await page.getByRole('button', { name: 'Save reason' }).click();
+  await expect(page.getByText('It will be sent later.', { exact: false }).first()).toBeAttached();
+  await elsewhere(context, 'DELETE', `/stopped/${named(back)}`);
+  await elsewhere(context, 'POST', `/stopped/${named(kept)}/restore`);
+  await context.setOffline(false);
+
+  await keepThese(page);
+  await expect
+    .poll(async () => {
+      const now = await atService(context);
+      return [now.items.map((one) => one.app.name), now.stopped.map((one) => [one.app.name, one.note])];
+    })
+    .toEqual([[back], [[kept, 'written here']]]);
+});
+
+test('a rack kept private here ends private, though the other device made it link-only', async ({
+  page,
+  context,
+}) => {
+  expectClashes(context);
+  await signUp(context, 1);
+  await elsewhere(context, 'PATCH', '', { visibility: 'private' });
+  await open(page);
+  await context.setOffline(true);
+  await page.getByRole('radio', { name: /^Public/ }).check();
+  await page.getByRole('radio', { name: /^Private/ }).check();
+  await elsewhere(context, 'PATCH', '', { visibility: 'link' });
+  await context.setOffline(false);
+
+  await keepThese(page);
+  await expect.poll(async () => (await atService(context)).visibility).toBe('private');
+});
+
+test('after the session ends, the question shows and keeps the words as they are', async ({
+  page,
+  context,
+}) => {
+  expectClashes(context);
+  allowStatus(context, 401);
+  const handle = await signUp(context, 2);
+  const [, second] = (await atService(context)).items;
+  await elsewhere(context, 'PATCH', `/items/${second?.id}`, { note: 'never touched here' });
+  await open(page);
+  await units(page).first().click();
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('written here');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await context.clearCookies();
+  await context.setOffline(false);
+  await page.reload();
+  // The words not needed for sending are taken off the device first.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve) => {
+          const request = indexedDB.open('homelab-offline');
+          request.onsuccess = () => resolve(request.result);
+        });
+        const records = await new Promise<unknown[]>((resolve) => {
+          const request = db.transaction('accounts').objectStore('accounts').getAll();
+          request.onsuccess = () => resolve(request.result as unknown[]);
+        });
+        db.close();
+        return JSON.stringify(records);
+      }),
+    )
+    .not.toContain('never touched here');
+
+  const email = `${handle}@example.test`;
+  await context.request.post('/v1/auth/email-links', { data: { email }, headers });
+  const outbox = await context.request.get(`/v1/mock/outbox?email=${email}`);
+  const { link } = (await outbox.json()) as { link: string };
+  const token = new URL(link, baseURL).searchParams.get('token');
+  await context.request.post('/v1/auth/email-links/use', { data: { token }, headers });
+  const [first] = (await atService(context)).items;
+  await elsewhere(context, 'PATCH', `/items/${first?.id}`, { note: 'written elsewhere' });
+  await open(page);
+
+  const here = question(page)
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'This device', exact: true }) });
+  await expect(here.getByText('never touched here')).toBeVisible();
+  await keepThese(page);
+  await expect
+    .poll(async () => (await atService(context)).items.map((one) => one.note))
+    .toEqual(['written here', 'never touched here']);
+});
+
+test('a change of who can see the rack is not called saved while it waits', async ({ page, context }) => {
+  expectClashes(context);
+  await signUp(context, 1);
+  await open(page);
+  await context.setOffline(true);
+  await page.getByRole('radio', { name: /^Private/ }).check();
+  const waiting = page.getByText('Others still see the old setting until it is sent.', { exact: false });
+  await expect(waiting).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+  await context.setOffline(false);
+  await expect.poll(async () => (await atService(context)).visibility).toBe('private');
+  await expect(waiting).toBeHidden();
+});

@@ -8,7 +8,7 @@ import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
 import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { reasonNames } from '~/messages/vocabulary';
-import type { MyRackState } from '~/offline/rack-edit';
+import type { EditOutcome, MyRackState } from '~/offline/rack-edit';
 import styles from './panels.module.css';
 import { messages } from './messages';
 import { useEdit } from './use-edit';
@@ -18,7 +18,7 @@ const text = messages.reason;
 interface ReasonFormProps {
   stopped: StoppedItem;
   state: MyRackState;
-  onSaved: () => void;
+  onSaved: (outcome: EditOutcome) => void;
   /** Buttons beside "Save reason", such as Skip and Undo. */
   children: ReactNode;
 }
@@ -38,7 +38,8 @@ export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProp
       movedToAppId: movedTo || null,
       acceptPrivacyWarning: accept,
     };
-    if (await run({ kind: 'reason', stoppedId: stopped.id, input }, text.failed)) onSaved();
+    const outcome = await run({ kind: 'reason', stoppedId: stopped.id, input }, text.failed);
+    if (outcome) onSaved(outcome);
   };
 
   return (

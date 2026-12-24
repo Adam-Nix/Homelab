@@ -14,6 +14,7 @@ import { type AccountRecord, type QueuedEdit, type ServerCopy, emptyRecord, open
 import type { EditOutcome, RackEdit } from './rack-edit';
 import { applyQueued, keepMine } from './resolve';
 import { signedOutRecord } from './signed-out';
+import { whole } from './whole';
 import { type SyncEnd, flush } from './sync';
 
 export interface Snapshot {
@@ -37,8 +38,8 @@ export function newest(result: ApiResult<MyRack>, kept: ServerCopy | null): Serv
 export function baseFor(result: ApiResult<MyRack>, record: AccountRecord): ServerCopy {
   const { server, edits } = record;
   // A copy with words taken out only stands in until the whole one is here again.
-  const whole = server?.stripped && server.etag === result.etag;
-  if (edits.length > 0 && server && !whole) return server;
+  const current = server?.stripped && server.etag === result.etag;
+  if (edits.length > 0 && server && !current) return whole(server, result.data);
   return newest(result, server?.stripped ? null : server);
 }
 
@@ -195,7 +196,7 @@ function createStore(handle: string, client: QueryClient) {
       }
       const waiting = record.edits.some((one) => one.key === key);
       const rack = applyQueued(baseFor(base, record).rack, record.edits);
-      return { status: waiting ? 'waiting' : 'saved', rack };
+      return { status: waiting ? 'waiting' : 'saved', rack, kept: snapshot.durable };
     } finally {
       awaited.delete(key);
     }
@@ -213,7 +214,7 @@ function createStore(handle: string, client: QueryClient) {
     await onlyOneTab(queue, handle, () =>
       inTurn((record) => {
         const theirs = fromResult(reply);
-        const base = record.server?.rack ?? reply.data;
+        const base = whole(record.server ?? theirs, reply.data);
         const edits = keep === 'mine' ? keepMine(base, theirs, record.edits) : [];
         return { ...record, server: theirs, edits };
       }),

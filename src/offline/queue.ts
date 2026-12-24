@@ -22,6 +22,8 @@ export interface ServerCopy {
   etag: string;
   /** Words the waiting edits do not need were taken out after the session ended. */
   stripped?: boolean;
+  /** Whose words those were, by id. */
+  bare?: string[];
 }
 
 /** Everything kept on this device for one account. One record, so each change is atomic. */

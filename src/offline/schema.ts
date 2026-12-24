@@ -56,6 +56,7 @@ const Server = z.object({
   rack: z.extend(MyRack, { stopped: z.array(Stopped) }),
   etag: text,
   stripped: z.optional(z.boolean()),
+  bare: z.optional(z.array(text)),
 });
 
 const Refused = z.object({

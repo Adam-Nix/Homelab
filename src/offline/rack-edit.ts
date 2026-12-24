@@ -19,6 +19,8 @@ export interface EditOutcome {
   /** `waiting` means it is saved on this device and will be sent later. */
   status: 'saved' | 'waiting';
   rack: MyRack;
+  /** False when a waiting edit would not survive closing the page. */
+  kept?: boolean;
 }
 
 export interface MyRackState {
