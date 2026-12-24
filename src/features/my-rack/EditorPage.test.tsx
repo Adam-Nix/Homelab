@@ -170,7 +170,7 @@ describe('the rack editor', () => {
     await user.click(button(alpha));
     await user.type(note(), 'Later');
     await user.click(button('Save note'));
-    const later = /will be sent when you’re back online/;
+    const later = /will be sent later/;
     expect(await screen.findByText(later)).toBeInTheDocument();
     act(() => send());
     expect(screen.queryByText(later)).not.toBeInTheDocument();

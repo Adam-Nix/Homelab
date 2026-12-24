@@ -109,7 +109,7 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   await page.getByRole('button', { name: /Immich/ }).click();
   await page.getByRole('textbox', { name: 'Why I run it' }).fill('Written with no signal');
   await page.getByRole('button', { name: 'Save note' }).click();
-  await expect(page.getByText('It will be sent when you’re back online.')).toBeVisible();
+  await expect(page.getByText('It will be sent later.')).toBeVisible();
 
   await page.goto(`${proxy.url}/never-opened`);
   await expect(page).toHaveURL(/\/offline/);

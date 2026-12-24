@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { baseURL } from '../support/base-url';
-import { allow, allowStatus, expect, test } from '../support/fixtures';
+import { allow, allowStatus, expect, forceFailure, test } from '../support/fixtures';
 import { hydrated } from '../support/hydrated';
 
 const headers = { origin: baseURL };
@@ -141,8 +141,8 @@ for (const [device, viewport] of [
     test.use({ viewport });
 
     for (const [choice, kept] of [
-      ['Keep mine', 'written here'],
-      ['Keep the other one', 'written elsewhere'],
+      ['Keep this device’s', 'written here'],
+      ['Keep my account’s', 'written elsewhere'],
     ] as const) {
       test(`${choice}, after a reload while the question is open`, async ({ page, context }) => {
         allowStatus(context, 412);
@@ -177,3 +177,20 @@ for (const [device, viewport] of [
     }
   });
 }
+
+test('a change the service keeps failing on can be discarded', async ({ page, context }) => {
+  await signUp(context, 1);
+  await open(page);
+  await forceFailure(context, 'editItem', 500);
+  await units(page).first().click();
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('never taken');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('It will be sent later.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  // It is tried again on its own, a little later each time.
+  const discard = page.getByRole('button', { name: 'Discard this change' });
+  await expect(discard).toBeVisible({ timeout: 20_000 });
+  await discard.click();
+  await expect(discard).toBeHidden();
+  await expect(page.getByText(/waiting to be sent|were sent/)).toHaveCount(0);
+});

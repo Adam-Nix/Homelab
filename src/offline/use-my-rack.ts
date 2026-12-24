@@ -2,6 +2,7 @@ import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { queries } from '~/api/queries';
+import { stuckChange } from './stuck';
 import type { MyRackState, RackEdit } from './rack-edit';
 import { applyQueued } from './resolve';
 import { accountStore, baseFor, serverSnapshot } from './store';
@@ -32,8 +33,11 @@ export function useMyRack(): MyRackState {
     [handle, client, result],
   );
 
+  const change = useMemo(() => stuckChange(record), [record]);
+
   return {
     ...actions,
+    stuck: change && { change, discard: () => void accountStore(handle, client).discard(change.key) },
     rack,
     savedAt: result.savedAt,
     waiting: record.edits.length,

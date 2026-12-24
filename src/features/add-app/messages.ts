@@ -23,7 +23,7 @@ export const messages = {
     add: 'Add to rack',
     other: 'Choose another',
     added: (name: string) => `${name} is at the top of your rack.`,
-    waiting: (name: string) => `${name} is added. It will be sent when you’re back online.`,
+    waiting: (name: string) => `${name} is added. It will be sent later.`,
     undone: (name: string) => `${name} is out of your rack again.`,
     failed: (name: string) => `${name} wasn’t added. What you wrote is still here, so try again.`,
     taken: (name: string) => `${name} is already in your rack.`,

@@ -111,7 +111,7 @@ describe('SyncStatus', () => {
       return <SyncStatus state={{ ...state, conflict, resolveConflict }} />;
     }
     const { user } = show((state) => <Clash state={state} />);
-    await user.click(screen.getByRole('button', { name: 'Keep mine' }));
+    await user.click(screen.getByRole('button', { name: 'Keep this device’s' }));
     expect(screen.getByText('Your choice is made.')).toHaveFocus();
   });
 
@@ -119,7 +119,7 @@ describe('SyncStatus', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     open({ waiting: 1, conflict: { mine: rack, theirs: rack } });
     expect(screen.getByRole('status')).toHaveTextContent('1 change waiting to be sent');
-    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep this device’s' })).toBeInTheDocument();
   });
 
   it('copes with a new change while an earlier refusal is still on screen', () => {
@@ -145,8 +145,30 @@ describe('SyncStatus', () => {
     const { user } = show((state) => <Clash state={state} />);
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('button', { name: 'again' }));
-    expect(screen.queryByRole('button', { name: 'Keep mine' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Keep this device’s' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'newer' }));
-    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep this device’s' })).toBeInTheDocument();
+  });
+
+  it('offers to discard a change the service keeps failing on, and calls nothing sent', async () => {
+    const discard = vi.fn();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    function Stuck({ state }: { state: MyRackState }) {
+      const [given, setGiven] = useState(false);
+      const stuck = {
+        change: refusal,
+        discard: () => {
+          discard();
+          setGiven(true);
+        },
+      };
+      return <SyncStatus state={{ ...state, waiting: given ? 0 : 1, stuck: given ? null : stuck }} />;
+    }
+    const { user } = show((state) => <Stuck state={state} />);
+    expect(screen.getByText('words I typed')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Discard this change' }));
+    expect(discard).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveFocus();
   });
 });

@@ -44,6 +44,25 @@ function pickLocale(header: string | null) {
   }
 }
 
+/** A service that accepts and never answers must not hold every page for long. */
+const sessionPatience = 1000;
+
+/** The answer if it comes soon and is one, and otherwise nothing: the browser then asks. */
+async function soon(asked: Promise<RouteData>): Promise<RouteData> {
+  const nothing: RouteData = { dehydrated: null };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<RouteData>((resolve) => {
+    timer = setTimeout(resolve, sessionPatience, nothing);
+  });
+  try {
+    return await Promise.race([asked, late]);
+  } catch {
+    return nothing;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   const site: Site = {
     mock: env.mode === 'mock',
@@ -54,9 +73,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   // The offline page is saved without cookies and shown to whoever is here, so it says nothing
   // about who that is. Without an answer a page still works: the browser asks.
   const forNobody = new URL(request.url).pathname === '/offline';
-  const { dehydrated } = await loadOnServer(request, (api) =>
-    forNobody ? [] : [queries.session(api)],
-  ).catch((): RouteData => ({ dehydrated: null }));
+  const { dehydrated } = await soon(
+    loadOnServer(request, (api) => (forNobody ? [] : [queries.session(api)])),
+  );
   return { dehydrated, site, preferences: readPreferences(request.headers.get('Cookie')) };
 }
 
