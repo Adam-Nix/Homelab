@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RackItem } from '~/api/contract/racks';
-import type { MyRackState } from '~/offline/rack-edit';
+import type { MyRackState, RackEdit } from '~/offline/rack-edit';
 import { EditorPage } from './EditorPage';
 import { apply, edits, item, rack, show } from './test-rack';
 
@@ -32,6 +32,17 @@ function Synced(props: {
   const [items, setItems] = useState(props.before);
   props.register(() => setItems(props.after));
   return <EditorPage state={{ ...props.state, rack: { ...props.state.rack, items } }} />;
+}
+
+/** The page with no connection, until `register`’s callback sends what is waiting. */
+function Offline({ state, register }: { state: MyRackState; register: (send: () => void) => void }) {
+  const [queued, setQueued] = useState<RackEdit[]>([]);
+  register(() => setQueued([]));
+  const edit: MyRackState['edit'] = (next) => {
+    setQueued([next]);
+    return Promise.resolve({ status: 'waiting', rack: state.rack });
+  };
+  return <EditorPage state={{ ...state, queued, edit }} />;
 }
 
 describe('the rack editor', () => {
@@ -148,6 +159,18 @@ describe('the rack editor', () => {
     finish();
     expect(await screen.findByText('Note saved.')).toBeInTheDocument();
     expect(note()).toHaveValue('First and more');
+  });
+
+  it('says a note will be sent later only for as long as one is waiting', async () => {
+    let send: () => void = () => undefined;
+    const { user } = show((state) => <Offline state={state} register={(go) => (send = go)} />);
+    await user.click(button(alpha));
+    await user.type(note(), 'Later');
+    await user.click(button('Save note'));
+    const later = /will be sent when you’re back online/;
+    expect(await screen.findByText(later)).toBeInTheDocument();
+    act(() => send());
+    expect(screen.queryByText(later)).not.toBeInTheDocument();
   });
 
   it('keeps a new app’s drawer and draft when it gets its real id', async () => {

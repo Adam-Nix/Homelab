@@ -42,5 +42,6 @@ export function useMyRack(): MyRackState {
     refused: record.refused,
     signInNeeded: snapshot.signInNeeded,
     keptAfterReload: snapshot.durable,
+    queued: record.edits.map((one) => one.edit),
   };
 }
