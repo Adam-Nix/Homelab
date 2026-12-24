@@ -8,7 +8,6 @@ export const messages = {
   about: (name: string) => `Report about ${name}`,
   app: (name: string) => `About the app ${name}`,
   whole: 'About the whole rack',
-  gone: 'About an app that has since been removed',
   reason: 'Reason',
   detail: 'What the reporter wrote',
   noDetail: 'Nothing added',
