@@ -538,5 +538,6 @@ describe('behaving badly on request', () => {
       'private, no-cache',
       'private, no-cache',
     ]);
+    for (const reply of me.replies) expect(reply.headers.get('Vary')).toBe('Cookie');
   });
 });
