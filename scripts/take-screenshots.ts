@@ -26,7 +26,7 @@ interface Shot {
   name: string;
   path: string;
   size: keyof typeof sizes;
-  as?: 'ada' | 'rowan';
+  as?: 'ada' | 'mara' | 'rowan';
   dark?: true;
   /** The name of a button to press first. */
   press?: string | RegExp;
@@ -55,7 +55,7 @@ const shots: Shot[] = [
   { name: 'my-rack-order', path: '/my-rack', size: 'phone', as: 'ada', press: 'Change order' },
   { name: 'add', path: '/my-rack/add', size: 'phone', as: 'ada' },
   { name: 'import', path: '/my-rack/import', size: 'laptop', as: 'ada' },
-  { name: 'want-to-try', path: '/want-to-try', size: 'phone', as: 'ada' },
+  { name: 'want-to-try', path: '/want-to-try', size: 'phone', as: 'mara' },
   { name: 'roundup', path: '/roundup', size: 'phone', as: 'ada' },
   { name: 'roundup', path: '/roundup', size: 'laptop', as: 'ada' },
   { name: 'notifications', path: '/notifications', size: 'phone', as: 'ada' },
@@ -84,7 +84,11 @@ async function session(browser: Browser, handle: string): Promise<Cookies> {
 
 await mkdir(out, { recursive: true });
 const browser = await engines[engine as keyof typeof engines].launch();
-const sessions = { ada: await session(browser, 'ada'), rowan: await session(browser, 'rowan') };
+const sessions = {
+  ada: await session(browser, 'ada'),
+  mara: await session(browser, 'mara'),
+  rowan: await session(browser, 'rowan'),
+};
 
 async function take({ name, path, size, as, dark, press }: Shot) {
   const context = await browser.newContext({

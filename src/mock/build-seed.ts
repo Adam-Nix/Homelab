@@ -165,6 +165,18 @@ export function buildSeed(now: number): State {
     ];
   });
 
+  // One sample account has a list already, taken from the racks of people it follows.
+  const saver = records.get('mara');
+  for (const [index, handle] of (saver?.followsPeople ?? []).entries()) {
+    const known = [...(saver?.rack.items ?? []), ...(saver?.rack.stopped ?? [])].map((one) => one.app.id);
+    const wanted = new Set(saver?.wants.map((want) => want.appId));
+    const idea = records
+      .get(handle)
+      ?.rack.items.find((one) => one.note && !known.includes(one.app.id) && !wanted.has(one.app.id));
+    if (idea)
+      saver?.wants.push({ id: id('wnt'), appId: idea.app.id, from: handle, savedAt: ago(index * 6 + 2) });
+  }
+
   return {
     startedAt: now,
     catalogue: entries,
