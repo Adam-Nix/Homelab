@@ -1,17 +1,16 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppRef } from '~/api/contract/catalogue';
 import { ButtonLink } from '~/components/Button';
-import { Bone } from '~/components/Skeleton';
 import { useToasts } from '~/components/Toasts';
 import { addInputFor } from '~/features/add-app/custom-app';
 import { SyncStatus } from '~/features/my-rack/SyncStatus';
 import { useEdit } from '~/features/my-rack/use-edit';
 import type { MyRackState } from '~/offline/rack-edit';
+// Not `lazy()`: this is the route's own file, and the box must be the same one from the first paint.
+import ComposeImport from './ComposeImport';
 import styles from './ImportPage.module.css';
 import { messages } from './messages';
-
-const ComposeImport = lazy(() => import('./ComposeImport'));
 
 interface ImportPageProps {
   state: MyRackState;
@@ -52,17 +51,15 @@ export function ImportPage({ state, sharedText, onSharedTextTaken }: ImportPageP
       <SyncStatus state={state} />
       <div className={styles.panel}>
         {sharedText === null && <p>{messages.nothingShared}</p>}
-        <Suspense fallback={<Bone size="unit" />}>
-          <ComposeImport
-            ownAppIds={state.rack.items.map((item) => item.app.id)}
-            busy={busy || sending}
-            initialText={sharedText ?? undefined}
-            onFilled={onSharedTextTaken}
-            visibility={state.rack.visibility}
-            onLinkOnly={() => void run({ kind: 'rack', input: { visibility: 'link' } }, messages.linkFailed)}
-            onConfirm={(apps) => void add(apps)}
-          />
-        </Suspense>
+        <ComposeImport
+          ownAppIds={state.rack.items.map((item) => item.app.id)}
+          busy={busy || sending}
+          initialText={sharedText ?? undefined}
+          onFilled={onSharedTextTaken}
+          visibility={state.rack.visibility}
+          onLinkOnly={() => void run({ kind: 'rack', input: { visibility: 'link' } }, messages.linkFailed)}
+          onConfirm={(apps) => void add(apps)}
+        />
       </div>
     </div>
   );

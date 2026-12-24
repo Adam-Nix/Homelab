@@ -1,5 +1,5 @@
-import { Suspense, lazy, useId, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { Rack } from '~/api/contract/racks';
 import { signInPath, useSession } from '~/app/session';
 import { Button, ButtonLink } from '~/components/Button';
@@ -17,7 +17,6 @@ interface RackActionsProps {
 }
 
 export function RackActions({ rack, linkKey }: RackActionsProps) {
-  const { person } = useSession();
   const { owner, viewer, visibility } = rack;
   const [sharing, setSharing] = useState(false);
   // Following and comparing need the rack to stay visible without its private link.
@@ -31,11 +30,7 @@ export function RackActions({ rack, linkKey }: RackActionsProps) {
         </ButtonLink>
       )}
       {canFollow && <Follow rack={rack} />}
-      {canFollow && person && (
-        <ButtonLink to={`/compare/${person.handle}/${owner.handle}`} icon="compare">
-          {messages.compare}
-        </ButtonLink>
-      )}
+      {canFollow && <Compare handle={owner.handle} />}
       <Button icon="share" onClick={() => setSharing(true)} data-needs-script>
         {messages.share}
       </Button>
@@ -69,6 +64,29 @@ function Follow({ rack: { owner, viewer } }: { rack: Rack }) {
     >
       {isFollowing ? messages.following : messages.follow}
     </Button>
+  );
+}
+
+/** Marks the way back from signing in as one that was meant for the comparison. */
+const toCompare = 'compare';
+
+function Compare({ handle }: { handle: string }) {
+  const { person } = useSession();
+  const { pathname } = useLocation();
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const comparison = person && `/compare/${person.handle}/${handle}`;
+  const asked = search.has(toCompare);
+
+  // Signing in comes back here, and only now is it known whose rack to compare with.
+  useEffect(() => {
+    if (asked && comparison && person.handle !== handle) void navigate(comparison, { replace: true });
+  }, [asked, comparison, person?.handle, handle, navigate]);
+
+  return (
+    <ButtonLink to={comparison ?? signInPath(`${pathname}?${toCompare}`)} icon="compare">
+      {messages.compare}
+    </ButtonLink>
   );
 }
 
