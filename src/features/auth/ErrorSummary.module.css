@@ -1,8 +1,12 @@
 @layer components {
   .summary {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);
-    padding: var(--s3) var(--s4);
+    padding: var(--s3) min(var(--s4), 5vw);
+
+    /* The example address has no space to break at. */
+    overflow-wrap: anywhere;
     border: 2px solid var(--danger);
     border-radius: var(--corner);
     color: var(--ink);

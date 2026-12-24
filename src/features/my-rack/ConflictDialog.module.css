@@ -59,10 +59,14 @@
     list-style: disc;
   }
 
-  /* Reaches down over the dialog's bottom padding, so nothing shows beneath it. */
+  /*
+   * Reaches down over the dialog's bottom padding, so nothing shows beneath it.
+   * It stays in view only where the screen is at least 22 lines of text tall: the
+   * negative inset lets go of it otherwise. A media query would miss large text.
+   */
   .choices {
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: clamp(-100rem, (100dvb - 22rem) * 999, 0px);
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);

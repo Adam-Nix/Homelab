@@ -1,6 +1,6 @@
 @layer components {
   .dialog {
-    inline-size: min(34rem, 100% - 2 * var(--s4));
+    inline-size: min(34rem, 100% - 2 * min(var(--s4), 5vw));
     max-inline-size: none;
     max-block-size: min(46rem, 100dvb - 2 * var(--s4));
     margin: auto;
@@ -60,11 +60,20 @@
     justify-self: start;
   }
 
+  /* Where large text leaves the title no room beside the close button, the button goes above it. */
   .header {
     display: flex;
-    gap: var(--s4);
+    flex-wrap: wrap-reverse;
+    gap: min(var(--s4), 5vw);
     align-items: center;
-    justify-content: space-between;
-    margin-inline-end: calc(-1 * var(--s3));
+    margin-inline-end: calc(-1 * min(var(--s3), 3.75vw));
+  }
+
+  .header > h2 {
+    flex: 1 1 9rem;
+  }
+
+  .header > button {
+    margin-inline-start: auto;
   }
 }
