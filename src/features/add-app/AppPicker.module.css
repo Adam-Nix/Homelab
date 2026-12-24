@@ -1,6 +1,8 @@
 @layer components {
   .picker {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--s2);
     justify-items: start;
   }
@@ -158,10 +160,6 @@
   .owned {
     display: block;
     color: var(--good);
-  }
-
-  .empty {
-    padding: var(--s3);
   }
 
   .custom {

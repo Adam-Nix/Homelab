@@ -5,6 +5,7 @@ import { Button } from '~/components/Button';
 import { SelectField, TextField } from '~/components/Field';
 import { useCatalogue } from '~/features/add-app/catalogue';
 import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
+import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { reasonNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
@@ -45,7 +46,8 @@ export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProp
       className={styles.form}
       onSubmit={(event) => {
         event.preventDefault();
-        void privacy.save(send);
+        const { currentTarget } = event;
+        void privacy.save(send).then((saved) => saved || focusError(currentTarget));
       }}
     >
       <SelectField
@@ -73,7 +75,7 @@ export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProp
         <Button type="submit" look="main" busy={busy}>
           {text.save}
         </Button>
-        <SaveAnyway privacy={privacy} busy={busy} />
+        <SaveAnyway privacy={privacy} send={send} busy={busy} />
         {children}
       </div>
     </form>

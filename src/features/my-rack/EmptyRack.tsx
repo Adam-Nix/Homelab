@@ -3,6 +3,7 @@ import { State } from '~/components/Notice';
 import { useToasts } from '~/components/Toasts';
 import { appRefOf, useCatalogue } from '~/features/add-app/catalogue';
 import { addInputFor } from '~/features/add-app/custom-app';
+import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './EditorPage.module.css';
 import { messages } from './messages';
@@ -58,6 +59,8 @@ export function EmptyRack({ state }: { state: MyRackState }) {
                     busy={busy}
                     aria-label={text.addCommon(app.name)}
                     onClick={() => {
+                      // These offers go with the first app, so focus moves to the top.
+                      document.querySelector('h1')?.focus();
                       void run(
                         { kind: 'add', input: addInputFor(app), app },
                         messages.failed.add(app.name),
@@ -71,6 +74,13 @@ export function EmptyRack({ state }: { state: MyRackState }) {
               );
             })}
           </ul>
+          <PublicCaution
+            apps={offers}
+            visibility={state.rack.visibility}
+            onLinkOnly={() =>
+              void run({ kind: 'rack', input: { visibility: 'link' } }, messages.failed.setting)
+            }
+          />
         </>
       )}
     </div>

@@ -56,6 +56,26 @@ describe('AppPicker', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('says nothing matches only once the answer for what was typed is in', async () => {
+    listApps.mockResolvedValue({ data: { items: [], nextCursor: null } });
+    const { user, box } = open();
+    await user.type(box, 'zzz');
+    expect(await screen.findByText(/Nothing matches “zzz”/)).toBeInTheDocument();
+    listApps.mockReturnValue(new Promise(() => undefined));
+    await user.type(box, 'q');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
+  });
+
+  it('opens no list when there is nothing to put in it', async () => {
+    listApps.mockResolvedValue({ data: { items: [], nextCursor: null } });
+    const { user, box } = open();
+    await user.type(box, 'zzz');
+    await screen.findByText(/Nothing matches/);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Type it in yourself' })).toBeVisible();
+  });
+
   it('lets an app be typed in with no connection', async () => {
     listApps.mockRejectedValue(new OfflineError());
     const { user, onPick } = open();

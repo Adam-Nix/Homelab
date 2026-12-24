@@ -25,6 +25,11 @@
     list-style: decimal;
   }
 
+  .version ul {
+    display: grid;
+    gap: var(--s1);
+  }
+
   .version li span {
     display: block;
     color: var(--ink-quiet);

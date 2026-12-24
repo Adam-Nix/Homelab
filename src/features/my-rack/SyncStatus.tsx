@@ -1,25 +1,80 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { signInPath } from '~/app/session';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
 import { SavedCopy } from '~/components/SavedCopy';
+import { useOnline } from '~/features/add-app/use-online';
 import type { MyRackState } from '~/offline/rack-edit';
 import { ConflictDialog } from './ConflictDialog';
+import { Refused } from './Refused';
 import styles from './panels.module.css';
 import { messages } from './messages';
 
 const text = messages.sync;
 
+/** True once `on` has stayed true for that long. */
+function useLasting(on: boolean, milliseconds: number) {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setLong(true), milliseconds);
+    return () => {
+      clearTimeout(timer);
+      setLong(false);
+    };
+  }, [on, milliseconds]);
+  return on && long;
+}
+
 /** Whether what you see has reached the service, and what to do when it can't. */
 export function SyncStatus({ state }: { state: MyRackState }) {
-  const { waiting, syncing, conflict, savedAt, resolveConflict } = state;
+  const { waiting, syncing, conflict, savedAt, refused } = state;
+  const { pathname } = useLocation();
+  const online = useOnline();
+  const slow = useLasting(waiting > 0 || syncing, 1000);
   // Closing the dialog puts the question aside; it can be opened again from the line below.
   const [aside, setAside] = useState<object | null>(null);
+  const [chosen, setChosen] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
+
+  // The dialog and its button go once the choice is made, so focus comes here.
+  useEffect(() => {
+    if (chosen && !conflict) line.current?.focus();
+  }, [chosen, conflict]);
+
+  // A change that goes straight through is not worth a mention.
+  const news = !online || refused.length > 0 || slow;
+  const sending = news && (syncing ? text.sending : waiting > 0 && text.waiting(waiting));
+
   return (
     <div className={styles.stack}>
       <SavedCopy savedAt={savedAt} />
-      <p role="status" className={styles.status}>
-        {syncing ? text.sending : waiting > 0 ? text.waiting(waiting) : ''}
+      {/* Always on the page and a line high, so that nothing moves when it has something to say. */}
+      <p role="status" className={styles.line} ref={line} tabIndex={-1}>
+        {sending || (chosen && !conflict ? text.sorted : '')}
       </p>
+      <div aria-live="polite" className={styles.refused}>
+        {refused.map((refusal) => (
+          <Refused
+            key={refusal.key}
+            refusal={refusal}
+            onDismiss={() => {
+              line.current?.focus();
+              state.dismissRefusal(refusal.key);
+            }}
+          />
+        ))}
+      </div>
+      {state.signInNeeded && (
+        <div className={styles.panel}>
+          <Hint tone="warning">{text.signInNeeded}</Hint>
+          <Link className={styles.link} to={signInPath(pathname)}>
+            {text.signIn}
+          </Link>
+        </div>
+      )}
+      {!state.keptAfterReload && <Hint tone="warning">{text.notKept}</Hint>}
       {conflict && (
         <div className={styles.panel}>
           <Hint tone="warning">{text.conflict}</Hint>
@@ -31,7 +86,14 @@ export function SyncStatus({ state }: { state: MyRackState }) {
         </div>
       )}
       {conflict && aside !== conflict && (
-        <ConflictDialog conflict={conflict} onResolve={resolveConflict} onClose={() => setAside(conflict)} />
+        <ConflictDialog
+          conflict={conflict}
+          onResolve={(keep) => {
+            setChosen(true);
+            return state.resolveConflict(keep);
+          }}
+          onClose={() => setAside(conflict)}
+        />
       )}
     </div>
   );

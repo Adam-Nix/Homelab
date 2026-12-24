@@ -1,13 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
+import { act, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { createRoutesStub } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import type { MyRack, RackItem } from '~/api/contract/racks';
-import type { MyRackState, RackEdit } from '~/offline/rack-edit';
+import type { RackItem } from '~/api/contract/racks';
+import type { MyRackState } from '~/offline/rack-edit';
 import { EditorPage } from './EditorPage';
-import { moveTo } from './move';
+import { apply, edits, item, rack, show } from './test-rack';
 
 vi.mock('~/api/browser-client', () => ({
   browserApi: () =>
@@ -17,108 +15,38 @@ vi.mock('~/api/browser-client', () => ({
     }),
 }));
 
-const item = (name: string): RackItem => ({
-  id: `itm_${name}`,
-  app: {
-    id: `app_${name}`,
-    slug: name.toLowerCase(),
-    name,
-    summary: '',
-    category: 'media',
-    cable: 'blue',
-    caution: null,
-  },
-  note: '',
-  addedAt: '2026-01-01T00:00:00Z',
-  creditedTo: null,
-});
-
-const rack: MyRack = {
-  owner: { handle: 'ada', displayName: 'Ada', sample: true, bio: '', joinedAt: '2026-01-01T00:00:00Z' },
-  visibility: 'public',
-  finish: 'charcoal',
-  hardware: [],
-  items: [item('Alpha'), item('Bravo'), item('Charlie')],
-  stopped: [],
-  changes: [],
-  followers: 0,
-  updatedAt: '2026-01-01T00:00:00Z',
-  viewer: {
-    isOwner: true,
-    isFollowing: false,
-    isMuted: false,
-    isBlocked: false,
-    wantedAppIds: [],
-    ownAppIds: [],
-  },
-  linkKey: 'k',
-};
-
-/** Just enough of the service's rules for the edits these tests make. */
-function apply(before: MyRack, edit: RackEdit): MyRack {
-  if (edit.kind === 'reorder') {
-    const items = edit.itemIds.flatMap((id) => before.items.find((one) => one.id === id) ?? []);
-    return { ...before, items };
-  }
-  if (edit.kind === 'remove') {
-    const gone = before.items.find((one) => one.id === edit.itemId);
-    if (!gone) return before;
-    const stopped = { id: 'stp_1', app: gone.app, reason: null, note: '', movedTo: null };
-    return {
-      ...before,
-      items: before.items.filter((one) => one !== gone),
-      stopped: [{ ...stopped, stoppedAt: '2026-02-01T00:00:00Z' }],
-    };
-  }
-  if (edit.kind === 'restore') {
-    const back = item(before.stopped[0]?.app.name ?? '');
-    const at = before.items.findIndex((one) => one.id > back.id);
-    const items = moveTo([...before.items, back], before.items.length, at < 0 ? 9 : at);
-    return { ...before, items, stopped: [] };
-  }
-  return before;
-}
-
-const edits = vi.fn();
-
-function Harness({ start }: { start: MyRack }) {
-  const [current, setCurrent] = useState(start);
-  const state: MyRackState = {
-    rack: current,
-    savedAt: null,
-    waiting: 2,
-    syncing: false,
-    conflict: null,
-    refused: [],
-    dismissRefusal: () => undefined,
-    signInNeeded: false,
-    keptAfterReload: true,
-    edit: (edit) => {
-      edits(edit);
-      const next = apply(current, edit);
-      setCurrent(next);
-      return Promise.resolve({ status: 'saved', rack: next });
-    },
-    resolveConflict: () => Promise.resolve(),
-  };
-  return <EditorPage state={state} />;
-}
-
-function open(start = rack) {
-  const Stub = createRoutesStub([{ path: '/', Component: () => <Harness start={start} /> }]);
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Stub />
-    </QueryClientProvider>,
-  );
-  return userEvent.setup();
-}
+const open = (options: Parameters<typeof show>[1] = {}) =>
+  show((state) => <EditorPage state={state} />, options);
 
 const button = (name: string) => screen.getByRole('button', { name });
+const note = () => screen.getByRole('textbox', { name: 'Why I run it' });
+const alpha = 'Alpha, media, 1 of 3';
+
+/** The page as it looks before and after a new app is sent. */
+function Synced(props: {
+  state: MyRackState;
+  before: RackItem[];
+  after: RackItem[];
+  register: (sync: () => void) => void;
+}) {
+  const [items, setItems] = useState(props.before);
+  props.register(() => setItems(props.after));
+  return <EditorPage state={{ ...props.state, rack: { ...props.state.rack, items } }} />;
+}
 
 describe('the rack editor', () => {
+  it('keeps the move buttons away until the order is being changed', async () => {
+    const { user } = open();
+    expect(screen.queryByRole('button', { name: 'Move Bravo up' })).not.toBeInTheDocument();
+    await user.click(button('Change order'));
+    expect(button('Move Bravo up')).toBeInTheDocument();
+    await user.click(button('Done'));
+    expect(screen.queryByRole('button', { name: 'Move Bravo up' })).not.toBeInTheDocument();
+  });
+
   it('moves an app, says where it went and keeps focus on a working button', async () => {
-    const user = open();
+    const { user } = open();
+    await user.click(button('Change order'));
     await user.click(button('Move Bravo up'));
     expect(screen.getByText('Bravo, now 1 of 3')).toBeInTheDocument();
     // "Up" does nothing at the top, so focus goes to "down".
@@ -128,18 +56,40 @@ describe('the rack editor', () => {
     expect(screen.getByText('Charlie, now 1 of 3')).toBeInTheDocument();
   });
 
-  it('takes an app out at once, asks why, and can undo', async () => {
-    const user = open();
+  it('scrolls with the moved row, so the pressed button stays where it was', async () => {
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.dataset.index === undefined ? 0 : Number(this.dataset.index) * 58;
+      return DOMRect.fromRect({ y: top, height: 58 });
+    });
+    const { user } = open();
+    await user.click(button('Change order'));
+    await user.click(button('Move Charlie up'));
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, -58);
+    vi.restoreAllMocks();
+  });
+
+  it('takes an app out from its drawer, asks why with Undo first, and can undo', async () => {
+    const shown = vi.fn();
+    HTMLElement.prototype.scrollIntoView = shown;
+    const { user } = open();
+    await user.click(button('Bravo, media, 2 of 3'));
     await user.click(button('Take Bravo out'));
     const question = screen.getByRole('heading', { name: 'Why did you stop using Bravo?' });
     expect(question).toHaveFocus();
-    await user.click(button('Undo'));
+    expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
+    const undo = button('Undo');
+    const reason = screen.getByRole('combobox', { name: 'Reason' });
+    expect(undo.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(undo);
     expect(edits).toHaveBeenLastCalledWith({ kind: 'restore', stoppedId: 'stp_1' });
     expect(screen.queryByRole('heading', { name: /Why did you stop/ })).not.toBeInTheDocument();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
   it('saves a reason only when asked', async () => {
-    const user = open();
+    const { user } = open();
+    await user.click(button(alpha));
     await user.click(button('Take Alpha out'));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Reason' }), 'too-heavy');
     await user.click(button('Save reason'));
@@ -151,24 +101,116 @@ describe('the rack editor', () => {
     );
   });
 
-  it('keeps an unsaved note when the drawer is closed and opened again', async () => {
-    const user = open();
-    const unit = button('Alpha, media, 1 of 3');
-    await user.click(unit);
-    await user.type(screen.getByRole('textbox', { name: 'Why I run it' }), 'Half a thought');
-    await user.click(button('Close'));
-    await user.click(unit);
-    expect(screen.getByRole('textbox', { name: 'Why I run it' })).toHaveValue('Half a thought');
+  it('opens the drawer without moving the page', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    const { user } = open();
+    await user.click(button(alpha));
+    const heading = screen.getByRole('heading', { name: 'Alpha' });
+    expect(heading).toHaveFocus();
+    expect(focus.mock.contexts.at(-1)).toBe(heading);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockRestore();
   });
 
-  it('says how many changes are waiting', () => {
-    open();
-    expect(screen.getByText('2 changes waiting to be sent')).toBeInTheDocument();
+  it('keeps an unsaved note when the drawer is closed, and after leaving the page', async () => {
+    const client = new QueryClient();
+    const first = open({ client });
+    await first.user.click(button(alpha));
+    await first.user.type(note(), 'Half a thought');
+    await first.user.click(button('Close'));
+    await first.user.click(button(alpha));
+    expect(note()).toHaveValue('Half a thought');
+    first.unmount();
+
+    const second = open({ client });
+    await second.user.click(button(alpha));
+    expect(note()).toHaveValue('Half a thought');
+    second.unmount();
+
+    // Signing out clears the query cache, and the drafts with it.
+    client.clear();
+    const third = open({ client });
+    await third.user.click(button(alpha));
+    expect(note()).toHaveValue('');
+  });
+
+  it('keeps what is typed while a note is being saved', async () => {
+    let finish: () => void = () => undefined;
+    const edit = () =>
+      new Promise<never>((resolve) => {
+        finish = () => resolve({ status: 'saved', rack } as never);
+      });
+    const { user } = open({ state: { edit } });
+    await user.click(button(alpha));
+    await user.type(note(), 'First');
+    await user.click(button('Save note'));
+    await user.type(note(), ' and more');
+    finish();
+    expect(await screen.findByText('Note saved.')).toBeInTheDocument();
+    expect(note()).toHaveValue('First and more');
+  });
+
+  it('keeps a new app’s drawer and draft when it gets its real id', async () => {
+    const local = { ...item('Own'), id: 'local-1' };
+    local.app = { ...local.app, id: 'own-local-1', slug: null };
+    const real = { ...local, id: 'itm_9', app: { ...local.app, id: 'app_9' } };
+    let sync: () => void = () => undefined;
+    const { user } = show((state) => (
+      <Synced state={state} before={[local]} after={[real]} register={(go) => (sync = go)} />
+    ));
+    await user.click(button('Own, media, 1 of 1'));
+    await user.type(note(), 'Mine');
+    act(() => sync());
+    expect(screen.getByRole('heading', { name: 'Own' })).toBeInTheDocument();
+    expect(note()).toHaveValue('Mine');
   });
 
   it('points an empty rack to adding and importing', () => {
-    open({ ...rack, items: [] });
+    open({ start: { ...rack, items: [] } });
     expect(screen.getByRole('heading', { name: 'Nothing in your rack yet' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Add an app' })).toHaveLength(2);
+  });
+
+  it('starts each button in the stopped list with the words on it', () => {
+    const start = apply(rack, { kind: 'remove', itemId: 'itm_Alpha' });
+    open({ start });
+    expect(button('Put it back: Alpha')).toHaveTextContent('Put it back');
+  });
+
+  it('follows the reason form and the forget question with focus, and back again', async () => {
+    const { user } = open({ start: apply(rack, { kind: 'remove', itemId: 'itm_Alpha' }) });
+    await user.click(button('Edit reason for Alpha'));
+    expect(screen.getByRole('combobox', { name: 'Reason' })).toHaveFocus();
+    await user.click(button('Cancel'));
+    expect(button('Edit reason for Alpha')).toHaveFocus();
+    await user.click(button('Forget Alpha'));
+    expect(button('Keep it')).toHaveFocus();
+    await user.click(button('Keep it'));
+    expect(button('Forget Alpha')).toHaveFocus();
+  });
+
+  it('follows the new private link question with focus', async () => {
+    const { user } = open({ start: { ...rack, visibility: 'link' } });
+    await user.click(button('Make a new private link'));
+    expect(button('Keep this one')).toHaveFocus();
+    await user.click(button('Keep this one'));
+    expect(button('Make a new private link')).toHaveFocus();
+  });
+
+  it('warns about a password manager when the rack is switched to public', async () => {
+    const guarded = item('Vault');
+    guarded.app.caution = 'password-manager';
+    const { user } = open({ start: { ...rack, visibility: 'private', items: [guarded] } });
+    expect(screen.queryByRole('button', { name: 'Make my rack link-only' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Public/ }));
+    expect(button('Make my rack link-only')).toBeInTheDocument();
+  });
+
+  it('puts focus on the first field with a mistake', async () => {
+    const { user } = open();
+    await user.click(button('Add hardware'));
+    await user.type(screen.getByRole('textbox', { name: /Memory/ }), 'lots');
+    await user.click(button('Save hardware'));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /Memory/ })).toHaveFocus());
   });
 });

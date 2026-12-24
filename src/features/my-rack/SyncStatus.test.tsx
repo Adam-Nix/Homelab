@@ -1,0 +1,80 @@
+import { act, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MyRackState, Refusal } from '~/offline/rack-edit';
+import { SyncStatus } from './SyncStatus';
+import { rack, show } from './test-rack';
+
+const open = (state: Partial<MyRackState>) => show((all) => <SyncStatus state={all} />, { state });
+const problem = { type: 'about:blank', title: 'No', status: 422 };
+
+const refusal: Refusal = {
+  key: 'one',
+  message: 'Not saved: your note on Alpha. That looks like a password.',
+  edit: { kind: 'note', itemId: 'itm_Alpha', note: 'words I typed' },
+  alsoDropped: [
+    {
+      key: 'two',
+      edit: { kind: 'reason', stoppedId: 'stp_1', input: { reason: null, note: 'and these too' } },
+    },
+  ],
+  problem,
+};
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('SyncStatus', () => {
+  it('shows a refused change with the words it carried, until dismissed', async () => {
+    const dismiss = vi.fn();
+    const { user } = open({ refused: [refusal], dismissRefusal: dismiss });
+    expect(screen.getByText(refusal.message)).toBeInTheDocument();
+    expect(screen.getByText('words I typed')).toBeInTheDocument();
+    expect(screen.getByText('and these too')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(dismiss).toHaveBeenCalledWith('one');
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  it('links to signing in when changes wait for it', () => {
+    open({ signInNeeded: true });
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in?next=%2F');
+  });
+
+  it('warns when changes would not survive closing the page', () => {
+    open({ keptAfterReload: false });
+    expect(screen.getByText(/can’t store changes/)).toBeInTheDocument();
+  });
+
+  it('mentions a waiting change only after about a second', () => {
+    vi.useFakeTimers();
+    open({ waiting: 1 });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('1 change waiting to be sent');
+  });
+
+  it('mentions it at once when offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open({ waiting: 2 });
+    expect(screen.getByRole('status')).toHaveTextContent('2 changes waiting to be sent');
+  });
+
+  it('moves focus to the status line once a version is kept', async () => {
+    function Clash({ state }: { state: MyRackState }) {
+      const [conflict, setConflict] = useState<MyRackState['conflict']>({ mine: rack, theirs: rack });
+      const resolveConflict = () => {
+        setConflict(null);
+        return Promise.resolve();
+      };
+      return <SyncStatus state={{ ...state, conflict, resolveConflict }} />;
+    }
+    const { user } = show((state) => <Clash state={state} />);
+    await user.click(screen.getByRole('button', { name: 'Keep mine' }));
+    expect(screen.getByText('Your choice is made.')).toHaveFocus();
+  });
+});

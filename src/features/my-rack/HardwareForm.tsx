@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HardwareKind, HostSystem, type HardwareInput } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { SelectField, TextField } from '~/components/Field';
+import { focusError } from '~/features/privacy-check/focus';
 import { hardwareNames, systemNames } from '~/messages/vocabulary';
 import { readAmount } from './hardware-input';
 import styles from './panels.module.css';
@@ -34,7 +35,7 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         setTried(true);
         if (memoryGb !== undefined && storageTb !== undefined) {
           onSave({ kind, system, memoryGb, storageTb });
-        }
+        } else focusError(event.currentTarget);
       }}
     >
       <SelectField

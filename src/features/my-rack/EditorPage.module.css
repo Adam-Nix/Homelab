@@ -48,6 +48,11 @@
     flex-wrap: wrap;
     gap: var(--s2);
     margin-block-start: var(--s2);
+    overflow-wrap: anywhere;
+  }
+
+  .common li {
+    max-inline-size: 100%;
   }
 
   .settings {
@@ -58,7 +63,7 @@
   }
 
   /* Rack beside everything else. An open drawer goes first, next to its unit. */
-  @container main (inline-size >= 42rem) {
+  @container main (inline-size >= 36rem) {
     .page {
       grid-template-columns: minmax(20rem, 1.15fr) minmax(0, 1fr);
       grid-template-rows: auto auto 1fr;
@@ -78,13 +83,29 @@
       max-inline-size: 32rem;
     }
 
+    /* The drawer stays in view however long the rack is, and scrolls by itself if need be. */
+    .details {
+      position: sticky;
+      inset-block-start: var(--s4);
+      max-block-size: calc(100dvb - 2 * var(--s4));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
     .details,
     .settings {
       grid-column: 2;
     }
 
+    /* With the drawer open the settings go underneath, so that nothing slides under it. */
+    .page[data-open] .rack,
     .details {
       grid-row: 2;
+    }
+
+    .page[data-open] .settings {
+      grid-row: 3;
+      grid-column: 1 / -1;
     }
 
     .page:not([data-open]) .settings {
@@ -108,6 +129,11 @@
 
     .page[data-open] .settings {
       grid-column: 3;
+    }
+
+    .page[data-open] .rack,
+    .details {
+      align-self: start;
     }
 
     .page:not([data-open]) .settings {

@@ -6,6 +6,7 @@ import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
+import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { messages as rackMessages } from '~/features/rack/messages';
 import { categoryNames } from '~/messages/vocabulary';
@@ -24,11 +25,15 @@ interface UnitEditorProps {
   visibility: Visibility;
   /** Typed but not saved yet. Kept by the page, so closing the drawer loses nothing. */
   draft: string | undefined;
-  onDraft: (note: string | undefined) => void;
+  onDraft: (note: string) => void;
+  /** Told what was saved, as it was typed. */
+  onSaved: (sent: string) => void;
+  onRemove: () => void;
 }
 
 /** What the drawer of one unit holds when the rack is yours. */
-export function UnitEditor({ item, state, visibility, draft, onDraft }: UnitEditorProps) {
+export function UnitEditor(props: UnitEditorProps) {
+  const { item, state, visibility, draft, onDraft } = props;
   const { app } = item;
   const note = draft ?? item.note;
   const privacy = usePrivacyCheck(note);
@@ -42,7 +47,7 @@ export function UnitEditor({ item, state, visibility, draft, onDraft }: UnitEdit
     );
     if (!outcome) return;
     setStatus(outcome.status === 'waiting' ? text.waiting : text.saved);
-    onDraft(undefined);
+    props.onSaved(note);
   };
 
   return (
@@ -57,7 +62,8 @@ export function UnitEditor({ item, state, visibility, draft, onDraft }: UnitEdit
         onSubmit={(event) => {
           event.preventDefault();
           setStatus('');
-          void privacy.save(send);
+          const { currentTarget } = event;
+          void privacy.save(send).then((saved) => saved || focusError(currentTarget));
         }}
       >
         <NoteField
@@ -73,14 +79,14 @@ export function UnitEditor({ item, state, visibility, draft, onDraft }: UnitEdit
           <Button type="submit" look="main" busy={busy} data-needs-script>
             {text.save}
           </Button>
-          <SaveAnyway privacy={privacy} busy={busy} />
+          <SaveAnyway privacy={privacy} send={send} busy={busy} />
         </div>
         <p role="status" className={styles.status}>
           {status}
         </p>
       </form>
       <PublicCaution
-        app={app}
+        apps={[app]}
         visibility={visibility}
         busy={busy}
         onLinkOnly={() => void run({ kind: 'rack', input: { visibility: 'link' } }, messages.failed.setting)}
@@ -108,6 +114,11 @@ export function UnitEditor({ item, state, visibility, draft, onDraft }: UnitEdit
       ) : (
         <p>{details.custom}</p>
       )}
+      <div>
+        <Button look="plain" icon="remove" onClick={props.onRemove} data-needs-script>
+          {messages.unit.remove(app.name)}
+        </Button>
+      </div>
     </div>
   );
 }

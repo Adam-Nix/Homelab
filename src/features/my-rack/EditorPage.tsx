@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { useSite } from '~/app/site';
 import { Dialog } from '~/components/Dialog';
 import { Drawer } from '~/features/rack/UnitDetails';
 import { messages as rackMessages } from '~/features/rack/messages';
+import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
 import { EditorHeader } from './EditorHeader';
 import styles from './EditorPage.module.css';
@@ -16,6 +17,7 @@ import { SyncStatus } from './SyncStatus';
 import { UnitEditor } from './UnitEditor';
 import { VisibilityPanel } from './VisibilityPanel';
 import { messages } from './messages';
+import { useDrafts } from './use-drafts';
 import { useDrawer } from './use-drawer';
 import { useEdit } from './use-edit';
 import { useRemoval } from './use-removal';
@@ -32,19 +34,26 @@ export function EditorPage({ state }: { state: MyRackState }) {
   const drawer = useDrawer(page, detailsId);
   const removal = useRemoval(state, page);
   const { run } = useEdit(state);
-  const [drafts, setDrafts] = useState<Partial<Record<string, string>>>({});
+  const drafts = useDrafts(owner.handle);
   const now = Date.parse(useSite().renderedAt);
-  const open = items.find((item) => item.id === drawer.openId) ?? null;
+  const openIndex = items.findIndex((item) => appKey(item.app) === drawer.openKey);
+  const open = items[openIndex] ?? null;
+  const openKey = open && appKey(open.app);
   const { question } = removal;
 
-  const details = open && (
+  const details = open && openKey && (
     <UnitEditor
-      key={open.id}
+      key={openKey}
       item={open}
       state={state}
       visibility={rack.visibility}
-      draft={drafts[open.id]}
-      onDraft={(note) => setDrafts((all) => ({ ...all, [open.id]: note }))}
+      draft={drafts.of(openKey)}
+      onDraft={(note) => drafts.type(openKey, note)}
+      onSaved={(sent) => drafts.saved(openKey, sent)}
+      onRemove={() => {
+        drawer.close();
+        removal.remove(open, openIndex);
+      }}
     />
   );
 
@@ -64,21 +73,17 @@ export function EditorPage({ state }: { state: MyRackState }) {
           items={items}
           hardware={rack.hardware}
           finish={rack.finish}
-          openId={open?.id ?? null}
+          openKey={openKey}
           detailsId={detailsId}
           now={now}
           onToggle={drawer.toggle}
           onReorder={(itemIds) => void run({ kind: 'reorder', itemIds }, messages.failed.move)}
-          onRemove={(item, index) => {
-            drawer.close();
-            removal.remove(item, index);
-          }}
           gap={
             question && {
               index: question.index,
               content: (
                 <Removed
-                  key={question.item.id}
+                  key={appKey(question.item.app)}
                   name={question.item.app.name}
                   stopped={question.stopped}
                   state={state}
@@ -93,7 +98,7 @@ export function EditorPage({ state }: { state: MyRackState }) {
       </div>
       {open && !drawer.phone && (
         <div className={styles.details}>
-          <Drawer key={open.id} id={detailsId} title={open.app.name} onClose={drawer.close}>
+          <Drawer key={openKey} id={detailsId} title={open.app.name} onClose={drawer.close}>
             {details}
           </Drawer>
         </div>

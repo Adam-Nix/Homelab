@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { ApiResult } from '~/api/client';
 import { type MyRack, Visibility } from '~/api/contract/racks';
@@ -7,6 +7,7 @@ import { keys } from '~/api/queries';
 import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { Choice } from '~/components/Field';
+import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { CopyField } from '~/features/rack/ShareDialog';
 import { visibilityNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
@@ -46,6 +47,11 @@ export function VisibilityPanel({ state }: { state: MyRackState }) {
       <p role="status" className={styles.status}>
         {status}
       </p>
+      <PublicCaution
+        apps={state.rack.items.map((item) => item.app)}
+        visibility={visibility}
+        onLinkOnly={() => void choose('link')}
+      />
       {visibility === 'link' && <PrivateLink rack={state.rack} />}
     </section>
   );
@@ -59,10 +65,15 @@ function PrivateLink({ rack }: { rack: MyRack }) {
   const [status, setStatus] = useState('');
   const start = useRef<HTMLDivElement>(null);
 
-  const close = () => {
-    setAsking(false);
-    requestAnimationFrame(() => start.current?.querySelector('button')?.focus());
-  };
+  const asked = useRef(false);
+
+  // Each of these buttons replaces the other, so focus follows.
+  useEffect(() => {
+    if (asking || asked.current) start.current?.querySelector<HTMLElement>('[data-next]')?.focus();
+    asked.current = asking;
+  }, [asking]);
+
+  const close = () => setAsking(false);
 
   // Not a queued edit: a new link is only any use once the service has it.
   const reset = async () => {
@@ -82,7 +93,7 @@ function PrivateLink({ rack }: { rack: MyRack }) {
   };
 
   return (
-    <div className={styles.stack}>
+    <div className={styles.stack} ref={start}>
       <CopyField
         label={text.link}
         value={`${origin}/@${rack.owner.handle}?key=${rack.linkKey}`}
@@ -95,12 +106,14 @@ function PrivateLink({ rack }: { rack: MyRack }) {
             <Button look="danger" busy={busy} onClick={() => void reset()}>
               {text.resetConfirm}
             </Button>
-            <Button onClick={close}>{text.resetKeep}</Button>
+            <Button data-next onClick={close}>
+              {text.resetKeep}
+            </Button>
           </div>
         </>
       ) : (
-        <div ref={start}>
-          <Button look="plain" onClick={() => setAsking(true)} data-needs-script>
+        <div>
+          <Button look="plain" data-next onClick={() => setAsking(true)} data-needs-script>
             {text.reset}
           </Button>
         </div>

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppRef } from '~/api/contract/catalogue';
+import type { Visibility } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Checkbox } from '~/components/Field';
 import { Hint } from '~/components/Notice';
 import { TypeItIn } from '~/features/add-app/TypeItIn';
+import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { categoryNames } from '~/messages/vocabulary';
 import styles from './ComposeImport.module.css';
 import { messages } from './messages';
@@ -20,17 +22,22 @@ interface ImportReviewProps {
   busy?: boolean;
   onConfirm: (apps: AppRef[]) => void;
   onAgain: () => void;
+  visibility: Visibility;
+  onLinkOnly: () => void;
 }
 
 const text = messages.review;
 
 /** What was found, all unticked: nothing goes in without a tick. */
-export function ImportReview({ found, ownAppIds, busy, onConfirm, onAgain }: ImportReviewProps) {
+export function ImportReview(props: ImportReviewProps) {
+  const { found, ownAppIds, busy, onConfirm, onAgain } = props;
   const [byHand, setByHand] = useState<{ image: string; app: AppRef }[]>([]);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [naming, setNaming] = useState<string | null>(null);
   const [none, setNone] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const rows = useRef<HTMLUListElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
   const owned = found.apps.filter((app) => ownAppIds.includes(app.id));
@@ -60,7 +67,7 @@ export function ImportReview({ found, ownAppIds, busy, onConfirm, onAgain }: Imp
       {offered.length > 0 && (
         <>
           <p>{text.nothingYet}</p>
-          <ul role="list" className={styles.choices}>
+          <ul role="list" className={styles.choices} ref={list}>
             {offered.map((app) => (
               <li key={app.id}>
                 <Checkbox
@@ -72,11 +79,19 @@ export function ImportReview({ found, ownAppIds, busy, onConfirm, onAgain }: Imp
               </li>
             ))}
           </ul>
+          <PublicCaution apps={chosen} visibility={props.visibility} onLinkOnly={props.onLinkOnly} />
           <div className={styles.actions}>
             <Button
               look="main"
               busy={busy}
-              onClick={() => (chosen.length > 0 ? onConfirm(chosen) : setNone(true))}
+              onClick={() => {
+                if (chosen.length > 0) {
+                  onConfirm(chosen);
+                  return;
+                }
+                setNone(true);
+                list.current?.querySelector('input')?.focus();
+              }}
             >
               {text.add(chosen.length)}
             </Button>
@@ -98,12 +113,17 @@ export function ImportReview({ found, ownAppIds, busy, onConfirm, onAgain }: Imp
         <section className={styles.section}>
           <h3>{text.unmatched}</h3>
           <p>{text.unmatchedNote}</p>
-          <ul role="list" className={styles.unmatched}>
+          <ul role="list" className={styles.unmatched} ref={rows}>
             {unmatched.map((image) => (
               <li key={image}>
                 <div className={styles.image}>
                   <code>{image}</code>
-                  <Button look="plain" aria-label={text.byHandName(image)} onClick={() => setNaming(image)}>
+                  <Button
+                    look="plain"
+                    data-image={image}
+                    aria-label={text.byHandName(image)}
+                    onClick={() => setNaming(image)}
+                  >
                     {text.byHand}
                   </Button>
                 </div>
@@ -116,7 +136,13 @@ export function ImportReview({ found, ownAppIds, busy, onConfirm, onAgain }: Imp
                       setNaming(null);
                       heading.current?.focus();
                     }}
-                    onCancel={() => setNaming(null)}
+                    onCancel={() => {
+                      setNaming(null);
+                      // Back to the button that opened the form.
+                      requestAnimationFrame(() =>
+                        rows.current?.querySelector<HTMLElement>(`[data-image="${image}"]`)?.focus(),
+                      );
+                    }}
                   />
                 )}
               </li>

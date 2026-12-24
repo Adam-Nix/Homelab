@@ -5,21 +5,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, problemTypes } from '~/api/errors';
 import { PublicCaution } from './PublicCaution';
 import { SaveAnyway } from './PrivacyNotice';
-import { type Send, usePrivacyCheck } from './use-privacy-check';
+import { usePrivacyCheck } from './use-privacy-check';
 
-function Form({ send }: { send: Send }) {
+function Form({ send }: { send: (accept: true | undefined, to: string) => unknown }) {
   const [text, setText] = useState('');
   const privacy = usePrivacyCheck(text);
+  const [to, setTo] = useState('here');
+  const sendNow = (accept: true | undefined) => send(accept, to);
   return (
-    <>
-      <input aria-label="Note" value={text} onChange={(event) => setText(event.target.value)} />
+    <form>
+      <select aria-label="To" value={to} onChange={(event) => setTo(event.target.value)}>
+        <option>here</option>
+        <option>there</option>
+      </select>
+      <input
+        aria-label="Note"
+        aria-invalid={privacy.error ? true : undefined}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
       <p>{privacy.hint}</p>
       <p>{privacy.error}</p>
-      <button type="button" onClick={() => void privacy.save(send)}>
+      <button type="button" onClick={() => void privacy.save(sendNow)}>
         Save
       </button>
-      <SaveAnyway privacy={privacy} />
-    </>
+      <SaveAnyway privacy={privacy} send={sendNow} />
+    </form>
   );
 }
 
@@ -36,7 +47,7 @@ const problem = (type: string) => new ApiError({ type, title: 'no', status: 422 
 describe('usePrivacyCheck', () => {
   it('sends plain text at once', async () => {
     const { send } = await save('Works well');
-    expect(send).toHaveBeenCalledWith(undefined);
+    expect(send).toHaveBeenCalledWith(undefined, 'here');
   });
 
   it('holds an address until someone chooses to save anyway', async () => {
@@ -44,7 +55,15 @@ describe('usePrivacyCheck', () => {
     expect(send).not.toHaveBeenCalled();
     expect(screen.getByText(/Not saved yet.*a network address/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save anyway' }));
-    expect(send).toHaveBeenCalledWith(true);
+    expect(send).toHaveBeenCalledWith(true, 'here');
+  });
+
+  it('saves anyway what is on screen now, and leaves focus in the field', async () => {
+    const { user, send } = await save('on 192.168.1.9');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'To' }), 'there');
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(send).toHaveBeenCalledExactlyOnceWith(true, 'there');
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
   });
 
   it('never offers to save a password', async () => {
@@ -58,7 +77,7 @@ describe('usePrivacyCheck', () => {
     const send = vi.fn().mockRejectedValueOnce(problem(problemTypes.looksPrivate));
     const { user } = await save('fine', send);
     await user.click(await screen.findByRole('button', { name: 'Save anyway' }));
-    expect(send).toHaveBeenLastCalledWith(true);
+    expect(send).toHaveBeenLastCalledWith(true, 'here');
   });
 
   it('refuses when the service sees a secret', async () => {
@@ -68,11 +87,22 @@ describe('usePrivacyCheck', () => {
 });
 
 describe('PublicCaution', () => {
+  const apps = [{ caution: 'password-manager' } as const, { caution: null }];
+
   it('speaks up only for a caution app in a public rack', () => {
-    const app = { caution: 'password-manager' } as const;
-    const { rerender } = render(<PublicCaution app={app} visibility="link" onLinkOnly={vi.fn()} />);
+    const { rerender } = render(<PublicCaution apps={apps} visibility="link" onLinkOnly={vi.fn()} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    rerender(<PublicCaution app={app} visibility="public" onLinkOnly={vi.fn()} />);
+    rerender(<PublicCaution apps={apps} visibility="public" onLinkOnly={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Make my rack link-only' })).toBeInTheDocument();
+  });
+
+  it('moves focus to the confirmation once the rack is link-only', async () => {
+    const user = userEvent.setup();
+    const onLinkOnly = vi.fn();
+    const { rerender } = render(<PublicCaution apps={apps} visibility="public" onLinkOnly={onLinkOnly} />);
+    await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+    expect(onLinkOnly).toHaveBeenCalled();
+    rerender(<PublicCaution apps={apps} visibility="link" onLinkOnly={onLinkOnly} />);
+    expect(screen.getByText(/now only for people with your private link/)).toHaveFocus();
   });
 });
