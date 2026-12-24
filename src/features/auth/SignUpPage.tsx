@@ -17,6 +17,7 @@ import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { useEnter } from './session-change';
+import { useWaitingWarning } from './use-waiting-warning';
 import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
@@ -34,6 +35,7 @@ export function SignUpPage() {
   const send = useEmailLink();
   const focusNext = useFocusNext();
   const who = useWho();
+  const waiting = useWaitingWarning(true);
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -155,7 +157,14 @@ export function SignUpPage() {
                 <div className={`${styles.form} ${styles.divided}`}>
                   <h2>{text.passkeyTitle}</h2>
                   <p>{text.passkeyText}</p>
-                  <Button look="main" icon="key" busy={busy} onClick={() => void withPasskey()}>
+                  {waiting.warning}
+                  <Button
+                    look="main"
+                    icon="key"
+                    busy={busy}
+                    disabled={!waiting.ready}
+                    onClick={() => void withPasskey()}
+                  >
                     {text.passkey}
                   </Button>
                 </div>

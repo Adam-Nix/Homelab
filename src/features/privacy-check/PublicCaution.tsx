@@ -3,7 +3,7 @@ import type { AppRef } from '~/api/contract/catalogue';
 import type { Visibility } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
-import { messages } from './messages';
+import { messages } from './caution-messages';
 import styles from './PublicCaution.module.css';
 
 interface PublicCautionProps {
