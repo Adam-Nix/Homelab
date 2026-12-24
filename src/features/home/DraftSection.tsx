@@ -88,7 +88,11 @@ export function DraftSection() {
           now={now}
         />
         <p className={styles.quiet} data-needs-script>
-          {items.length > 0 ? messages.rack.hint : messages.rack.empty}
+          {items.length === 0 && apps.error
+            ? null
+            : items.length > 0
+              ? messages.rack.hint
+              : messages.rack.empty}
         </p>
         <noscript>
           <p>{messages.rack.noScript}</p>

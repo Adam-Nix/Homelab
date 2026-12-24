@@ -6,7 +6,7 @@
  *
  * | Person   | Used by                       | What changes                               |
  * | -------- | ----------------------------- | ------------------------------------------ |
- * | ada      | rack, layout (read only)      | nothing                                    |
+ * | ada      | rack, layout (read only)      | notifications marked as seen               |
  * | mara     | rack (read only)              | nothing                                    |
  * | jules    | rack (read only)              | follower count may move                    |
  * | bo       | rack, layout (read only)      | follower count moves                       |

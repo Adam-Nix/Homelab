@@ -10,6 +10,7 @@ import { Choice } from '~/components/Field';
 import { CopyField } from '~/features/rack/ShareDialog';
 import { visibilityNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
+import { rackChangedElsewhere } from '~/offline/rack-changed';
 import styles from './panels.module.css';
 import { messages } from './messages';
 import { useEdit } from './use-edit';
@@ -69,7 +70,7 @@ function PrivateLink({ rack }: { rack: MyRack }) {
     try {
       const api = await browserApi();
       const etag = client.getQueryData<ApiResult<MyRack>>(keys.myRack)?.etag ?? '';
-      client.setQueryData(keys.myRack, await api.resetLinkKey({ ifMatch: etag }));
+      rackChangedElsewhere(client, await api.resetLinkKey({ ifMatch: etag }));
       setStatus(text.resetDone);
     } catch {
       setStatus(text.resetFailed);

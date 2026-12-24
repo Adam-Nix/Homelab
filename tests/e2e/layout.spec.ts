@@ -7,10 +7,36 @@ import {
   signIn,
   test,
 } from '../support/fixtures';
+import type { Handle } from '../support/people';
 import { layoutProblems, obscuredWhenTabbedTo } from '../support/layout';
 
 /** Every route here gets every check. Add new screens to this list. */
-const routes = ['/@ada', '/@ada?app=immich', '/@bo', '/@sanjay', '/@bellamy', '/@nobody'];
+const publicRoutes = [
+  '/',
+  '/@ada',
+  '/@ada?app=immich',
+  '/@bo',
+  '/@sanjay',
+  '/@bellamy',
+  '/@nobody',
+  '/explore',
+  '/explore?q=nothing-is-called-this',
+  '/apps/jellyfin',
+  '/apps/plex',
+  '/compare/ada/mara',
+  '/help',
+  '/about',
+  '/privacy',
+  '/accessibility',
+];
+/** Opened by someone signed in. */
+const ownRoutes = [
+  { path: '/want-to-try', as: 'ada' as const },
+  { path: '/roundup', as: 'ada' as const },
+  { path: '/notifications', as: 'ada' as const },
+  { path: '/moderation', as: 'rowan' as const },
+];
+const routes: { path: string; as?: Handle }[] = [...publicRoutes.map((path) => ({ path })), ...ownRoutes];
 
 const touchSizes = [
   [320, 568],
@@ -58,8 +84,12 @@ const applyStyles = (page: Page, css: string) =>
 const textSpacing = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
   word-spacing: 0.16em !important; } p { margin-block-end: 2em !important; }`;
 
-for (const route of routes) {
+for (const { path: route, as } of routes) {
   test.describe(route, () => {
+    test.beforeEach(async ({ context }) => {
+      if (as) await signIn(context, as);
+    });
+
     for (const theme of ['light', 'dark'] as const) {
       for (const [kind, sizes, hasTouch] of [
         ['touch', touchSizes, true],

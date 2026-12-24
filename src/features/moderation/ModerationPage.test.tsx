@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Report } from '~/api/contract/account';
+import { ApiError } from '~/api/errors';
 import { answer, renderScreen, someone } from '~/features/wants/test-screen';
 import { ModerationPage } from './ModerationPage';
 
@@ -79,6 +80,26 @@ describe('review queue', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
     expect(await screen.findByRole('heading', { name: 'Report about Jules' })).toBeVisible();
     expect(api.listReports).toHaveBeenLastCalledWith({ query: { cursor: 'two' } }, expect.anything());
+  });
+
+  it('moves on when someone else has already decided', async () => {
+    const problem = { type: '/problems/taken', title: 'Already decided.', status: 409 };
+    api.decideReport.mockRejectedValue(new ApiError(problem));
+    renderScreen(<ModerationPage />);
+    await userEvent.click((await card('Mara')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Report about Tomek' })).toHaveFocus());
+  });
+
+  it('leaves focus alone when a slow decision ends', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    api.decideReport.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderScreen(<ModerationPage />);
+    await userEvent.click((await card('Mara')).getByRole('button', { name: 'Dismiss' }));
+    const elsewhere = (await card('Tomek')).getByRole('button', { name: 'Clear the text' });
+    elsewhere.focus();
+    finish(answer({ ...report('Mara'), status: 'dismissed' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Report about Mara' })).toBeNull());
+    expect(elsewhere).toHaveFocus();
   });
 
   it('offers no clearing when the app has left the rack', async () => {

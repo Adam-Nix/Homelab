@@ -67,6 +67,8 @@ export async function countWaiting(): Promise<number> {
  * to be sent when the same person signs in again. Everything else goes.
  */
 async function putAway() {
+  // First, so that a tab still showing the rack stores no more of it.
+  marks.signOut();
   forgetStores();
   const queue = await openQueue();
   for (const record of await queue.all()) {
