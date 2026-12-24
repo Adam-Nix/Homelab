@@ -25,9 +25,10 @@ interface ReasonFormProps {
 
 /** Why you stopped using something. Every part of it is optional. */
 export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProps) {
-  const [reason, setReason] = useState<StopReason | ''>(stopped.reason ?? '');
-  const [note, setNote] = useState(stopped.note);
-  const [movedTo, setMovedTo] = useState(stopped.movedTo?.id ?? '');
+  // Only what the person has changed, so that the rest follows the rack.
+  const [picked, setPicked] = useState<{ reason?: StopReason | ''; note?: string; movedTo?: string }>({});
+  const { reason = stopped.reason ?? '', note = stopped.note, movedTo = stopped.movedTo?.id ?? '' } = picked;
+  const set = (next: typeof picked) => setPicked((now) => ({ ...now, ...next }));
   const privacy = usePrivacyCheck(note);
   const { run, busy } = useEdit(state);
 
@@ -54,7 +55,9 @@ export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProp
       <SelectField
         label={text.label}
         value={reason}
-        onChange={(event) => setReason(StopReason.options.find((one) => one === event.target.value) ?? '')}
+        onChange={(event) =>
+          set({ reason: StopReason.options.find((one) => one === event.target.value) ?? '' })
+        }
       >
         <option value="">{text.none}</option>
         {StopReason.options.map((one) => (
@@ -67,11 +70,16 @@ export function ReasonForm({ stopped, state, onSaved, children }: ReasonFormProp
         label={text.note}
         value={note}
         maxLength={280}
-        onChange={(event) => setNote(event.target.value)}
+        onChange={(event) => set({ note: event.target.value })}
         hint={privacy.hint}
         error={privacy.error}
       />
-      <MovedTo value={movedTo} onChange={setMovedTo} items={state.rack.items} stopped={stopped} />
+      <MovedTo
+        value={movedTo}
+        onChange={(id) => set({ movedTo: id })}
+        items={state.rack.items}
+        stopped={stopped}
+      />
       <div className={styles.actions}>
         <Button type="submit" look="main" busy={busy}>
           {text.save}

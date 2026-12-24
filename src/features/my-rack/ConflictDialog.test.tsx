@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { MyRack } from '~/api/contract/racks';
 import { ConflictDialog } from './ConflictDialog';
@@ -31,6 +32,21 @@ describe('ConflictDialog', () => {
     expect(screen.getByText(/32 GB memory/)).toBeInTheDocument();
   });
 
+  it('says when the question has changed, and shows the way in when the session has ended', () => {
+    const both = { mine: version('private'), theirs: version('public') };
+    const shown = (id: string, signIn: string | null) => (
+      <MemoryRouter>
+        <ConflictDialog conflict={{ ...both, id }} onResolve={vi.fn()} onClose={vi.fn()} signIn={signIn} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(shown('one', null));
+    expect(screen.queryByText(/This changed while the question was open/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    rerender(shown('two', '/sign-in'));
+    expect(screen.getByText(/This changed while the question was open/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
+  });
+
   it('shows both versions and sends the choice', async () => {
     const onResolve = vi.fn().mockResolvedValue(undefined);
     render(
@@ -44,7 +60,7 @@ describe('ConflictDialog', () => {
     expect(screen.getByText('Private')).toBeInTheDocument();
     expect(screen.getByText('Public')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Keep my account’s' }));
-    expect(onResolve).toHaveBeenCalledWith('theirs');
+    expect(onResolve).toHaveBeenCalledWith('theirs', undefined);
   });
 
   it('lists what differs under its own heading, ahead of both versions', async () => {

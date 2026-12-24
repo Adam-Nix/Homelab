@@ -1,16 +1,23 @@
+import { QueryClient } from '@tanstack/react-query';
 import { StopReason } from '~/api/contract/catalogue';
 import type { AddItem, MyRack } from '~/api/contract/racks';
 import { createRandom } from '~/mock/prng';
 import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
+import { alreadyDone } from './compare';
 import { appKey } from './identity';
+import { dropQueue, openQueue } from './queue';
+import { accountStore, forgetStores } from './store';
 import { type AccountRecord, type EditQueue, type QueuedEdit, emptyRecord } from './queue';
 import type { RackEdit } from './rack-edit';
-import { applyQueued, keepMine } from './resolve';
+import { applyQueued, keepMine, questionId } from './resolve';
 import { flush } from './sync';
 
 const me = vi.hoisted((): { api: unknown } => ({ api: null }));
-vi.mock('~/api/browser-client', () => ({ pinnedApi: () => Promise.resolve(me.api) }));
+vi.mock('~/api/browser-client', () => ({
+  browserApi: () => Promise.resolve(me.api),
+  pinnedApi: () => Promise.resolve(me.api),
+}));
 
 type Browser = ReturnType<typeof browser>;
 
@@ -188,4 +195,96 @@ describe('keeping this device’s version', () => {
     // Both kinds of case must have come up, or the above says little.
     expect(Math.min(named.yes, named.no)).toBeGreaterThan(20);
   }, 60_000);
+});
+
+/** `api`, with `meanwhile` happening elsewhere just before its change number `at`. */
+function interrupted(api: Browser['api'], at: number, meanwhile: () => Promise<unknown>) {
+  let sent = 0;
+  return new Proxy(api, {
+    get: (target, name: keyof Browser['api']) => {
+      // Every operation takes an input and options; this only passes them on.
+      const call = target[name] as (...all: unknown[]) => Promise<unknown>;
+      // Only the operations; the rest (such as `then`) is not there to be called.
+      if (typeof call !== 'function' || (name as string).startsWith('get')) return call;
+      return async (...args: unknown[]) => {
+        if (sent++ === at) await meanwhile();
+        return call(...args);
+      };
+    },
+  });
+}
+
+describe('the account changing between the question and the choice', () => {
+  afterEach(() => forgetStores());
+
+  it('is never written over: the choice asks again', async () => {
+    const seen = { before: 0, during: 0 };
+    for (let seed = 1; seed <= 60; seed += 1) {
+      resetMock();
+      forgetStores();
+      await dropQueue();
+      localStorage.clear();
+      const who = browser();
+      await who.join('tester');
+      const none = new Set<string>();
+      const base = await send(who, changes(seed, (await who.api.getMyRack()).data, 8, none));
+      const { etag } = await who.api.getMyRack();
+      const edits = changes(seed + 1000, base, 1 + (seed % 5), none).map((one) => ({
+        ...one,
+        etag: etag ?? '',
+      }));
+      await send(who, changes(seed + 2000, base, 1 + (seed % 6), none));
+      const elsewhere = async (round: number) => {
+        const { data } = await who.api.getMyRack();
+        await send(who, changes(seed + round, data, 1, none));
+        me.api = who.api;
+      };
+
+      me.api = who.api;
+      await (
+        await openQueue()
+      ).update('tester', (record) => ({
+        ...record,
+        server: { rack: base, etag: etag ?? '' },
+        edits,
+      }));
+      const store = accountStore('tester', new QueryClient());
+      await store.sync();
+      const asked = () => {
+        const { conflict, record } = store.snapshot();
+        return conflict && questionId(conflict, record.edits);
+      };
+      const first = asked();
+      // Where the two fit together there is no question to test.
+      if (!first) continue;
+      const keep = seed % 4 === 0 ? 'theirs' : 'mine';
+
+      await elsewhere(3000);
+      const changed = shown((await who.api.getMyRack()).data);
+      await store.resolve(keep, first);
+      expect(shown((await who.api.getMyRack()).data), `seed ${seed}`).toEqual(changed);
+      const second = asked();
+      expect(second, `seed ${seed}`).not.toBe(first);
+      seen.before += 1;
+      if (!second || keep === 'theirs') continue;
+
+      const third: { rack?: ReturnType<typeof shown>; coincided?: boolean } = {};
+      me.api = interrupted(who.api, seed % 3, async () => {
+        me.api = who.api;
+        const { server, edits: waiting } = await (await openQueue()).read('tester');
+        const [next] = waiting;
+        await elsewhere(4000);
+        const { data } = await who.api.getMyRack();
+        third.rack = shown(data);
+        // Someone doing elsewhere exactly what was about to be sent overwrites nothing.
+        third.coincided = Boolean(next && server && alreadyDone(data, next.edit, server.rack));
+      });
+      await store.resolve(keep, second);
+      if (!third.rack || third.coincided) continue;
+      expect(shown((await who.api.getMyRack()).data), `seed ${seed}`).toEqual(third.rack);
+      expect(asked(), `seed ${seed}`).not.toBeNull();
+      seen.during += 1;
+    }
+    expect(Math.min(seen.before, seen.during)).toBeGreaterThan(10);
+  }, 180_000);
 });

@@ -1,11 +1,13 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMyRack } from '~/offline/use-my-rack';
+import { useUnsentVisibility } from '../privacy-check/use-unsent-visibility';
 import { renderScreen } from '../../../tests/support/screen';
 import { VisibilitySection } from './VisibilitySection';
 
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
 vi.mock('~/offline/use-my-rack', () => ({ useMyRack: vi.fn() }));
+vi.mock('../privacy-check/use-unsent-visibility', () => ({ useUnsentVisibility: vi.fn(() => null) }));
 
 const edit = vi.fn(() => Promise.resolve({ status: 'saved' }));
 
@@ -32,7 +34,8 @@ it('says, before and after saving, what switching to public would show', async (
   expect(screen.getByRole('radio', { name: /^Only people with the link/ })).toBeChecked();
 });
 
-const waitingFor = (signInNeeded: boolean) =>
+const waitingFor = (signInNeeded: boolean) => {
+  vi.mocked(useUnsentVisibility).mockReturnValue({ told: true, was: 'public', signInNeeded, kept: true });
   vi.mocked(useMyRack).mockReturnValue({
     rack: { owner: { handle: 'jo' }, visibility: 'link', linkKey: 'k', items: [] },
     queued: [{ kind: 'rack', input: { visibility: 'link' } }],
@@ -40,6 +43,7 @@ const waitingFor = (signInNeeded: boolean) =>
     signInNeeded,
     edit,
   } as unknown as ReturnType<typeof useMyRack>);
+};
 
 it('says others still see the old setting while a change waits, and offers no link yet', () => {
   waitingFor(false);

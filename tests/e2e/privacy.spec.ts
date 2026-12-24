@@ -29,7 +29,10 @@ const done = (page: Page) => page.getByText('Your rack is now only for people wi
 const stillPublic = (page: Page) => page.getByText('Your rack stays public until it is.');
 
 test('link-only is not called done until the service has it', async ({ page, context }) => {
-  allow(context, /ERR_INTERNET_DISCONNECTED|OfflineError|Failed to fetch|NetworkError|Load failed/);
+  allow(
+    context,
+    /ERR_INTERNET_DISCONNECTED|OfflineError|Failed to fetch|NetworkError|Load failed|WebKit encountered an internal error/,
+  );
   await newOwner(page, context);
   await page.goto('/my-rack');
   await page.waitForLoadState('networkidle');

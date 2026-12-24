@@ -47,6 +47,7 @@ const Entry = z.object({
   createdAt: z.iso.datetime(),
   attempted: z.optional(z.boolean()),
   failures: z.optional(z.int()),
+  chosen: z.optional(z.boolean()),
 });
 
 const Stopped = z.extend(StoppedItem, {

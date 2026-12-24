@@ -22,13 +22,25 @@ interface HardwareStepProps {
   ) => void;
 }
 
+interface Fields {
+  kind: HardwareKind;
+  system: HostSystem;
+  memory: string;
+  storage: string;
+}
+
 /** Fills in the first machine and leaves any others as they are. */
 export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
   const [first, ...others] = rack.hardware;
-  const [kind, setKind] = useState<HardwareKind>(first?.kind ?? 'mini-pc');
-  const [system, setSystem] = useState<HostSystem>(first?.system ?? 'debian');
-  const [memory, setMemory] = useState(first?.memoryGb?.toString() ?? '');
-  const [storage, setStorage] = useState(first?.storageTb?.toString() ?? '');
+  // Only what the person has changed: the rack can still arrive or change under the form.
+  const [picked, setPicked] = useState<Partial<Fields>>({});
+  const {
+    kind = first?.kind ?? 'mini-pc',
+    system = first?.system ?? 'debian',
+    memory = first?.memoryGb?.toString() ?? '',
+    storage = first?.storageTb?.toString() ?? '',
+  } = picked;
+  const set = (next: Partial<Fields>) => setPicked((now) => ({ ...now, ...next }));
   const [tried, setTried] = useState(false);
   const hydrated = useHydrated();
   const memoryGb = readAmount(memory, 4096, 1, true);
@@ -56,7 +68,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           value={kind}
           disabled={!hydrated}
           // The options are exactly the contract's kinds.
-          onChange={(event) => setKind(event.target.value as HardwareKind)}
+          onChange={(event) => set({ kind: event.target.value as HardwareKind })}
         >
           {Object.entries(hardwareNames).map(([value, name]) => (
             <option key={value} value={value}>
@@ -69,7 +81,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           value={system}
           disabled={!hydrated}
           // The options are exactly the contract's systems.
-          onChange={(event) => setSystem(event.target.value as HostSystem)}
+          onChange={(event) => set({ system: event.target.value as HostSystem })}
         >
           {Object.entries(systemNames).map(([value, name]) => (
             <option key={value} value={value}>
@@ -83,7 +95,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           inputMode="numeric"
           value={memory}
           readOnly={!hydrated}
-          onChange={(event) => setMemory(event.target.value)}
+          onChange={(event) => set({ memory: event.target.value })}
           error={tried && memoryGb === undefined ? text.memoryError : null}
         />
         <TextField
@@ -92,7 +104,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           inputMode="decimal"
           value={storage}
           readOnly={!hydrated}
-          onChange={(event) => setStorage(event.target.value)}
+          onChange={(event) => set({ storage: event.target.value })}
           error={tried && storageTb === undefined ? text.storageError : null}
         />
       </div>

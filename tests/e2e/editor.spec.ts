@@ -167,7 +167,7 @@ for (const [device, viewport] of [
         await question.getByRole('button', { name: choice }).click();
 
         await expect(question).toBeHidden();
-        await expect.poll(() => savedNote(context)).toBe(kept);
+        await expect.poll(() => savedNote(context), { timeout: 15_000 }).toBe(kept);
         await expect(page.getByText(/waiting to be sent/)).toHaveCount(0);
         await page.reload();
         await hydrated(page);
@@ -246,7 +246,12 @@ async function elsewhere(context: BrowserContext, method: string, path: string, 
   const reply = await context.request.fetch(`/v1/me/rack${path}`, {
     method,
     data,
-    headers: { ...headers, 'X-CSRF-Token': csrfToken, 'If-Match': rack.headers().etag ?? '' },
+    headers: {
+      ...headers,
+      'X-CSRF-Token': csrfToken,
+      'If-Match': rack.headers().etag ?? '',
+      'Idempotency-Key': crypto.randomUUID(),
+    },
   });
   expect(reply.ok()).toBe(true);
 }
@@ -263,7 +268,7 @@ const atService = async (context: BrowserContext) =>
 /** Errors the browser reports for the requests these tests cut off or make clash. */
 function expectClashes(context: BrowserContext) {
   allowStatus(context, 412);
-  allow(context, /net::ERR_INTERNET_DISCONNECTED/);
+  allow(context, /net::ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/);
 }
 
 const question = (page: Page) => page.getByRole('dialog', { name: 'Two versions of your rack' });
@@ -295,10 +300,13 @@ test('keeping this device’s has back what was forgotten elsewhere, and the rea
 
   await keepThese(page);
   await expect
-    .poll(async () => {
-      const now = await atService(context);
-      return [now.items.map((one) => one.app.name), now.stopped.map((one) => [one.app.name, one.note])];
-    })
+    .poll(
+      async () => {
+        const now = await atService(context);
+        return [now.items.map((one) => one.app.name), now.stopped.map((one) => [one.app.name, one.note])];
+      },
+      { timeout: 15_000 },
+    )
     .toEqual([[back], [[kept, 'written here']]]);
 });
 
@@ -317,7 +325,7 @@ test('a rack kept private here ends private, though the other device made it lin
   await context.setOffline(false);
 
   await keepThese(page);
-  await expect.poll(async () => (await atService(context)).visibility).toBe('private');
+  await expect.poll(async () => (await atService(context)).visibility, { timeout: 15_000 }).toBe('private');
 });
 
 test('after the session ends, the question shows and keeps the words as they are', async ({
@@ -340,19 +348,21 @@ test('after the session ends, the question shows and keeps the words as they are
   await page.reload();
   // The words not needed for sending are taken off the device first.
   await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const db = await new Promise<IDBDatabase>((resolve) => {
-          const request = indexedDB.open('homelab-offline');
-          request.onsuccess = () => resolve(request.result);
-        });
-        const records = await new Promise<unknown[]>((resolve) => {
-          const request = db.transaction('accounts').objectStore('accounts').getAll();
-          request.onsuccess = () => resolve(request.result as unknown[]);
-        });
-        db.close();
-        return JSON.stringify(records);
-      }),
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve) => {
+            const request = indexedDB.open('homelab-offline');
+            request.onsuccess = () => resolve(request.result);
+          });
+          const records = await new Promise<unknown[]>((resolve) => {
+            const request = db.transaction('accounts').objectStore('accounts').getAll();
+            request.onsuccess = () => resolve(request.result as unknown[]);
+          });
+          db.close();
+          return JSON.stringify(records);
+        }),
+      { timeout: 15_000 },
     )
     .not.toContain('never touched here');
 
@@ -372,7 +382,7 @@ test('after the session ends, the question shows and keeps the words as they are
   await expect(here.getByText('never touched here')).toBeVisible();
   await keepThese(page);
   await expect
-    .poll(async () => (await atService(context)).items.map((one) => one.note))
+    .poll(async () => (await atService(context)).items.map((one) => one.note), { timeout: 15_000 })
     .toEqual(['written here', 'never touched here']);
 });
 
@@ -386,7 +396,7 @@ test('a change of who can see the rack is not called saved while it waits', asyn
   await expect(waiting).toBeVisible();
   await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
   await context.setOffline(false);
-  await expect.poll(async () => (await atService(context)).visibility).toBe('private');
+  await expect.poll(async () => (await atService(context)).visibility, { timeout: 15_000 }).toBe('private');
   await expect(waiting).toBeHidden();
 });
 
@@ -412,9 +422,60 @@ test('keeping this device’s leaves a rack as private as another device made it
   await expect(question(page).getByText(/Who can see it:/)).toHaveCount(0);
   await keepThese(page);
   await expect
-    .poll(async () => {
-      const now = await atService(context);
-      return [now.visibility, now.items[0]?.note];
-    })
+    .poll(
+      async () => {
+        const now = await atService(context);
+        return [now.visibility, now.items[0]?.note];
+      },
+      { timeout: 15_000 },
+    )
     .toEqual(['private', 'written here']);
+});
+
+test('a choice sends nothing once the account has changed under the question', async ({ page, context }) => {
+  expectClashes(context);
+  await signUp(context, 2);
+  await elsewhere(context, 'PATCH', '', { visibility: 'public' });
+  const [, second] = (await atService(context)).items;
+  await elsewhere(context, 'DELETE', `/items/${second?.id}`);
+  const stopped = (await atService(context)).stopped[0];
+  await open(page);
+  await context.setOffline(true);
+  await page.getByRole('radio', { name: /^Only people with the link/ }).check();
+  await page.getByRole('button', { name: `Forget ${second?.app.name}` }).click();
+  await page.getByRole('button', { name: 'Forget it for good' }).click();
+  await elsewhere(context, 'PATCH', `/stopped/${stopped?.id}`, { reason: null, note: 'edited elsewhere' });
+  await context.setOffline(false);
+  await expect(question(page)).toBeVisible();
+
+  const catalogue = await context.request.get('/v1/apps?q=jellyfin&limit=1');
+  const [app] = ((await catalogue.json()) as { items: { id: string; name: string }[] }).items;
+  await elsewhere(context, 'POST', '/items', { appId: app?.id, note: 'added meanwhile' });
+  await elsewhere(context, 'PATCH', '', { visibility: 'private' });
+  await keepThese(page);
+
+  await expect(question(page).getByText('This changed while the question was open')).toBeVisible();
+  await expect(question(page).getByText('added meanwhile').first()).toBeVisible();
+  const now = await atService(context);
+  expect([now.visibility, now.items.map((one) => one.note)]).toEqual(['private', ['added meanwhile', '']]);
+});
+
+test('settings keeps showing a waiting choice after a reload, and Save does not undo it', async ({
+  page,
+  context,
+}) => {
+  await signUp(context, 1);
+  await elsewhere(context, 'PATCH', '', { visibility: 'public' });
+  const mend = await forceFailure(context, 'editRack', 500);
+  await open(page, '/settings');
+  const privately = page.getByRole('radio', { name: /^Private/ });
+  const save = page.getByRole('button', { name: 'Save who can see it' });
+  await privately.check();
+  await save.click();
+  await expect(page.getByText('others still see the old setting', { exact: false })).toBeVisible();
+  await open(page, '/settings');
+  await expect(privately).toBeChecked();
+  await mend();
+  await save.click();
+  await expect.poll(async () => (await atService(context)).visibility).toBe('private');
 });

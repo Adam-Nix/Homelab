@@ -31,15 +31,17 @@ export interface MyRackState {
   waiting: number;
   syncing: boolean;
   /** Set when the rack also changed somewhere else and the two do not fit together. */
-  conflict: { mine: MyRack; theirs: MyRack } | null;
+  /** `id` names the two versions, so that a choice can say which it was made between. */
+  conflict: { mine: MyRack; theirs: MyRack; id?: string } | null;
   /** Rejects with `ApiError` when the service refuses, for example for private-looking text. */
   edit: (edit: RackEdit) => Promise<EditOutcome>;
-  resolveConflict: (keep: 'mine' | 'theirs') => Promise<void>;
+  resolveConflict: (keep: 'mine' | 'theirs', shown?: string) => Promise<void>;
   /** Waiting edits the service later refused. They are no longer in `rack`. */
   refused: Refusal[];
   dismissRefusal: (key: string) => void;
   /** The change the service keeps failing on, which may be given up. It still counts as waiting. */
-  stuck?: { change: Refusal; discard: () => void } | null;
+  /** `discard` says whether the account could be read again afterwards. */
+  stuck?: { change: Refusal; discard: () => Promise<boolean> | undefined } | null;
   /** Waiting edits are kept until this person signs in again. */
   signInNeeded: boolean;
   /** False when this browser cannot store edits, so closing the page loses them. */

@@ -67,8 +67,8 @@ export function PublicCaution({ apps, visibility, onLinkOnly, busy, signInShown 
         // One element throughout, so that focus stays and the news is heard when it is sent.
         <p ref={done} tabIndex={-1} aria-live="polite">
           {!unsent && messages.nowLinkOnly}
-          {unsent && (unsent.was === 'public' ? messages.stillPublic : messages.notSent)}
-          {unsent && !unsent.kept && ` ${messages.keepOpen}`}
+          {unsent?.told && (unsent.was === 'public' ? messages.stillPublic : messages.notSent)}
+          {unsent?.told && !unsent.kept && ` ${messages.keepOpen}`}
           {unsent?.signInNeeded && !signInShown && (
             <>
               {' '}

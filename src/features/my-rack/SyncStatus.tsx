@@ -108,7 +108,7 @@ export function SyncStatus({ state }: { state: MyRackState }) {
             onDismiss={() => {
               setDone(text.discarded);
               line.current?.focus();
-              stuck.discard();
+              void stuck.discard()?.then((read) => read && setDone(text.discardedRead));
             }}
           />
         )}
@@ -135,10 +135,11 @@ export function SyncStatus({ state }: { state: MyRackState }) {
       {conflict && aside !== conflict.theirs.updatedAt && (
         <ConflictDialog
           conflict={conflict}
-          onResolve={(keep) => {
+          onResolve={(keep, shown) => {
             setChosen(true);
-            return state.resolveConflict(keep);
+            return state.resolveConflict(keep, shown);
           }}
+          signIn={state.signInNeeded ? signInPath(pathname) : null}
           onClose={() => setAside(conflict.theirs.updatedAt)}
         />
       )}

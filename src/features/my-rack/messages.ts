@@ -97,6 +97,7 @@ export const messages = {
     removed: (name: string) => `${name} is out of your rack`,
     backAgain: (name: string) => `${name} is back in your rack`,
     saved: 'Hardware saved',
+    nth: (name: string, place: number, of: number) => `${name}, machine ${place} of ${of}`,
   },
   finish: {
     title: 'Finish',
@@ -127,7 +128,8 @@ export const messages = {
     wrote: 'What you wrote',
     dismiss: 'Dismiss',
     dismissed: 'Message dismissed.',
-    discarded: 'Change discarded.',
+    discarded: 'That change is no longer waiting to be sent.',
+    discardedRead: 'That change is no longer waiting. Your rack shows what your account has now.',
     discard: 'Discard this change',
     signInNeeded: 'Your changes are waiting on this device until you sign in again.',
     signIn: 'Sign in',
@@ -151,6 +153,7 @@ export const messages = {
     memory: (gb: number) => `${gb} GB memory`,
     storage: (tb: number) => `${tb} TB storage`,
     failed: 'That didn’t go through. Both versions are still here.',
+    changed: 'This changed while the question was open, so nothing was sent. Read it again, then choose.',
     differs: {
       title: 'What differs',
       nothing: 'Nothing you can see differs.',
@@ -181,6 +184,7 @@ export const messages = {
     link: 'Only people with your private link see this.',
     public: 'This is what anyone sees.',
     back: 'Back to editing',
+    unsent: 'A change to who can see your rack has not been sent yet. Others still see the old setting.',
     rackLabel: 'Your rack as others see it',
     empty: 'Your rack has no apps yet, so visitors see empty slots.',
   },

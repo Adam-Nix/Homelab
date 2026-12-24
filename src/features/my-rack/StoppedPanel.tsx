@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { StoppedItem } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Time } from '~/components/Time';
@@ -47,6 +47,7 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
   const { run, busy } = useEdit(state);
   const { say } = useToasts();
   const row = useRef<HTMLLIElement>(null);
+  const warning = useId();
   const { name } = item.app;
 
   const opened = useRef<'edit' | 'forget' | null>(null);
@@ -96,7 +97,7 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
       )}
       {mode === 'forget' && (
         <>
-          <p>{text.forgetWarning(name)}</p>
+          <p id={warning}>{text.forgetWarning(name)}</p>
           <div className={styles.actions}>
             <Button
               look="danger"
@@ -110,7 +111,7 @@ function Entry({ item, state, onGone }: { item: StoppedItem; state: MyRackState;
             >
               {text.forgetConfirm}
             </Button>
-            <Button data-keep onClick={close}>
+            <Button data-keep aria-describedby={warning} onClick={close}>
               {text.keep}
             </Button>
           </div>

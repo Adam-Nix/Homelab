@@ -161,6 +161,7 @@ describe('SyncStatus', () => {
         discard: () => {
           discard();
           setGiven(true);
+          return undefined;
         },
       };
       return <SyncStatus state={{ ...state, waiting: given ? 0 : 1, stuck: given ? null : stuck }} />;
@@ -169,7 +170,7 @@ describe('SyncStatus', () => {
     expect(screen.getByText('words I typed')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Discard this change' }));
     expect(discard).toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(/^Change discarded\.$/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^That change is no longer waiting to be sent\.$/);
     expect(screen.getByRole('status')).toHaveFocus();
   });
 });

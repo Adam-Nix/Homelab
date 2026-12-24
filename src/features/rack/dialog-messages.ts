@@ -12,6 +12,8 @@ export const messages = {
     badge: 'README badge',
     badgeHelp: 'Paste this into a Markdown file to show how many apps you run.',
     copyBadge: 'Copy badge code',
+    unsent:
+      'A change to who can see your rack has not been sent yet, so others still see the old setting. Share it once the change has gone.',
     privateNote: 'This rack is private, so its link, picture and badge won’t work for anyone else.',
     linkNote: 'This link has a key in it. Anyone who has it can see your rack. There’s no picture or badge.',
   },
