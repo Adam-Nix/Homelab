@@ -37,10 +37,17 @@ function Cables({ apps, towards }: { apps: AppRef[]; towards: 'here' | 'away' })
   );
 }
 
-function Side({ title, moves, note }: { title: string; moves: Moves; note: string }) {
+interface SideProps {
+  side: 'from' | 'to';
+  title: string;
+  moves: Moves;
+  note: string;
+}
+
+function Side({ side, title, moves, note }: SideProps) {
   return (
-    <div className={styles.side}>
-      <h3>{title}</h3>
+    <div className={styles.side} data-side={side}>
+      <h4>{title}</h4>
       {moves.items.length === 0 ? (
         <p>{messages.figures.nothing}</p>
       ) : (
@@ -73,7 +80,7 @@ export function PatchPanel({ name, from, to }: PatchPanelProps) {
     <div className={styles.panel}>
       {from && (
         <>
-          <Side title={text.movedFrom} moves={from} note={text.moveBasis.from(from.basis)} />
+          <Side side="from" title={text.movedFrom} moves={from} note={text.moveBasis.from(from.basis)} />
           {from.items.length > 0 && <Cables apps={from.items.map((item) => item.app)} towards="here" />}
         </>
       )}
@@ -81,7 +88,7 @@ export function PatchPanel({ name, from, to }: PatchPanelProps) {
       {to && (
         <>
           {to.items.length > 0 && <Cables apps={to.items.map((item) => item.app)} towards="away" />}
-          <Side title={text.movedTo} moves={to} note={text.moveBasis.to(to.basis)} />
+          <Side side="to" title={text.movedTo} moves={to} note={text.moveBasis.to(to.basis)} />
         </>
       )}
     </div>

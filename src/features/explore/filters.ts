@@ -52,6 +52,10 @@ export const explorePath = (filters: Filters) => {
   return search ? `/explore?${search}` : '/explore';
 };
 
+/** The address of a page further down the list, for when "Show more" cannot run. */
+export const pagePath = (filters: Filters, cursor: string) =>
+  `/explore?${new URLSearchParams([...new URLSearchParams(toSearch(filters)), ['cursor', cursor]]).toString()}`;
+
 export const activeFilters = (filters: Filters) => filterNames.filter((name) => filters[name]);
 
 /** The one to suggest removing when nothing matches: typed words first, then the narrowest choices. */

@@ -1,6 +1,7 @@
 import { type SyntheticEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '~/components/Button';
+import { useHydrated } from '~/components/hydration';
 import { TextField } from '~/components/Field';
 import styles from './ChangeSides.module.css';
 import { comparePath, handlePattern, readHandle } from './handles';
@@ -14,6 +15,8 @@ export function ChangeSides({ a, b }: { a: string; b: string }) {
   const navigate = useNavigate();
   const [bad, setBad] = useState({ a: false, b: false });
   const text = messages.change;
+  // Without script the browser checks the fields; with it, the errors are written under them.
+  const hydrated = useHydrated();
 
   const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,7 +48,7 @@ export function ChangeSides({ a, b }: { a: string; b: string }) {
   return (
     <section className={styles.change} aria-labelledby="change">
       <h2 id="change">{text.title}</h2>
-      <form method="get" onSubmit={submit}>
+      <form method="get" noValidate={hydrated} onSubmit={submit}>
         {field('a', text.first, a)}
         {field('b', text.second, b)}
         <Button type="submit" look="main" icon="compare">

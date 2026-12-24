@@ -49,6 +49,9 @@
 
   .similar {
     display: grid;
+
+    /* Without this the column is as wide as the list's widest wish, and large text overflows. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
   }
 
@@ -65,6 +68,7 @@
     display: flex;
     gap: var(--s3);
     padding-block: var(--s2);
+    overflow-wrap: anywhere;
   }
 
   .similar a {

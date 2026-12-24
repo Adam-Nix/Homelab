@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { data, redirect, useParams, useRouteError, isRouteErrorResponse } from 'react-router';
+import { ApiError } from '~/api/errors';
 import type { ApiResult } from '~/api/client';
 import type { Comparison } from '~/api/contract/racks';
 import { type GetApi, keys, queries } from '~/api/queries';
@@ -82,7 +83,8 @@ export default function CompareRoute({ loaderData }: Route.ComponentProps) {
 export function ErrorBoundary() {
   const error = useRouteError();
   const { a = '', b = '' } = useParams();
-  const missing = isRouteErrorResponse(error) && error.status === 404;
+  // A quick "not there" comes from the loader, a slow one from the screen's own query.
+  const missing = (isRouteErrorResponse(error) || error instanceof ApiError) && error.status === 404;
   return (
     <>
       <RouteError copy={{ missing: messages.missing }} />

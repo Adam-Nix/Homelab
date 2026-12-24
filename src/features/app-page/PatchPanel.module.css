@@ -12,6 +12,12 @@
     align-content: start;
   }
 
+  .side h4 {
+    font-size: var(--text-l);
+    font-stretch: var(--width-label);
+    font-weight: var(--weight-label);
+  }
+
   .ports {
     display: grid;
     grid-auto-rows: minmax(var(--port), 1fr);
@@ -23,6 +29,12 @@
     align-items: center;
     padding-block: var(--s1);
     overflow-wrap: anywhere;
+  }
+
+  /* A port is one size, however few share the column. */
+  .ports li > [aria-hidden] {
+    align-self: center;
+    block-size: 2.25rem;
   }
 
   .ports a {
@@ -124,6 +136,15 @@
       grid-row: 1 / -1;
       grid-template-rows: subgrid;
       inline-size: 14rem;
+    }
+
+    /* The left column faces the other way, so its ports are where its cables start. */
+    .side[data-side='from'] {
+      text-align: end;
+    }
+
+    .side[data-side='from'] li {
+      flex-direction: row-reverse;
     }
 
     .this {

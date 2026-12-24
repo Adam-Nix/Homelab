@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OfflineError } from '~/api/errors';
 import type { RackSummary } from '~/api/contract/racks';
 import { ExplorePage } from './ExplorePage';
 
@@ -37,10 +38,19 @@ const page = (items: RackSummary[], nextCursor: string | null = null) => ({
   savedAt: null,
 });
 
-function open(address: string) {
-  const router = createMemoryRouter([{ path: '/explore', element: <ExplorePage /> }], {
-    initialEntries: [address],
-  });
+/** `slow` holds back any navigation to other filters, like a poor connection. */
+function open(address: string, slow = 0) {
+  const router = createMemoryRouter(
+    [
+      {
+        id: 'explore',
+        path: '/explore',
+        element: <ExplorePage />,
+        loader: () => new Promise((resolve) => setTimeout(() => resolve(null), slow)),
+      },
+    ],
+    { initialEntries: [address], hydrationData: { loaderData: { explore: null } } },
+  );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
@@ -97,5 +107,65 @@ describe('Explore', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
     const results = screen.getByRole('region', { name: 'Racks' });
     await waitFor(() => expect(within(results).getByRole('link', { name: 'bo' })).toHaveFocus());
+  });
+
+  it('moves focus to the results after a browse link', async () => {
+    const router = open('/explore');
+    await userEvent.click(await screen.findByRole('link', { name: 'Media' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?purpose=media'));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
+  });
+
+  it('moves focus to the results after "Remove that filter"', async () => {
+    exploreRacks.mockResolvedValue(page([]));
+    const router = open('/explore?size=small');
+    await userEvent.click(await screen.findByRole('link', { name: 'Remove that filter' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
+  });
+
+  it('keeps the purposes folded on a narrow screen', () => {
+    open('/explore');
+    expect(screen.getByRole('link', { name: 'Media' }).closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('replaces the history entry when a list changes', async () => {
+    const router = open('/explore');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Size of setup' }), 'small');
+    await waitFor(() => expect(router.state.location.search).toBe('?size=small'));
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('drops words still waiting when a slow navigation to other filters starts', async () => {
+    const router = open('/explore?size=small', 600);
+    await userEvent.type(screen.getByRole('searchbox'), 'dns');
+    await userEvent.click(screen.getByRole('link', { name: 'Clear filters' }));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
+  it('keeps what was typed when the list fails to load', async () => {
+    exploreRacks.mockRejectedValue(new OfflineError('gone'));
+    open('/explore');
+    await userEvent.type(screen.getByRole('searchbox'), 'dns');
+    expect(await screen.findByRole('heading', { name: 'The racks didn’t load' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('dns');
+  });
+
+  it('does not move focus later when "Show more" failed', async () => {
+    exploreRacks
+      .mockResolvedValueOnce(page([rack('ada')], 'next'))
+      .mockRejectedValueOnce(new OfflineError('gone'))
+      .mockResolvedValue(page([rack('cy')]));
+    open('/explore');
+    await userEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+    expect(await screen.findByText(/next racks didn’t load/)).toBeInTheDocument();
+    const search = screen.getByRole('searchbox');
+    search.focus();
+    exploreRacks.mockResolvedValue(page([rack('ada'), rack('cy')]));
+    await userEvent.type(search, 'a');
+    expect(await screen.findByRole('link', { name: 'cy' })).not.toHaveFocus();
+    expect(search).toHaveFocus();
   });
 });

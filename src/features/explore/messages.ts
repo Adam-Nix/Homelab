@@ -34,6 +34,8 @@ export const messages = {
         : `Showing ${racks(count)}.`,
   updating: 'Looking.',
   more: 'Show more',
+  nextPage: 'Next racks',
+  firstPage: 'Back to the first racks',
   moreFailed: 'The next racks didn’t load. Try “Show more” again.',
   failed: {
     title: 'The racks didn’t load',

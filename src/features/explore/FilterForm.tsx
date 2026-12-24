@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useNavigation } from 'react-router';
 import type { CatalogueApp } from '~/api/contract/catalogue';
 import { Button } from '~/components/Button';
 import { SelectField, TextField } from '~/components/Field';
@@ -57,6 +57,15 @@ function useLiveForm(filters: Filters, apps: number) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // A chip, a link or "back" wins over words still waiting, however slow the page is to arrive.
+  const heading = useNavigation().location?.search;
+  useEffect(() => {
+    if (heading === undefined) return;
+    if (toSearch(readFilters(new URLSearchParams(heading))) !== asked.current) {
+      clearTimeout(timer.current);
+    }
+  }, [heading]);
+
   const apply = (replace: boolean) => {
     clearTimeout(timer.current);
     if (!form.current) return;
@@ -77,11 +86,12 @@ function useLiveForm(filters: Filters, apps: number) {
       apply(false);
     },
     onChange: (event: SyntheticEvent) => {
-      // Typed words wait for a pause and replace each other in the history.
+      // Changes replace each other in the history: arrowing through a closed list
+      // changes it at every step. Typed words also wait for a pause.
       if (event.target instanceof HTMLInputElement) {
         clearTimeout(timer.current);
         timer.current = setTimeout(() => apply(true), typingPause);
-      } else apply(false);
+      } else apply(true);
     },
   };
 }

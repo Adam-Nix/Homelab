@@ -29,7 +29,39 @@
   .browse,
   .apps {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
+  }
+
+  .browse h2 {
+    display: none;
+  }
+
+  .browse details {
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+  }
+
+  .browse summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target);
+    padding-inline: var(--s3);
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+  }
+
+  .browse summary::before {
+    content: '+';
+    inline-size: 1.25rem;
+  }
+
+  .browse details[open] summary::before {
+    content: '−';
+  }
+
+  .browse details[open] ul {
+    padding: var(--s2) var(--s3) var(--s3);
   }
 
   .browse ul {
@@ -92,6 +124,28 @@
 
     .head {
       grid-column: 1 / -1;
+    }
+
+    /* Room to show every purpose, with or without script. */
+    .browse h2 {
+      display: block;
+    }
+
+    .browse details {
+      border: 0;
+    }
+
+    .browse summary {
+      display: none;
+    }
+
+    .browse details::details-content {
+      display: block;
+      content-visibility: visible;
+    }
+
+    .browse details[open] ul {
+      padding: 0;
     }
   }
 }

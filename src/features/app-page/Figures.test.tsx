@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { AppPage, AppRef } from '~/api/contract/catalogue';
 import { Figures } from './Figures';
-import { blockSize, blocksFor } from './UnitBars';
+import { barBlocks, blockSize, blocksFor } from './UnitBars';
 
 const app = (name: string): AppRef => ({
   id: name,
@@ -66,5 +66,24 @@ describe('figures', () => {
     expect(blockSize(41)).toBe(3);
     expect(blocksFor(1, 5)).toBe(1);
     expect(blocksFor(0, 5)).toBe(0);
+  });
+});
+
+describe('figure details', () => {
+  it('never draws a full bar for less than every rack', () => {
+    // 39 of 40 rounds up to every block.
+    expect(barBlocks(39, 40)).toMatchObject({ filled: 19, total: 20 });
+    expect(barBlocks(40, 40)).toMatchObject({ filled: 20, total: 20 });
+  });
+
+  it('puts the two sides of the moves under the moves heading', () => {
+    const moves = { status: 'ok', basis: 2, items: [{ app: app('Plex'), racks: 2 }] } as const;
+    show({
+      ...page,
+      movedFrom: { ...moves, items: [...moves.items] },
+      movedTo: { ...moves, items: [...moves.items] },
+    });
+    const names = screen.getAllByRole('heading', { level: 4 }).map((one) => one.textContent);
+    expect(names).toEqual(['Moved here from', 'Moved on to']);
   });
 });

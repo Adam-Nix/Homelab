@@ -10,6 +10,14 @@ export const blockSize = (basis: number, most = widest) => Math.max(1, Math.ceil
 export const blocksFor = (count: number, size: number) =>
   count > 0 ? Math.max(1, Math.round(count / size)) : 0;
 
+/** A bar for some of the racks never looks full, however the blocks round. */
+export function barBlocks(count: number, basis: number) {
+  const size = blockSize(basis);
+  const total = Math.ceil(basis / size);
+  const filled = blocksFor(count, size);
+  return { size, total, filled: count >= basis ? total : Math.min(total - 1, filled) };
+}
+
 /** Decoration: the number is always written beside it. */
 export function Blocks({ filled, total = filled }: { filled: number; total?: number }) {
   return (
@@ -37,8 +45,7 @@ interface UnitBarsProps {
 }
 
 export function UnitBars({ bars, basis, describe, legend }: UnitBarsProps) {
-  const size = blockSize(basis);
-  const total = Math.ceil(basis / size);
+  const { size, total } = barBlocks(basis, basis);
   return (
     <>
       <ul role="list" className={styles.bars}>
@@ -46,7 +53,7 @@ export function UnitBars({ bars, basis, describe, legend }: UnitBarsProps) {
           <li key={key} className={styles.bar}>
             <span className={styles.label}>{label}</span>
             <span className={styles.count}>{describe(count, basis)}</span>
-            <Blocks filled={Math.min(total, blocksFor(count, size))} total={total} />
+            <Blocks filled={barBlocks(count, basis).filled} total={total} />
           </li>
         ))}
       </ul>

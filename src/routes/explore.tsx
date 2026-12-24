@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { type GetApi, lists } from '~/api/queries';
+import type { GetApi } from '~/api/queries';
 import { RouteError } from '~/app/RouteError';
 import { loadInBrowser } from '~/app/route-data';
 import { loadOnServer } from '~/app/route-data.server';
@@ -9,32 +9,45 @@ import { ExplorePage } from '~/features/explore/ExplorePage';
 import { ExploreSkeleton } from '~/features/explore/ExploreSkeleton';
 import { type Filters, readFilters } from '~/features/explore/filters';
 import { messages } from '~/features/explore/messages';
-import { allApps, matchingApps } from '~/features/explore/queries';
+import { allApps, exploreList, matchingApps, readCursor } from '~/features/explore/queries';
 import type { Route } from './+types/explore';
 
-const read = (request: Request) => readFilters(new URL(request.url).searchParams);
+function read(request: Request) {
+  const search = new URL(request.url).searchParams;
+  return { filters: readFilters(search), cursor: readCursor(search) };
+}
 
-const build = (filters: Filters) => (api: GetApi) => [
-  lists.explore(api, filters),
-  allApps(api),
-  ...(filters.q ? [matchingApps(api, filters)] : []),
-];
+const build =
+  ({ filters, cursor }: { filters: Filters; cursor: string | undefined }) =>
+  (api: GetApi) => [
+    exploreList(api, filters, cursor),
+    allApps(api),
+    ...(filters.q ? [matchingApps(api, filters)] : []),
+  ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { dehydrated } = await loadOnServer(request, build(read(request)));
-  return { dehydrated, url: `${env.siteOrigin || new URL(request.url).origin}/explore` };
+  const address = read(request);
+  const { dehydrated } = await loadOnServer(request, build(address));
+  const url = `${env.siteOrigin || new URL(request.url).origin}/explore`;
+  return { dehydrated, url, paged: address.cursor !== undefined };
 }
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
-  return { ...(await loadInBrowser(build(read(request)))), url: null };
+  const address = read(request);
+  // A failure here would replace the whole page and what was typed. The list shows its own.
+  await loadInBrowser(build(address)).catch(() => undefined);
+  return { dehydrated: null, url: null, paged: address.cursor !== undefined };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [
     { title: `${messages.title} · ${appConfig.name}` },
     { name: 'description', content: messages.description },
-    // Every filtered view counts as the one page.
-    ...(loaderData?.url ? [{ tagName: 'link', rel: 'canonical', href: loaderData.url }] : []),
+    // Every filtered view counts as the one page, and pages further down are not listed.
+    ...(loaderData?.paged ? [{ name: 'robots', content: 'noindex' }] : []),
+    ...(loaderData?.url && !loaderData.paged
+      ? [{ tagName: 'link', rel: 'canonical', href: loaderData.url }]
+      : []),
   ];
 }
 
