@@ -6,7 +6,7 @@ import { loadInBrowser } from '~/app/route-data';
 import { loadOnServer } from '~/app/route-data.server';
 import { appConfig } from '~/app.config';
 import { Bone, Skeleton } from '~/components/Skeleton';
-import { Goodbye } from '~/features/settings/Goodbye';
+import { Leaving, type Why } from '~/features/settings/Leaving';
 import { SettingsPage } from '~/features/settings/SettingsPage';
 import { messages } from '~/features/settings/messages';
 import type { Route } from './+types/settings';
@@ -18,9 +18,9 @@ export const clientLoader = () => loadInBrowser(build);
 export const meta = () => [{ title: `${messages.title} · ${appConfig.name}` }];
 
 export default function SettingsRoute() {
-  // Held here, above the settings: once the account has gone there is nothing left to load.
-  const [deleted, setDeleted] = useState(false);
-  if (deleted) return <Goodbye />;
+  // Held here, above the settings: once the session has ended there is nothing left to load.
+  const [leaving, setLeaving] = useState<Why | null>(null);
+  if (leaving) return <Leaving why={leaving} />;
   return (
     <Suspense
       fallback={
@@ -32,7 +32,7 @@ export default function SettingsRoute() {
         </Skeleton>
       }
     >
-      <SettingsPage onDeleted={() => setDeleted(true)} />
+      <SettingsPage onLeave={setLeaving} />
     </Suspense>
   );
 }

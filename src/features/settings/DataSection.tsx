@@ -1,8 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { browserApi } from '~/api/browser-client';
 import { Button } from '~/components/Button';
-import { Hint } from '~/components/Notice';
-import { describeError } from '../auth/describe-error';
+import { ProblemHint } from '../auth/ProblemHint';
 import { downloadJson, exportName } from './export-file';
 import { messages } from './messages';
 import { Section, Status } from './Section';
@@ -25,7 +24,7 @@ export function DataSection() {
       <Button icon="download" busy={save.isPending} onClick={() => save.mutate()}>
         {text.export}
       </Button>
-      {save.error && <Hint tone="error">{describeError(save.error)}</Hint>}
+      {save.error && <ProblemHint error={save.error} />}
       <Status>{save.data && text.done(save.data)}</Status>
     </Section>
   );

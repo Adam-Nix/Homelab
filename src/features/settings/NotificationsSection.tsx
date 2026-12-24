@@ -1,7 +1,6 @@
 import type { NotificationKind, Settings } from '~/api/contract/account';
 import { Checkbox } from '~/components/Field';
-import { Hint } from '~/components/Notice';
-import { describeError } from '../auth/describe-error';
+import { ProblemHint } from '../auth/ProblemHint';
 import { messages } from './messages';
 import { Section, Status } from './Section';
 import { useSaveSettings } from './use-save-settings';
@@ -12,8 +11,7 @@ const kinds = Object.keys(text.kinds) as NotificationKind[];
 
 export function NotificationsSection({ settings }: { settings: Settings }) {
   const save = useSaveSettings();
-  // While a change is on its way the box already shows it.
-  const value = { ...settings.notifications, ...(save.isPending ? save.variables.notifications : {}) };
+  const value = settings.notifications;
   const set = (key: keyof Settings['notifications'], on: boolean) =>
     save.mutate({ notifications: { [key]: on } });
 
@@ -38,8 +36,8 @@ export function NotificationsSection({ settings }: { settings: Settings }) {
         />
       </div>
       {/* The push switch (PushSettings from features/pwa) goes here. */}
-      {save.error && <Hint tone="error">{describeError(save.error)}</Hint>}
-      <Status>{save.isSuccess && messages.saved}</Status>
+      {save.failure && <ProblemHint error={save.failure} />}
+      <Status>{save.isSuccess && !save.failure && messages.saved}</Status>
     </Section>
   );
 }

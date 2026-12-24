@@ -1,21 +1,76 @@
-import { QueryClient } from '@tanstack/react-query';
-import { keys } from '~/api/queries';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { setRequestSession } from '~/api/browser-client';
-import { clearPrivateData } from '~/offline/private-data';
-import { enterSession } from './session-change';
+import { keys } from '~/api/queries';
+import { browserQueryClient } from '~/app/query-client';
+import { countWaiting } from '~/offline/private-data';
+import { marks } from '~/offline/marks';
+import { openQueue } from '~/offline/queue';
+import { clearAndLeave, enterSession } from './session-change';
 
-vi.mock('~/api/browser-client', () => ({ setRequestSession: vi.fn() }));
-vi.mock('~/offline/private-data', () => ({ clearPrivateData: vi.fn(() => Promise.resolve()) }));
+vi.mock('~/api/browser-client', () => ({
+  setRequestSession: vi.fn(),
+  browserApi: vi.fn(),
+  pinnedApi: vi.fn(),
+}));
 
-const session = (handle: string) => ({
-  person: { handle, displayName: handle, sample: false },
-  role: 'member' as const,
-  csrfToken: `token-${handle}`,
+const session = (handle: string | null) => ({
+  person: handle ? { handle, displayName: handle, sample: false } : null,
+  role: handle ? ('member' as const) : ('visitor' as const),
+  csrfToken: handle ? `token-${handle}` : '',
   unreadNotifications: 0,
 });
 
-describe('enterSession', () => {
-  beforeEach(() => vi.clearAllMocks());
+const at = '2026-01-01T10:00:00Z';
+
+/** A change to mara's rack that only this device has. */
+async function leaveWaiting() {
+  marks.adopt('mara');
+  await (
+    await openQueue()
+  ).update('mara', (record) => ({
+    ...record,
+    // Edits are only kept beside the copy of the rack they were made on.
+    server: {
+      etag: '"1"',
+      rack: {
+        owner: { handle: 'mara', displayName: 'Mara', sample: true, bio: '', joinedAt: at },
+        visibility: 'public',
+        finish: 'charcoal',
+        hardware: [],
+        items: [],
+        stopped: [],
+        changes: [],
+        followers: 0,
+        updatedAt: at,
+        viewer: {
+          isOwner: true,
+          isFollowing: false,
+          isMuted: false,
+          isBlocked: false,
+          wantedAppIds: [],
+          ownAppIds: [],
+        },
+        linkKey: 'link-key',
+      },
+    },
+    edits: [
+      {
+        handle: 'mara',
+        key: 'one',
+        edit: { kind: 'remove', itemId: 'item' },
+        etag: '"1"',
+        createdAt: at,
+      },
+    ],
+  }));
+}
+
+describe('changing who is signed in', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    await (await openQueue()).remove('mara');
+  });
 
   it('keeps the new session and drops what a visitor was told', async () => {
     const client = new QueryClient();
@@ -24,20 +79,38 @@ describe('enterSession', () => {
     expect(client.getQueryData(keys.session)).toMatchObject({ data: { csrfToken: 'token-ada' } });
     expect(client.getQueryData(keys.rack('mara'))).toBeUndefined();
     expect(setRequestSession).toHaveBeenCalledWith(session('ada'));
-    expect(clearPrivateData).not.toHaveBeenCalled();
   });
 
-  it('clears the device when a different person signs in', async () => {
+  it('notices a different person after a session has run out', async () => {
+    await leaveWaiting();
+    expect(await countWaiting()).toBe(1);
     const client = new QueryClient();
+    // What an expired session looks like: the service says nobody is here.
+    client.setQueryData(keys.session, { data: session(null) });
     await enterSession(client, session('ada'));
-    await enterSession(client, session('mara'));
-    expect(clearPrivateData).toHaveBeenCalledOnce();
+    expect(await countWaiting()).toBe(0);
+    expect(marks.lastSeen()).toBe('ada');
   });
 
-  it('leaves waiting edits alone when the same person signs in again', async () => {
-    const client = new QueryClient();
-    await enterSession(client, session('ada'));
-    await enterSession(client, session('ada'));
-    expect(clearPrivateData).not.toHaveBeenCalled();
+  it('keeps waiting changes for the same person after their session ran out', async () => {
+    await leaveWaiting();
+    await enterSession(new QueryClient(), session('mara'));
+    expect(await countWaiting()).toBe(1);
+  });
+
+  it('clears the device, then shows mounted readers a visitor', async () => {
+    await leaveWaiting();
+    const client = browserQueryClient();
+    client.setQueryData(keys.session, { data: session('mara') });
+    const seen: unknown[] = [];
+    const stop = new QueryObserver<{ data: unknown }>(client, {
+      queryKey: keys.session,
+      enabled: false,
+    }).subscribe((result) => seen.push(result.data?.data));
+    expect(await clearAndLeave(client)).toBe(true);
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual(session(null)));
+    expect(client.getQueryData(keys.session)).toMatchObject({ data: { person: null } });
+    expect(await countWaiting()).toBe(0);
+    stop();
   });
 });

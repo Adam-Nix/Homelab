@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { AppRef, CatalogueApp } from '~/api/contract/catalogue';
 import type { AddItem } from '~/api/contract/racks';
@@ -9,8 +9,9 @@ import { Icon } from '~/components/Icon';
 import { Hint } from '~/components/Notice';
 import { Bone, Skeleton } from '~/components/Skeleton';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
-import { describeError } from '../auth/describe-error';
-import { looksPrivate } from '../settings/privacy';
+import { ProblemHint } from '../auth/ProblemHint';
+import { addInputFor } from '../add-app/custom-app';
+import { DraftHeld } from './DraftHeld';
 import { messages } from './messages';
 import { useDraftImport } from './use-draft-import';
 import styles from './welcome.module.css';
@@ -55,13 +56,21 @@ function useCommonApps() {
   };
 }
 
-export function AppsStep({ mine }: { mine: MyRackState }) {
+export function AppsStep({ mine, before }: { mine: MyRackState; before: ReadonlySet<string> }) {
   const { apps, loading, failed } = useCommonApps();
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
   const draft = useDraftImport(mine.edit);
+  const addedNote = useRef<HTMLDivElement>(null);
+  const { added, stuck } = draft;
+  const wasStuck = useRef(false);
+  // The buttons that were pressed go when the apps arrive, so focus moves to what says so.
+  useEffect(() => {
+    if (wasStuck.current && !stuck && added > 0) addedNote.current?.focus();
+    wasStuck.current = stuck;
+  }, [added, stuck]);
   const { items } = mine.rack;
   const ownAppIds = items.map((item) => item.app.id);
 
@@ -73,7 +82,7 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
       await edit();
       setSaid(done);
     } catch (problem) {
-      setError(describeError(problem));
+      setError(problem);
     }
     setBusy(null);
   }
@@ -103,10 +112,7 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
       () =>
         mine.edit({
           kind: 'import',
-          items: chosen.map((app) => ({
-            app,
-            input: app.slug ? { appId: app.id } : { custom: { name: app.name, category: app.category } },
-          })),
+          items: chosen.map((app) => ({ app, input: addInputFor(app, app.slug === null) })),
         }),
       messages.apps.count(chosen.length + items.length),
     );
@@ -114,20 +120,12 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
   return (
     <>
       <p>{text.lead}</p>
-      {draft.result && !draft.result.error && <Hint>{text.draft(draft.result.added)}</Hint>}
-      {Boolean(draft.result?.error) && (
-        <div className={styles.actions} role="alert">
-          <Hint tone="error">
-            {text.draftFailed} {!looksPrivate(draft.result?.error) && describeError(draft.result?.error)}
-          </Hint>
-          <Button busy={draft.busy} onClick={() => void draft.retry(true, looksPrivate(draft.result?.error))}>
-            {text.draftRetry}
-          </Button>
-          <Button busy={draft.busy} onClick={() => void draft.retry(false)}>
-            {text.draftWithoutNotes}
-          </Button>
+      {draft.added > 0 && (
+        <div ref={addedNote} tabIndex={-1}>
+          <Hint>{text.draft(draft.added)}</Hint>
         </div>
       )}
+      {draft.stuck && <DraftHeld draft={draft} />}
       {loading && (
         <Skeleton label={text.loading}>
           <Bone size="unit" />
@@ -139,6 +137,8 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
       <ul role="list" aria-label={text.common} className={styles.grid}>
         {apps.map((app) => {
           const picked = ownAppIds.includes(app.id);
+          // Taking these out here would lose their notes, so they are only shown.
+          const kept = picked && before.has(app.id);
           return (
             <li key={app.id}>
               <button
@@ -146,10 +146,14 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
                 className={styles.pick}
                 aria-pressed={picked}
                 aria-busy={busy === app.id || undefined}
-                onClick={() => toggle(app)}
+                aria-disabled={kept || undefined}
+                onClick={() => (kept ? undefined : toggle(app))}
               >
                 <Icon name={app.category} />
-                <span>{app.name}</span>
+                <span>
+                  {app.name}
+                  {kept && <small>{text.already}</small>}
+                </span>
                 {picked && <Icon name="check" />}
               </button>
             </li>
@@ -159,7 +163,7 @@ export function AppsStep({ mine }: { mine: MyRackState }) {
       <p role="status">
         {said} {text.count(items.length)}
       </p>
-      {error && <Hint tone="error">{error}</Hint>}
+      {error !== null && <ProblemHint error={error} />}
       <div className={styles.more}>
         <div className={styles.actions}>
           <Button

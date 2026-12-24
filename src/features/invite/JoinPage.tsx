@@ -1,3 +1,4 @@
+import { describeError } from '../auth/describe-error';
 import { useQuery } from '@tanstack/react-query';
 import { browserApi } from '~/api/browser-client';
 import { ApiError } from '~/api/errors';
@@ -15,10 +16,16 @@ const text = messages.join;
 /** A code that is unknown or misshapen, as opposed to a service that did not answer. */
 const badCode = (error: unknown) => error instanceof ApiError && [400, 404, 422].includes(error.status);
 
-export function JoinPage({ code }: { code: string }) {
-  const invite = useQuery(queries.invitePreview(browserApi, code));
+/** `failure` is the status the server met while drawing the page, so that it can say so without script. */
+export function JoinPage({ code, failure }: { code: string; failure?: number }) {
+  const served = failure ? new ApiError({ type: 'about:blank', title: 'Error', status: failure }) : null;
+  const invite = useQuery({
+    ...queries.invitePreview(browserApi, code),
+    enabled: !badCode(served),
+  });
+  const error = invite.data ? null : (invite.error ?? served);
 
-  if (invite.isPending) {
+  if (!invite.data && !error) {
     return (
       <Skeleton label={text.loading}>
         <div className={styles.page}>
@@ -30,8 +37,8 @@ export function JoinPage({ code }: { code: string }) {
     );
   }
 
-  if (invite.isError) {
-    const bad = badCode(invite.error);
+  if (!invite.data) {
+    const bad = badCode(error);
     return (
       <State
         icon={bad ? 'mail' : 'warning'}
@@ -46,7 +53,7 @@ export function JoinPage({ code }: { code: string }) {
           </>
         }
       >
-        <p>{bad ? text.invalid : text.failed}</p>
+        <p>{bad ? text.invalid : `${describeError(error)} ${text.orWithout}`}</p>
         <p>{text.what}</p>
       </State>
     );

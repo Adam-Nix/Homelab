@@ -5,9 +5,8 @@ import { browserApi } from '~/api/browser-client';
 import type { PersonRef } from '~/api/contract/racks';
 import { keys, queries } from '~/api/queries';
 import { Button } from '~/components/Button';
-import { Hint } from '~/components/Notice';
 import { useToasts } from '~/components/Toasts';
-import { describeError } from '../auth/describe-error';
+import { ProblemHint } from '../auth/ProblemHint';
 import { messages } from './messages';
 import { Section } from './Section';
 import styles from './settings.module.css';
@@ -73,7 +72,7 @@ export function HiddenSection() {
     <Section id="hidden" title={text.title} ref={heading}>
       {list(text.blocked, data.data.blocked, text.noneBlocked, 'unblock')}
       {list(text.muted, data.data.muted, text.noneMuted, 'unmute')}
-      {change.error && <Hint tone="error">{describeError(change.error)}</Hint>}
+      {change.error && <ProblemHint error={change.error} />}
     </Section>
   );
 }

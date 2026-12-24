@@ -4,9 +4,8 @@ import type { Settings } from '~/api/contract/account';
 import { keys } from '~/api/queries';
 import { Button } from '~/components/Button';
 import { useHydrated } from '~/components/hydration';
-import { Hint } from '~/components/Notice';
 import { registerPasskey } from '../auth/ceremonies';
-import { describeError } from '../auth/describe-error';
+import { ProblemHint } from '../auth/ProblemHint';
 import { alreadyRegistered, passkeysSupported, wasCancelled } from '../auth/passkey';
 import { keepSession } from '../auth/session-change';
 import { messages } from './messages';
@@ -18,7 +17,7 @@ export function SignInSection({ settings }: { settings: Settings }) {
   const client = useQueryClient();
   const hydrated = useHydrated();
   const supported = hydrated && passkeysSupported();
-  const [state, setState] = useState<{ busy?: true; said?: string; error?: string }>({});
+  const [state, setState] = useState<{ busy?: true; said?: string; error?: unknown }>({});
 
   async function add() {
     setState({ busy: true });
@@ -31,7 +30,8 @@ export function SignInSection({ settings }: { settings: Settings }) {
       setState({ said: text.added });
     } catch (error) {
       if (wasCancelled(error)) setState({ said: text.cancelled });
-      else setState({ error: alreadyRegistered(error) ? text.already : describeError(error) });
+      else if (alreadyRegistered(error)) setState({ said: text.already });
+      else setState({ error });
     }
   }
 
@@ -45,7 +45,7 @@ export function SignInSection({ settings }: { settings: Settings }) {
         </Button>
       )}
       {hydrated && !supported && <p>{text.unsupported}</p>}
-      {state.error && <Hint tone="error">{state.error}</Hint>}
+      {state.error !== undefined && <ProblemHint error={state.error} />}
       <Status>{state.said}</Status>
     </Section>
   );

@@ -14,7 +14,7 @@ const resendAfter = 30_000;
 
 interface EmailSentProps {
   send: ReturnType<typeof useEmailLink>;
-  sent: NonNullable<ReturnType<typeof useEmailLink>['data']>;
+  sent: NonNullable<ReturnType<typeof useEmailLink>['sent']>;
   onChangeAddress: () => void;
 }
 

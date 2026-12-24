@@ -1,7 +1,0 @@
-@layer components {
-  .warning {
-    display: grid;
-    gap: var(--s2);
-    justify-items: start;
-  }
-}

@@ -14,6 +14,8 @@ export const messages = {
   title: 'Settings',
   nav: 'On this page',
   saved: 'Saved.',
+  needsScript:
+    'Saving and changing things here needs JavaScript. It is off, or this page has not finished loading.',
   save: 'Save',
   profile: {
     title: 'Profile',
@@ -114,5 +116,10 @@ export const messages = {
   gone: {
     title: 'Your account is deleted',
     text: 'Your rack and everything with it has gone, from this device too.',
+    clearing: 'Clearing this device',
+    failedTitle: 'Some of your data is still on this device',
+    deleted: 'Your account is deleted.',
+    signedOut: 'You’re signed out.',
+    failed: 'This browser didn’t let everything be removed. Close other tabs of this site, then try again.',
   },
 } as const;

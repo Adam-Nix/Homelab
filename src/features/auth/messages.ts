@@ -1,4 +1,5 @@
 import { appConfig } from '~/app.config';
+import { plural } from '~/messages/plural';
 
 export const messages = {
   signIn: {
@@ -62,6 +63,13 @@ export const messages = {
     missingText: 'Open the whole link from your email, or ask for a new one.',
     usedTitle: 'This link has been used or has run out',
     newLink: 'Get a new link',
+    signedIn: (name: string) => `You’re signed in as ${name}. Using this link signs you out of that account.`,
+    finishAndDelete: (count: number) =>
+      `Sign in and delete ${plural(count, { one: 'unsent change', other: 'unsent changes' })}`,
+    ownKept: 'Nothing is deleted if the link is for your own account.',
+    waiting: (count: number) =>
+      `${plural(count, { one: 'change is', other: 'changes are' })} waiting on this device. Signing in to a different account deletes ${count === 1 ? 'it' : 'them'}.`,
+    stay: (name: string) => `Stay signed in as ${name}`,
   },
   practice: {
     title: 'Practice mode: no email is really sent',

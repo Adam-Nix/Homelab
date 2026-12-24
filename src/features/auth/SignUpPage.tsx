@@ -16,6 +16,7 @@ import { messages } from './messages';
 import { alreadyRegistered, passkeysSupported, wasCancelled } from './passkey';
 import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
+import { useFocusNext } from './use-focus-next';
 import { useEnter } from './session-change';
 import { WhoFields, useWho } from './WhoFields';
 
@@ -30,6 +31,7 @@ export function SignUpPage() {
   const passkeys = hydrated && passkeysSupported();
   const enter = useEnter();
   const send = useEmailLink();
+  const focusNext = useFocusNext();
   const who = useWho();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -38,7 +40,7 @@ export function SignUpPage() {
   const [note, setNote] = useState<{ text: string; failed: boolean } | null>(null);
   const [email, setEmail] = useState('');
 
-  if (session.person && !send.data && !busy) {
+  if (session.person && !send.sent && !busy) {
     return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
   }
 
@@ -88,10 +90,17 @@ export function SignUpPage() {
         {inviteCode && <p className={styles.strong}>{text.invited}</p>}
       </header>
       <div className={styles.column}>
-        {send.data ? (
-          <EmailSent send={send} sent={send.data} onChangeAddress={() => send.reset()} />
+        {send.sent ? (
+          <EmailSent
+            send={send}
+            sent={send.sent}
+            onChangeAddress={() => {
+              send.reset();
+              focusNext(() => document.querySelector('input[name="email"]'));
+            }}
+          />
         ) : (
-          <form ref={form} className={styles.panel} onSubmit={withEmail} noValidate>
+          <form ref={form} method="post" className={styles.panel} onSubmit={withEmail} noValidate>
             <ErrorSummary errors={errors} form={form} attempt={attempt} />
             <WhoFields who={who} errorFor={errorFor} />
             {passkeys && (

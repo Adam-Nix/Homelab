@@ -35,13 +35,18 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setTried(true);
+    const wrong = memoryGb === undefined ? 'memory' : storageTb === undefined ? 'storage' : null;
+    if (wrong) {
+      const field = event.currentTarget.elements.namedItem(wrong);
+      if (field instanceof HTMLElement) field.focus();
+    }
     if (memoryGb === undefined || storageTb === undefined) return;
     const rest = others.map(({ id: _, ...one }) => one);
     onSave([{ kind, system, memoryGb, storageTb }, ...rest]);
   }
 
   return (
-    <form id={formId} className={styles.narrow} onSubmit={submit} noValidate>
+    <form id={formId} method="post" className={styles.narrow} onSubmit={submit} noValidate>
       <div className={styles.panelFields}>
         <p>{text.lead}</p>
         <SelectField
@@ -70,6 +75,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
         </SelectField>
         <TextField
           label={text.memory}
+          name="memory"
           inputMode="numeric"
           value={memory}
           onChange={(event) => setMemory(event.target.value)}
@@ -77,6 +83,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
         />
         <TextField
           label={text.storage}
+          name="storage"
           inputMode="decimal"
           value={storage}
           onChange={(event) => setStorage(event.target.value)}

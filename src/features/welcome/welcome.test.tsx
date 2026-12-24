@@ -1,0 +1,180 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { AppRef } from '~/api/contract/catalogue';
+import type { MyRack } from '~/api/contract/racks';
+import { ApiError, problemTypes } from '~/api/errors';
+import type { RackEdit } from '~/offline/rack-edit';
+import { useMyRack } from '~/offline/use-my-rack';
+import { meta } from '../../routes/welcome';
+import { answer, renderScreen } from '../../../tests/support/screen';
+import { readDraft, saveDraft } from '../draft/draft-rack';
+import { WelcomePage } from './WelcomePage';
+
+vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
+vi.mock('~/offline/use-my-rack', () => ({ useMyRack: vi.fn() }));
+vi.mock('~/app/route-data.server', () => ({ loadOnServer: vi.fn() }));
+
+const app = (slug: string | null, name: string): AppRef => ({
+  id: `id-${name}`,
+  slug,
+  name,
+  summary: '',
+  category: 'media',
+  cable: 'blue',
+  caution: null,
+});
+const jellyfin = app('jellyfin', 'Jellyfin');
+const immich = app('immich', 'Immich');
+
+const item = (of: AppRef) => ({
+  id: `item-${of.name}`,
+  app: of,
+  note: '',
+  addedAt: '2026-01-01T00:00:00Z',
+  creditedTo: null,
+});
+
+const edit = vi.fn<(change: RackEdit) => Promise<{ status: 'saved'; rack: MyRack }>>();
+
+function open(
+  items: AppRef[] = [],
+  path = '/welcome',
+  save?: () => Promise<{ status: 'saved'; rack: MyRack }>,
+) {
+  const rack = {
+    owner: { handle: 'jo', displayName: 'Jo', sample: false, bio: '', joinedAt: '2026-01-01T00:00:00Z' },
+    visibility: 'public',
+    finish: 'charcoal',
+    hardware: [],
+    items: items.map(item),
+    stopped: [],
+  } as unknown as MyRack;
+  edit.mockResolvedValue({ status: 'saved', rack });
+  if (save) edit.mockImplementation(save);
+  // Only what the first run reads.
+  vi.mocked(useMyRack).mockReturnValue({ rack, edit } as unknown as ReturnType<typeof useMyRack>);
+  answer({
+    listApps: () =>
+      Promise.resolve({
+        data: {
+          items: [
+            { ...jellyfin, images: [] },
+            { ...immich, images: [] },
+          ],
+          nextCursor: null,
+        },
+      }),
+  });
+  const view = renderScreen(<WelcomePage />, { path });
+  return { ...view, user: userEvent.setup() };
+}
+
+const draft = (note = '') => saveDraft({ finish: 'charcoal', items: [{ app: jellyfin, note }] });
+const sentNotes = () =>
+  edit.mock.calls.flatMap(([change]) =>
+    change.kind === 'import' ? change.items.map((one) => one.input) : [],
+  );
+
+describe('first run', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
+
+  it('adds an app as it is pressed', async () => {
+    const { user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Immich' }));
+    expect(edit).toHaveBeenCalledWith({ kind: 'add', input: { appId: 'id-Immich' }, app: expect.anything() });
+  });
+
+  it('does not take out an app that was in the rack already', async () => {
+    const { user } = open([jellyfin]);
+    const unit = await screen.findByRole('button', { name: /Jellyfin.*Already in your rack/ });
+    expect(unit).toHaveAttribute('aria-disabled', 'true');
+    await user.click(unit);
+    expect(edit).not.toHaveBeenCalled();
+  });
+
+  it('carries the draft from the home page in once, then removes it', async () => {
+    saveDraft({ finish: 'charcoal', items: [{ app: app(null, 'My thing'), note: 'Mine.' }] });
+    open();
+    expect(await screen.findByText('We added the 1 app you picked before signing up.')).toBeVisible();
+    expect(sentNotes()).toEqual([
+      { custom: { name: 'My thing', category: 'media' }, acceptPrivacyWarning: true, note: 'Mine.' },
+    ]);
+    expect(readDraft()).toBeNull();
+  });
+
+  it('sends the draft once when the step is left and come back to meanwhile', async () => {
+    draft();
+    let finish: () => void = () => undefined;
+    const slow = new Promise<{ status: 'saved'; rack: MyRack }>((resolve) => {
+      finish = () => resolve({ status: 'saved', rack: {} as MyRack });
+    });
+    const { user } = open([], '/welcome', () => slow);
+    await user.click(await screen.findByRole('button', { name: 'Skip this step' }));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await act(async () => finish());
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+
+  it('never accepts a warning on a retry, and lets the note be changed', async () => {
+    draft('Reach it on 192.168.1.10');
+    const { user } = open();
+    const note = await screen.findByRole('textbox', { name: 'Note for Jellyfin' });
+    expect(screen.getByRole('alert')).toHaveTextContent('aren’t in your rack yet');
+    await user.click(screen.getByRole('button', { name: 'Try adding them again' }));
+    expect(edit).not.toHaveBeenCalled();
+    await user.clear(note);
+    await user.type(note, 'In the hall');
+    await user.click(screen.getByRole('button', { name: 'Try adding them again' }));
+    expect(sentNotes()).toEqual([{ appId: 'id-Jellyfin', note: 'In the hall' }]);
+    expect(await screen.findByText(/^We added the 1 app/)).toBeVisible();
+    expect(document.activeElement).toHaveTextContent(/^We added the 1 app/);
+  });
+
+  it('saves a private-looking note only when told to', async () => {
+    draft('Reach it on 192.168.1.10');
+    const { user } = open();
+    await user.click(await screen.findByRole('button', { name: 'Save the notes as they are' }));
+    expect(sentNotes()).toEqual([
+      { appId: 'id-Jellyfin', acceptPrivacyWarning: true, note: 'Reach it on 192.168.1.10' },
+    ]);
+  });
+
+  it('keeps the draft and shows the warning when the service is the one to object', async () => {
+    draft('Something the service does not like');
+    edit.mockRejectedValueOnce(new ApiError({ type: problemTypes.looksPrivate, title: 'x', status: 422 }));
+    open();
+    expect(await screen.findByRole('textbox', { name: 'Note for Jellyfin' })).toBeVisible();
+    expect(readDraft()).not.toBeNull();
+  });
+
+  it('says the rack is public until step 3', async () => {
+    const { user } = open();
+    const said = 'Your rack is public until you change that in step 3.';
+    expect(screen.getByText(said)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^(Skip this step|Carry on)$/ }));
+    expect(screen.getByText(said)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Skip this step' }));
+    expect(screen.queryByText(said)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Who can see it' })).toHaveFocus();
+  });
+
+  it('puts focus on the first hardware field that is wrong', async () => {
+    const { user } = open([], '/welcome?step=2');
+    await user.type(screen.getByRole('textbox', { name: /Memory/ }), 'lots');
+    await user.click(screen.getByRole('button', { name: 'Save and carry on' }));
+    expect(screen.getByRole('textbox', { name: /Memory/ })).toHaveFocus();
+    expect(edit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['', 'Your apps'],
+    ['?step=3', 'Who can see it'],
+  ])('titles %j after its step', (search, step) => {
+    // Only the address matters to the title.
+    const args = { location: { search } } as unknown as Parameters<typeof meta>[0];
+    expect(meta(args)[0]?.title).toMatch(new RegExp(`^${step} · Set up your rack · `));
+  });
+});

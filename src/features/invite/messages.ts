@@ -34,7 +34,7 @@ export const messages = {
     invalidTitle: 'This invite code doesn’t work',
     invalid: 'It may be mistyped or no longer in use. You can still sign up without it.',
     failedTitle: 'We couldn’t check this invite',
-    failed: 'Check your connection, then try again. You can also sign up without it.',
+    orWithout: 'You can also sign up without it.',
     without: 'Sign up without an invite',
     loading: 'Checking the invite',
     signIn: 'I already have an account',

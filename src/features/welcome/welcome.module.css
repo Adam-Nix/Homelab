@@ -75,6 +75,16 @@
     flex: 1;
   }
 
+  .pick small {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+  }
+
+  .pick[aria-disabled='true'] {
+    cursor: default;
+  }
+
   .more {
     display: grid;
     gap: var(--s3);

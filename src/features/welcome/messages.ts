@@ -4,6 +4,9 @@ export const messages = {
   title: 'Set up your rack',
   progress: (step: number, of: number) => `Step ${step} of ${of}`,
   steps: ['Your apps', 'Your hardware', 'Who can see it', 'Your rack'],
+  publicForNow: 'Your rack is public until you change that in step 3.',
+  needsScript:
+    'Setting up your rack here needs JavaScript. It is off, or this page has not finished loading.',
   back: 'Back',
   skip: 'Skip this step',
   save: 'Save and carry on',
@@ -11,6 +14,7 @@ export const messages = {
   apps: {
     lead: 'Pick what you run. Each one goes into your rack as you press it.',
     common: 'Common apps',
+    already: 'Already in your rack',
     count: (count: number) => `${apps(count)} in your rack.`,
     added: (name: string) => `${name} added to your rack.`,
     removed: (name: string) => `${name} taken out.`,
@@ -22,6 +26,8 @@ export const messages = {
       `We added the ${plural(count, { one: 'app', other: 'apps' })} you picked before signing up.`,
     draftFailed: 'The apps you picked before signing up aren’t in your rack yet.',
     draftRetry: 'Try adding them again',
+    draftNote: (name: string) => `Note for ${name}`,
+    draftAsTheyAre: 'Save the notes as they are',
     draftWithoutNotes: 'Add them without their notes',
   },
   hardware: {

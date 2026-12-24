@@ -16,6 +16,7 @@ import { passkeysSupported } from './passkey';
 import { PracticeMode } from './PracticeMode';
 import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
+import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
 
@@ -31,10 +32,11 @@ export function SignInPage() {
   const enter = useEnter();
   const passkey = usePasskeySignIn((signed) => enter(signed, next), passkeys && !session.person);
   const send = useEmailLink();
+  const focusNext = useFocusNext();
   const [email, setEmail] = useState('');
   const [invalid, setInvalid] = useState(false);
 
-  if (session.person && !send.data) {
+  if (session.person && !send.sent) {
     return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
   }
 
@@ -53,8 +55,15 @@ export function SignInPage() {
         <p className={styles.lead}>{text.lead}</p>
       </header>
       <div className={styles.column}>
-        {send.data ? (
-          <EmailSent send={send} sent={send.data} onChangeAddress={() => send.reset()} />
+        {send.sent ? (
+          <EmailSent
+            send={send}
+            sent={send.sent}
+            onChangeAddress={() => {
+              send.reset();
+              focusNext(() => document.querySelector('input[name="email"]'));
+            }}
+          />
         ) : (
           <div className={styles.panel}>
             {passkeys && (
@@ -70,6 +79,7 @@ export function SignInPage() {
               </>
             )}
             <form
+              method="post"
               className={passkeys ? `${styles.form} ${styles.divided}` : styles.form}
               onSubmit={submit}
               noValidate
@@ -102,7 +112,7 @@ export function SignInPage() {
           {text.newHere}{' '}
           <Link to={next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up'}>{text.create}</Link>
         </p>
-        {mock && !send.data && <PracticeMode next={next} />}
+        {mock && !send.sent && <PracticeMode next={next} />}
       </div>
     </div>
   );

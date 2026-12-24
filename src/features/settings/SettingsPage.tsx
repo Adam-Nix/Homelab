@@ -5,6 +5,7 @@ import { AppearanceSection } from './AppearanceSection';
 import { DataSection } from './DataSection';
 import { DeleteSection } from './DeleteSection';
 import { HiddenSection } from './HiddenSection';
+import type { Why } from './Leaving';
 import { messages } from './messages';
 import { NotificationsSection } from './NotificationsSection';
 import { ProfileSection } from './ProfileSection';
@@ -25,12 +26,15 @@ const contents = [
   ['delete', messages.remove.title],
 ] as const;
 
-export function SettingsPage({ onDeleted }: { onDeleted: () => void }) {
+export function SettingsPage({ onLeave }: { onLeave: (why: Why) => void }) {
   const { data } = useSuspenseQuery(queries.settings(browserApi));
   const settings = data.data;
   return (
     <div className={styles.page}>
       <h1>{messages.title}</h1>
+      <noscript>
+        <p className={styles.wide}>{messages.needsScript}</p>
+      </noscript>
       <nav className={styles.nav} aria-label={messages.nav}>
         <ul role="list">
           {contents.map(([id, title]) => (
@@ -48,8 +52,8 @@ export function SettingsPage({ onDeleted }: { onDeleted: () => void }) {
         <HiddenSection />
         <SignInSection settings={settings} />
         <DataSection />
-        <SignOutSection />
-        <DeleteSection handle={settings.handle} onDeleted={onDeleted} />
+        <SignOutSection onSignedOut={() => onLeave('signed-out')} />
+        <DeleteSection handle={settings.handle} onDeleted={() => onLeave('deleted')} />
       </div>
     </div>
   );

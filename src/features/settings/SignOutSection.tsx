@@ -1,51 +1,71 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
-import { clearPrivateData } from '~/offline/private-data';
-import { useMyRack } from '~/offline/use-my-rack';
-import { describeError } from '../auth/describe-error';
+import { countWaiting } from '~/offline/private-data';
+import { ProblemHint } from '../auth/ProblemHint';
+import { useFocusNext } from '../auth/use-focus-next';
 import { messages } from './messages';
 import { Section } from './Section';
 import styles from './settings.module.css';
 
 const text = messages.signOut;
 
-export function SignOutSection() {
-  const { waiting } = useMyRack();
-  const [warned, setWarned] = useState(false);
+export function SignOutSection({ onSignedOut }: { onSignedOut: () => void }) {
+  const [waiting, setWaiting] = useState(0);
+  // The service first: if it cannot be reached, nothing on this device is touched.
   const out = useMutation({
-    mutationFn: async () => {
-      await (await browserApi()).signOut();
-      await clearPrivateData();
-    },
-    // A fresh page, so that nothing held in memory outlives the session.
-    onSuccess: () => window.location.assign('/'),
+    mutationFn: async () => (await browserApi()).signOut(),
+    onSuccess: onSignedOut,
   });
   const busy = out.isPending || out.isSuccess;
+
+  const buttons = useRef<HTMLDivElement>(null);
+  const focusNext = useFocusNext();
+  // Each swap of buttons leaves focus on the one that changes nothing.
+  const focusSafe = () => focusNext(() => buttons.current?.querySelector('[data-safe]'));
+
+  async function ask() {
+    const count = await countWaiting();
+    if (count === 0) out.mutate();
+    else {
+      setWaiting(count);
+      focusSafe();
+    }
+  }
 
   return (
     <Section id="sign-out" title={text.title}>
       <p>{text.lead}</p>
-      {warned && waiting > 0 ? (
+      {waiting > 0 ? (
         <>
           <div role="alert">
             <Hint tone="warning">{text.waiting(waiting)}</Hint>
           </div>
-          <div className={styles.row}>
+          <div className={styles.row} ref={buttons}>
             <Button look="danger" busy={busy} onClick={() => out.mutate()}>
               {text.anyway}
             </Button>
-            <Button onClick={() => setWarned(false)}>{text.stay}</Button>
+            <Button
+              data-safe
+              onClick={() => {
+                setWaiting(0);
+                focusSafe();
+              }}
+            >
+              {text.stay}
+            </Button>
           </div>
         </>
       ) : (
-        <Button busy={busy} onClick={() => (waiting > 0 ? setWarned(true) : out.mutate())}>
-          {text.action}
-        </Button>
+        <div ref={buttons}>
+          <Button data-safe busy={busy} onClick={() => void ask()}>
+            {text.action}
+          </Button>
+        </div>
       )}
-      {out.error && <Hint tone="error">{describeError(out.error)}</Hint>}
+      {out.error && <ProblemHint error={out.error} />}
     </Section>
   );
 }

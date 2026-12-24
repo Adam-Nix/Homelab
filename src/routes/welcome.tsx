@@ -20,7 +20,10 @@ export const shouldRevalidate = ({
   nextUrl,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) => (currentUrl.search === nextUrl.search ? defaultShouldRevalidate : false);
-export const meta = () => [{ title: `${messages.title} · ${appConfig.name}` }];
+export const meta = ({ location }: Route.MetaArgs) => {
+  const step = messages.steps[Number(new URLSearchParams(location.search).get('step') ?? 1) - 1];
+  return [{ title: [step ?? messages.steps[0], messages.title, appConfig.name].join(' · ') }];
+};
 
 export default function WelcomeRoute() {
   return (

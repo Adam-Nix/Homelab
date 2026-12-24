@@ -1,10 +1,10 @@
+import { useHydrated } from '~/components/hydration';
 import { useMutation } from '@tanstack/react-query';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { Button } from '~/components/Button';
 import { TextField } from '~/components/Field';
-import { Hint } from '~/components/Notice';
-import { describeError } from '../auth/describe-error';
+import { ProblemHint } from '../auth/ProblemHint';
 import { ErrorSummary } from '../auth/ErrorSummary';
 import { messages } from './messages';
 import { Section } from './Section';
@@ -17,6 +17,7 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  const hydrated = useHydrated();
   const remove = useMutation({
     mutationFn: async () => (await browserApi()).deleteAccount({ body: { confirmHandle: handle } }),
     onSuccess: onDeleted,
@@ -38,7 +39,7 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <form ref={form} onSubmit={submit} noValidate>
+      <form ref={form} method="post" onSubmit={submit} noValidate>
         <ErrorSummary
           errors={error ? [{ name: 'confirmHandle', message: error }] : []}
           form={form}
@@ -54,8 +55,8 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
           onChange={(event) => setTyped(event.target.value)}
           error={error}
         />
-        {remove.error && <Hint tone="error">{describeError(remove.error)}</Hint>}
-        <Button type="submit" look="danger" icon="remove" busy={remove.isPending}>
+        {remove.error && <ProblemHint error={remove.error} />}
+        <Button type="submit" look="danger" icon="remove" busy={remove.isPending} disabled={!hydrated}>
           {text.action}
         </Button>
       </form>
