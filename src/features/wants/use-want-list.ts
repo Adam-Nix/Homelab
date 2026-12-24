@@ -75,7 +75,15 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
     mutationFn: async (want: Want) =>
       (await browserApi()).addWant({ body: { appId: want.app.id, from: want.from?.handle } }),
     onSuccess: async (result, want) => {
-      client.setQueryData(keys.wants, result);
+      // Only this one here as well. It was saved just now, so it goes first.
+      const back = result.data.items.find((one) => one.app.id === want.app.id);
+      if (back) {
+        forget(back.id);
+        client.setQueryData<ApiResult<{ items: Want[] }>>(
+          keys.wants,
+          (old) => old && { ...old, data: { items: [back, ...old.data.items] } },
+        );
+      }
       onRestored(want);
       say(messages.page.restored(want.app.name));
       await refreshOthers();

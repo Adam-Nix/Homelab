@@ -97,6 +97,21 @@ describe('want to try', () => {
     expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull();
   });
 
+  it('puts back only what was undone', async () => {
+    api.removeWant.mockResolvedValue(answer({ items: [] }));
+    // An old reply that still lists the other one, which is gone by now.
+    api.addWant.mockResolvedValue(answer({ items: [immich, jellyfin] }));
+    renderScreen(<WantsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Jellyfin from your list' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Immich from your list' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
+    const undo = screen.getAllByRole('button', { name: 'Undo' });
+    await userEvent.click(undo[undo.length - 1] as HTMLElement);
+    expect(await screen.findByRole('heading', { name: 'Immich' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull();
+  });
+
   it('keeps the app on the list and says so when installing fails', async () => {
     api.installWant.mockRejectedValue(new Error('down'));
     renderScreen(<WantsPage />);
