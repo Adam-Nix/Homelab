@@ -1,27 +1,34 @@
-import * as z from 'zod/mini';
+/** The first choice of each is what applies until someone changes it. */
+const choices = {
+  theme: ['system', 'light', 'dark'],
+  contrast: ['system', 'more', 'standard'],
+  motion: ['system', 'less', 'full'],
+  text: ['standard', 'large', 'larger', 'largest'],
+  spacing: ['standard', 'extra'],
+  links: ['standard', 'underlined'],
+  shortcuts: ['on', 'off'],
+} as const;
 
-/** Kept in a plain cookie on this device, so the server can apply them before the first paint. */
-const Preferences = z.object({
-  theme: z.catch(z.enum(['system', 'light', 'dark']), 'system'),
-  contrast: z.catch(z.enum(['system', 'more', 'standard']), 'system'),
-  motion: z.catch(z.enum(['system', 'less', 'full']), 'system'),
-  text: z.catch(z.enum(['standard', 'large', 'larger', 'largest']), 'standard'),
-  spacing: z.catch(z.enum(['standard', 'extra']), 'standard'),
-  links: z.catch(z.enum(['standard', 'underlined']), 'standard'),
-  shortcuts: z.catch(z.enum(['on', 'off']), 'on'),
-});
-export type Preferences = z.infer<typeof Preferences>;
+export type Preferences = { [K in keyof typeof choices]: (typeof choices)[K][number] };
 
 const cookieName = 'prefs';
-export const defaultPreferences = Preferences.parse({});
 
+/** Kept in a plain cookie on this device, so the server can apply them before the first paint. */
 export function readPreferences(cookieHeader: string | null): Preferences {
   const raw = cookieHeader
     ?.split('; ')
     .find((part) => part.startsWith(`${cookieName}=`))
     ?.slice(cookieName.length + 1);
-  return Preferences.parse(Object.fromEntries(new URLSearchParams(decodeURIComponent(raw ?? ''))));
+  const saved = new URLSearchParams(raw?.replaceAll('.', '&'));
+  return Object.fromEntries(
+    Object.entries(choices).map(([name, allowed]) => {
+      const value = saved.get(name);
+      return [name, allowed.find((choice) => choice === value) ?? allowed[0]];
+    }),
+  ) as Preferences;
 }
+
+export const defaultPreferences = readPreferences(null);
 
 /** The `data-` attributes that the tokens react to. */
 export function preferenceAttributes(preferences: Preferences) {
@@ -42,7 +49,8 @@ export function savePreferences(preferences: Preferences) {
   const changed = Object.entries(preferences).filter(
     ([key, value]) => defaultPreferences[key as keyof Preferences] !== value,
   );
-  const value = encodeURIComponent(new URLSearchParams(changed).toString());
+  // Every value is a plain word, so a dot is enough to keep them apart in a cookie.
+  const value = changed.map((pair) => pair.join('=')).join('.');
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${cookieName}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 }

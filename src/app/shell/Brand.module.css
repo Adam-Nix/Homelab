@@ -3,14 +3,14 @@
     display: inline-flex;
     gap: var(--s2);
     align-items: center;
-    padding: 0.4rem 0.9rem 0.4rem 0.55rem;
+    padding: 0.4em 0.9em 0.4em 0.55em;
     border: 1px solid var(--rack-outline);
     border-radius: var(--corner-metal);
     background:
-      radial-gradient(circle at calc(100% - 0.4rem) 50%, var(--rack-hole) 0.13rem, transparent 0.18rem),
+      radial-gradient(circle at calc(100% - 0.42em) 50%, var(--rack-hole) 0.12em, transparent 0.17em),
       var(--unit-face);
     color: var(--unit-ink);
-    font-size: 1.125rem;
+    font-size: var(--brand-size, 1.125rem);
     font-stretch: var(--width-label);
     font-weight: var(--weight-label);
     line-height: 1.2;
@@ -22,8 +22,8 @@
   }
 
   .tabs i {
-    inline-size: 0.9rem;
-    block-size: 0.28rem;
+    inline-size: 0.85em;
+    block-size: 0.27em;
     background: var(--cable-orange);
   }
 

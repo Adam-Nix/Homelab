@@ -3,6 +3,7 @@ import { createRequestHandler } from '@react-router/express';
 import compression from 'compression';
 import express from 'express';
 import type { ServerBuild } from 'react-router';
+import { packedFiles } from './packed-files.ts';
 
 const port = Number(process.env.PORT ?? 3000);
 const client = path.resolve(import.meta.dirname, '../build/client');
@@ -20,18 +21,17 @@ app.use((_, response, next) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy':
-      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), web-share=(self), publickey-credentials-create=(self), publickey-credentials-get=(self)',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-create=(self), publickey-credentials-get=(self)',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'X-Frame-Options': 'DENY',
   });
   next();
 });
-app.use(compression());
-
 app.get('/healthz', (_, response) => {
   response.type('text').send('ok');
 });
 
+app.use(packedFiles(client));
 // File names under /assets change with their contents, so they never go stale.
 app.use('/assets', express.static(path.join(client, 'assets'), { immutable: true, maxAge: '1y' }));
 app.use(
@@ -41,11 +41,13 @@ app.use(
     setHeaders(response, file) {
       if (file.endsWith('.woff2')) response.setHeader('Cache-Control', 'public, max-age=2592000');
       // A stale worker would hold back every later update.
-      if (file.endsWith('sw.js')) response.setHeader('Cache-Control', 'no-cache');
+      if (/\/sw\.js(\.br|\.gz)?$/.test(file.replaceAll('\\', '/')))
+        response.setHeader('Cache-Control', 'no-cache');
     },
   }),
 );
 
+app.use(compression());
 app.use(createRequestHandler({ build, mode: 'production' }));
 
 const server = app.listen(port, () => {

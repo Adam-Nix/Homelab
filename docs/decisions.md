@@ -28,3 +28,8 @@ Newest last. Each says what was chosen, why, and what it costs.
 16. **Lamps show notes, not status.** A green light would suggest we watch people's servers.
 17. **A private, hidden, blocked or unknown rack all look the same: not found.** Saying "private" would confirm that the person exists.
 18. **Secrets are the one thing the privacy guard refuses.** Addresses and domains only bring a warning.
+19. **Adding an app back clears its "stopped" entry,** so nobody is shown both running and giving up on the same thing.
+20. **Imports skip what is already there,** and one invalid entry refuses the whole batch, so a rack is never half-imported.
+21. **Link-only racks can be read with the link and nothing more.** They cannot be followed, compared or counted.
+22. **Reports are checked only for keys and passwords.** Someone reporting leaked private information may need to quote an address.
+23. **A credit is shown only while the reader could open that person's rack.**

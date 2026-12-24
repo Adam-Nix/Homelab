@@ -39,7 +39,13 @@ function CopyField({ label, value, action }: { label: string; value: string; act
 }
 
 /** `linkKey` is only known to the owner, and only matters for a link-only rack. */
-export function ShareDialog({ rack, onClose }: { rack: Rack & Partial<MyRack>; onClose: () => void }) {
+export default function ShareDialog({
+  rack,
+  onClose,
+}: {
+  rack: Rack & Partial<MyRack>;
+  onClose: () => void;
+}) {
   const { origin } = useSite();
   const canUseSystem = useHydrated() && 'share' in navigator;
   const { owner, visibility, linkKey } = rack;

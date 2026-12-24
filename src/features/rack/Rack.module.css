@@ -257,13 +257,13 @@
     }
   }
 
-  @container rack (inline-size >= 27rem) {
+  @container rack (inline-size >= 26rem) {
     .purpose {
       display: block;
     }
 
     .face {
-      inline-size: 5.25rem;
+      inline-size: 4.375rem;
     }
   }
 

@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack as RackData } from '~/api/contract/racks';
@@ -15,12 +15,14 @@ import { Time } from '~/components/Time';
 import { Rack } from './Rack';
 import { ChangeList, Panel, StoppedList } from './RackLists';
 import styles from './RackPage.module.css';
-import { ReportDialog } from './ReportDialog';
-import { ShareDialog } from './ShareDialog';
 import { Drawer, UnitDetails } from './UnitDetails';
 import { messages } from './messages';
 import { itemKey } from './rack-item';
 import { usePersonActions } from './use-person-actions';
+
+// Fetched on first use, to keep what a visitor downloads small.
+const ReportDialog = lazy(() => import('./ReportDialog'));
+const ShareDialog = lazy(() => import('./ShareDialog'));
 
 const parameter = 'app';
 
@@ -207,8 +209,10 @@ function Actions({ rack }: { rack: RackData }) {
           </div>
         </div>
       )}
-      {dialog === 'share' && <ShareDialog rack={rack} onClose={close} />}
-      {dialog === 'report' && <ReportDialog owner={owner} onClose={close} />}
+      <Suspense>
+        {dialog === 'share' && <ShareDialog rack={rack} onClose={close} />}
+        {dialog === 'report' && <ReportDialog owner={owner} onClose={close} />}
+      </Suspense>
     </div>
   );
 }

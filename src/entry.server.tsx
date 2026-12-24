@@ -34,6 +34,9 @@ export default function handleRequest(
       <ServerRouter context={context} url={request.url} nonce={nonce} />,
       {
         nonce,
+        // Everything is ready before rendering starts. By default React still sends large sections
+        // as a placeholder plus a script, which would leave readers without scripts with nothing.
+        progressiveChunkSize: Infinity,
         ...(forBot ? { onAllReady: send } : { onShellReady: send }),
         onShellError: (error: unknown) => reject(error instanceof Error ? error : new Error('Render failed')),
         onError(error: unknown) {

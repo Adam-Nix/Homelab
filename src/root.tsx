@@ -1,3 +1,7 @@
+// First, because the first stylesheet sets the order of the cascade layers.
+import '~/design/tokens.css';
+import '~/design/base.css';
+import '~/design/print.css';
 import { HydrationBoundary, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import {
@@ -23,9 +27,6 @@ import { Shell } from '~/app/shell/Shell';
 import type { Site } from '~/app/site';
 import { LocaleContext } from '~/components/Time';
 import { ToastProvider } from '~/components/Toasts';
-import '~/design/tokens.css';
-import '~/design/base.css';
-import '~/design/print.css';
 import { env } from '~/env.server';
 import type { Route } from './+types/root';
 

@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { type ShouldRevalidateFunctionArgs, data } from 'react-router';
 import type { Rack } from '~/api/contract/racks';
-import { Handle } from '~/api/contract/primitives';
 import { type GetApi, keys, queries } from '~/api/queries';
 import { RouteError } from '~/app/RouteError';
 import { loadInBrowser } from '~/app/route-data';
@@ -14,10 +13,9 @@ import { messages } from '~/features/rack/messages';
 import type { Route } from './+types/rack';
 
 function readAddress(at: string, url: string) {
-  const handle = at.startsWith('@') ? Handle.safeParse(at.slice(1).toLowerCase()) : null;
   // Every one-part address without a page of its own ends up here.
-  if (!handle?.success) throw data(null, { status: 404 });
-  return { handle: handle.data, linkKey: new URL(url).searchParams.get('key') ?? undefined };
+  if (!/^@[a-z0-9-]{2,30}$/i.test(at)) throw data(null, { status: 404 });
+  return { handle: at.slice(1).toLowerCase(), linkKey: new URL(url).searchParams.get('key') ?? undefined };
 }
 
 const build = (handle: string, linkKey?: string) => (api: GetApi) => [queries.rack(api, handle, linkKey)];

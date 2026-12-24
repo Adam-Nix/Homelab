@@ -6,6 +6,13 @@ export const problemTypes = {
   looksSecret: '/problems/looks-secret',
   validation: '/problems/validation',
   rackChanged: '/problems/rack-changed',
+  matchRequired: '/problems/match-required',
+  signInRequired: '/problems/sign-in-required',
+  notAllowed: '/problems/not-allowed',
+  notFound: '/problems/not-found',
+  taken: '/problems/taken',
+  tooManyRequests: '/problems/too-many-requests',
+  unavailable: '/problems/unavailable',
 } as const;
 
 /** The service answered, and the answer was no. */
