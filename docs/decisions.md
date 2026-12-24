@@ -46,6 +46,8 @@ Newest last. Each says what was chosen, why, and what it costs.
 31. **Only a session answer the page asked for can clear private data.** What a page arrives with may be old, or made for nobody.
 32. **Typing counts as unsaved until its field is empty or gone.** A successful request does not say which form it saved. One needless question is better than lost words.
 33. **"Try again" on a failed page is a link to that page.** It works before the script has arrived and without it. With the script, it asks again without leaving.
-34. **The browser tests let two harmless messages through:** Chromium's, when the service worker starts halfway through a page, and Safari's, when a page change cuts a request short. Anything else in the console fails a test unless that test causes it on purpose.
+34. **The browser tests let a few harmless messages through:** the service worker starting halfway through a page, a page change cutting a request short, and a file loaded ahead of time that was not needed. The list is in `tests/support/console.ts`. Anything else in the console fails a test unless that test causes it on purpose.
 35. **The site links to its source code, and the repository is private.** The help, privacy and accessibility pages send people there to report problems. The link only works for the owner until the repository is made public or `sourceUrl` in `src/app.config.ts` points somewhere else.
 36. **A display name may be a real one, so only addresses, hosts and secrets are questioned,** as in the bio.
+37. **Only a rack carries a version (`ETag`).** Settings, want to try and follows are one person's short lists and switches, where the last change winning loses nothing worth a dialog. For the same reason the want-to-try and following lists come whole, not in pages.
+38. **Nobody is asked about push messages on the settings page until they are allowed.** Before that there can be no subscription, and asking crashes a page in WebKit's Linux build.
