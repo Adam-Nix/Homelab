@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { AppRef } from '~/api/contract/catalogue';
 import { signInPath, useSession } from '~/app/session';
+import { SignedOutHint } from '~/features/auth/SignedOutHint';
 import { Button, ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import styles from './WantButton.module.css';
@@ -17,7 +18,7 @@ interface WantButtonProps {
 
 export function WantButton(props: WantButtonProps) {
   const { wanted } = props;
-  const box = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const shown = useRef(wanted);
 
   // The button and the link replace each other, and focus would go with the old one.
@@ -29,16 +30,16 @@ export function WantButton(props: WantButtonProps) {
   }, [wanted]);
 
   return (
-    <span ref={box} className={styles.want}>
+    <div ref={box} className={styles.want}>
       <Control {...props} />
-    </span>
+    </div>
   );
 }
 
 function Control({ app, wanted, from }: WantButtonProps) {
   const { person } = useSession();
   const { pathname, search } = useLocation();
-  const { busy, save } = useWant(app, from);
+  const { busy, save, error } = useWant(app, from);
   if (wanted) {
     return (
       <Link to="/want-to-try" className={styles.saved}>
@@ -55,8 +56,11 @@ function Control({ app, wanted, from }: WantButtonProps) {
     );
   }
   return (
-    <Button look="main" icon="bookmark" busy={busy} onClick={save}>
-      {messages.save}
-    </Button>
+    <>
+      <Button look="main" icon="bookmark" busy={busy} onClick={save}>
+        {messages.save}
+      </Button>
+      <SignedOutHint error={error} />
+    </>
   );
 }

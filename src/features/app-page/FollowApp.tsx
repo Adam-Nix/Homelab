@@ -5,6 +5,7 @@ import { keys } from '~/api/queries';
 import { signInPath, useSession } from '~/app/session';
 import { Button, ButtonLink } from '~/components/Button';
 import { useToasts } from '~/components/Toasts';
+import { isSignedOut, SignedOutHint } from '~/features/auth/SignedOutHint';
 import { messages } from './messages';
 
 interface FollowAppProps {
@@ -35,7 +36,9 @@ export function FollowApp({ slug, name, following }: FollowAppProps) {
         ),
       );
     },
-    onError: () => say(messages.followFailed),
+    onError: (error) => {
+      if (!isSignedOut(error)) say(messages.followFailed);
+    },
   });
 
   if (!person) {
@@ -46,12 +49,15 @@ export function FollowApp({ slug, name, following }: FollowAppProps) {
     );
   }
   return (
-    <Button
-      icon={following ? 'check' : 'add'}
-      busy={change.isPending}
-      onClick={() => change.mutate(!following)}
-    >
-      {following ? messages.unfollow : messages.follow}
-    </Button>
+    <>
+      <Button
+        icon={following ? 'check' : 'add'}
+        busy={change.isPending}
+        onClick={() => change.mutate(!following)}
+      >
+        {following ? messages.unfollow : messages.follow}
+      </Button>
+      <SignedOutHint error={change.error} />
+    </>
   );
 }

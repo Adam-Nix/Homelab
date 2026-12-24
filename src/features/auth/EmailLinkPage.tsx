@@ -66,7 +66,8 @@ export function EmailLinkPage() {
       <div className={styles.column}>
         <div className={styles.panel}>
           {person && <p className={styles.strong}>{text.signedIn(person.displayName)}</p>}
-          {Boolean(waiting) && <Hint tone="warning">{text.waiting(waiting ?? 0)}</Hint>}
+          {waiting === 'unknown' && <Hint tone="warning">{messages.maybeWaiting}</Hint>}
+          {typeof waiting === 'number' && waiting > 0 && <Hint tone="warning">{text.waiting(waiting)}</Hint>}
           <Button
             look="main"
             icon="key"
@@ -75,7 +76,7 @@ export function EmailLinkPage() {
             disabled={!hydrated || waiting === null}
             onClick={() => open.mutate(token)}
           >
-            {waiting ? text.finishAndDelete(waiting) : text.finish}
+            {typeof waiting === 'number' && waiting > 0 ? text.finishAndDelete(waiting) : text.finish}
           </Button>
           {person && !open.isSuccess && (
             <ButtonLink to="/my-rack">{text.stay(person.displayName)}</ButtonLink>

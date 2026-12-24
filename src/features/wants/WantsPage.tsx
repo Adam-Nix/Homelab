@@ -12,6 +12,7 @@ import { State } from '~/components/Notice';
 import { SavedCopy } from '~/components/SavedCopy';
 import { Time } from '~/components/Time';
 import { useToasts } from '~/components/Toasts';
+import { SignedOutHint } from '~/features/auth/SignedOutHint';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { AppName } from '~/features/rack/RackLists';
 import { categoryNames } from '~/messages/vocabulary';
@@ -92,6 +93,7 @@ export function WantsPage() {
           <AddedCaution key={installed.added.id} app={installed.added} />
         </Suspense>
       )}
+      <SignedOutHint error={actions.error} />
       {items.length === 0 ? (
         <State
           icon="bookmark"

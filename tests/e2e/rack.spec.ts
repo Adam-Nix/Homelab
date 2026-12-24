@@ -96,6 +96,22 @@ test.describe('beside the rack', () => {
     await expect(heading(page, 'Mara’s rack')).toBeFocused();
   });
 
+  test('an app page that takes its time still gets its title', async ({ page, context }) => {
+    await open(page, '/@ada?app=immich');
+    await forceFailure(context, 'getApp', 'slow');
+    await page.getByRole('region', { name: 'Immich' }).getByRole('link', { name: 'Immich' }).click();
+    await expect(heading(page, 'Immich')).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveTitle('Immich · Homelab');
+  });
+
+  test('a comparison that takes its time still gets its title', async ({ page, context }) => {
+    await signIn(context, 'kwame');
+    await open(page, '/@ada');
+    await forceFailure(context, 'compareRacks', 'slow');
+    await page.getByRole('link', { name: 'Compare with mine' }).click();
+    await expect(page).toHaveTitle(/and Ada compared · Homelab$/, { timeout: 15_000 });
+  });
+
   test('moving between racks keeps the shell in place', async ({ page }) => {
     await open(page, '/@ada?app=immich');
     const header = page.getByRole('banner');
@@ -518,5 +534,23 @@ test.describe('when the service fails', () => {
     await forceFailure(context, 'getRack', 500);
     await follow(page);
     await expect(heading(page, 'This page didn’t load')).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+test.describe('a part of the sign-in page lost on the way', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('the link is still said to have been sent, and where', async ({ page, context }) => {
+    allow(
+      context,
+      /ERR_FAILED|Loading failed for the module|Load failed|internal error|blocked by Playwright|Failed to fetch dynamically imported module|Importing a module script failed/,
+    );
+    await page.route('**/assets/EmailSent*.js', (route) => route.abort());
+    await open(page, '/sign-in');
+    await page.getByRole('textbox', { name: 'Email address' }).fill('nobody@example.test');
+    await button(page, 'Email me a sign-in link').click();
+    await expect(page.getByText('nobody@example.test')).toBeVisible();
+    await expect(button(page, 'Use a different address')).toBeVisible();
+    await expect(heading(page, 'Sign in')).toBeVisible();
   });
 });

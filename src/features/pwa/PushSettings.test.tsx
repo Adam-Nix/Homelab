@@ -19,7 +19,7 @@ const subscription = {
 function browser(permission: NotificationPermission, answer: NotificationPermission = permission) {
   let current: typeof subscription | null = null;
   const pushManager = {
-    getSubscription: () => Promise.resolve(current),
+    getSubscription: vi.fn(() => Promise.resolve(current)),
     subscribe: () => Promise.resolve((current = subscription)),
   };
   const requestPermission = vi.fn(() => Promise.resolve(answer));
@@ -29,7 +29,7 @@ function browser(permission: NotificationPermission, answer: NotificationPermiss
     configurable: true,
     value: { getRegistration: () => Promise.resolve({ pushManager }) },
   });
-  return { requestPermission };
+  return { requestPermission, pushManager };
 }
 
 afterEach(() => {
@@ -65,6 +65,13 @@ describe('push settings', () => {
     await userEvent.click(button);
     expect(await screen.findByRole('button', { name: 'Turn on notifications' })).toHaveFocus();
     expect(region).toHaveTextContent('Notifications are off for this device.');
+  });
+
+  it('does not ask for a subscription before there is permission', async () => {
+    const { pushManager } = browser('default');
+    render(<PushSettings />);
+    await screen.findByRole('button', { name: 'Turn on notifications' });
+    expect(pushManager.getSubscription).not.toHaveBeenCalled();
   });
 
   it('explains a block instead of offering a button', async () => {

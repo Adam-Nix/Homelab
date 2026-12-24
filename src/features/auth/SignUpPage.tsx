@@ -1,11 +1,13 @@
-import { Suspense, lazy, useRef, useState, type SubmitEvent } from 'react';
+import { Suspense, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { Button } from '~/components/Button';
 import { SummarisedErrors, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
+import { lazyPart } from '~/components/lazy-part';
 import { Hint } from '~/components/Notice';
 import { AlreadyIn } from './AlreadyIn';
+import { SentPlain } from './SentPlain';
 import styles from './auth.module.css';
 import { registerPasskey } from './ceremonies';
 import { describeError, isTaken } from './describe-error';
@@ -21,7 +23,7 @@ import { useWaitingWarning } from './use-waiting-warning';
 import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
-const EmailSent = lazy(() => import('./EmailSent'));
+const EmailSent = lazyPart(() => import('./EmailSent'), SentPlain);
 const text = messages.signUp;
 
 export function SignUpPage() {

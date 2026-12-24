@@ -7,6 +7,7 @@ import type { ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
 import { useToasts } from '~/components/Toasts';
+import { isSignedOut } from '~/features/auth/SignedOutHint';
 import { rackChangedElsewhere } from '~/offline/rack-changed';
 import { messages } from './messages';
 
@@ -94,7 +95,9 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       say(messages.page.restored(want.app.name));
       await refreshOthers();
     },
-    onError: (_, want) => say(messages.notSaved(want.app.name)),
+    onError: (error, want) => {
+      if (!isSignedOut(error)) say(messages.notSaved(want.app.name));
+    },
   });
 
   const remove = useMutation({
@@ -106,7 +109,9 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       say(messages.removed(want.app.name), { undo: () => restore.mutate(want) });
       await refreshOthers();
     },
-    onError: (_, want) => say(messages.notRemoved(want.app.name)),
+    onError: (error, want) => {
+      if (!isSignedOut(error)) say(messages.notRemoved(want.app.name));
+    },
     onSettled: (_data, _error, want) => removing.end(want.id),
   });
 
@@ -118,11 +123,14 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
       onGone(want, describe(want, result.data));
       await refreshOthers();
     },
-    onError: (_, want) => say(messages.page.notInstalled(want.app.name)),
+    onError: (error, want) => {
+      if (!isSignedOut(error)) say(messages.page.notInstalled(want.app.name));
+    },
     onSettled: (_data, _error, want) => installing.end(want.id),
   });
 
   return {
+    error: install.error ?? remove.error ?? restore.error,
     installing: installing.ids,
     removing: removing.ids,
     install: (want: Want) => {

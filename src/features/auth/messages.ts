@@ -68,6 +68,9 @@ export const messages = {
     onward: 'Carry on',
     settings: 'Settings',
   },
+  /** Where the changes waiting on this device could not be counted. */
+  maybeWaiting:
+    'Changes may be waiting on this device. Signing in to a different account, or making a new one, deletes them.',
   needsScript: 'Signing in needs JavaScript. It is off, or this page has not finished loading.',
 } as const;
 

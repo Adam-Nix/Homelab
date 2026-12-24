@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { Rack } from '~/api/contract/racks';
 import { signInPath, useSession } from '~/app/session';
+import { SignedOutHint } from '~/features/auth/SignedOutHint';
 import { Button, ButtonLink } from '~/components/Button';
 import styles from './RackActions.module.css';
 import { messages } from './messages';
@@ -45,7 +46,7 @@ export function RackActions({ rack, linkKey }: RackActionsProps) {
 function Follow({ rack: { owner, viewer } }: { rack: Rack }) {
   const { person } = useSession();
   const { pathname } = useLocation();
-  const { pending, run } = usePersonActions(owner);
+  const { pending, run, error } = usePersonActions(owner);
   if (!person) {
     return (
       <ButtonLink look="main" to={signInPath(pathname)} icon="add">
@@ -55,15 +56,18 @@ function Follow({ rack: { owner, viewer } }: { rack: Rack }) {
   }
   const { isFollowing } = viewer;
   return (
-    <Button
-      look={isFollowing ? 'outline' : 'main'}
-      icon={isFollowing ? 'check' : 'add'}
-      busy={pending === 'follow' || pending === 'unfollow'}
-      title={isFollowing ? messages.unfollow : undefined}
-      onClick={() => run(isFollowing ? 'unfollow' : 'follow')}
-    >
-      {isFollowing ? messages.following : messages.follow}
-    </Button>
+    <>
+      <Button
+        look={isFollowing ? 'outline' : 'main'}
+        icon={isFollowing ? 'check' : 'add'}
+        busy={pending === 'follow' || pending === 'unfollow'}
+        title={isFollowing ? messages.unfollow : undefined}
+        onClick={() => run(isFollowing ? 'unfollow' : 'follow')}
+      >
+        {isFollowing ? messages.following : messages.follow}
+      </Button>
+      <SignedOutHint error={error} />
+    </>
   );
 }
 
@@ -91,7 +95,7 @@ function Compare({ handle }: { handle: string }) {
 }
 
 function More({ rack: { owner, viewer }, linkKey }: RackActionsProps) {
-  const { run } = usePersonActions(owner, viewer.isFollowing);
+  const { run, error } = usePersonActions(owner, viewer.isFollowing);
   const [reporting, setReporting] = useState(false);
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);
@@ -120,6 +124,7 @@ function More({ rack: { owner, viewer }, linkKey }: RackActionsProps) {
           {text.report}
         </Button>
       </div>
+      <SignedOutHint error={error} />
       <Suspense>
         {reporting && <ReportDialog owner={owner} linkKey={linkKey} onClose={() => setReporting(false)} />}
       </Suspense>

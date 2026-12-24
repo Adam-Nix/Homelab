@@ -3,6 +3,7 @@ import { browserApi } from '~/api/browser-client';
 import type { AppRef } from '~/api/contract/catalogue';
 import { keys } from '~/api/queries';
 import { useToasts } from '~/components/Toasts';
+import { isSignedOut } from '~/features/auth/SignedOutHint';
 import { messages } from './messages';
 
 /** Saves an app to the list, with where the idea came from, and offers to undo it. */
@@ -23,7 +24,9 @@ export function useWant(app: AppRef, from?: string) {
       say(messages.removed(app.name));
       await refresh();
     },
-    onError: () => say(messages.notRemoved(app.name)),
+    onError: (error) => {
+      if (!isSignedOut(error)) say(messages.notRemoved(app.name));
+    },
   });
 
   const add = useMutation({
@@ -34,11 +37,14 @@ export function useWant(app: AppRef, from?: string) {
       say(messages.saved(app.name), saved && { undo: () => remove.mutate(saved.id) });
       await refresh();
     },
-    onError: () => say(messages.notSaved(app.name)),
+    onError: (error) => {
+      if (!isSignedOut(error)) say(messages.notSaved(app.name));
+    },
   });
 
   return {
     busy: add.isPending || remove.isPending,
+    error: add.error ?? remove.error,
     save: () => add.mutate(),
   };
 }

@@ -5,6 +5,7 @@ import { ApiError } from '~/api/errors';
 import type { ReportInput } from '~/api/contract/account';
 import type { PersonRef } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
+import { isSignedOut } from '~/features/auth/SignedOutHint';
 import { signInPath, useSession } from '~/app/session';
 import { useToasts } from '~/components/Toasts';
 import { messages } from './messages';
@@ -54,7 +55,9 @@ export function usePersonActions(owner: PersonRef, following = false) {
       if (action === 'block') say(text.blockDone(name), undo('unblock'));
       if (action === 'unblock') say(text.unblockDone(name));
     },
-    onError: () => say(messages.followFailed),
+    onError: (error) => {
+      if (!isSignedOut(error)) say(messages.followFailed);
+    },
     // Also after a failure: the first of two steps may have gone through.
     onSettled: async (_data, _error, { person: about }) => {
       await client.invalidateQueries({ queryKey: keys.rack(about.handle) });
@@ -65,6 +68,7 @@ export function usePersonActions(owner: PersonRef, following = false) {
   });
 
   return {
+    error: mutation.error,
     pending: mutation.isPending ? mutation.variables.action : null,
     run: (action: PersonAction) => {
       if (person) mutation.mutate({ action, person: owner, followed: action === 'block' && following });

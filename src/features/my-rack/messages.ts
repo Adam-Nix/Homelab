@@ -111,7 +111,6 @@ export const messages = {
     resetConfirm: 'Replace the link',
     resetKeep: 'Keep this one',
     resetDone: 'New link made. The old one no longer works.',
-    resetFailed: 'The link wasn’t changed. It needs a connection, so try again when you have one.',
     saved: 'Saved',
   },
   sync: {

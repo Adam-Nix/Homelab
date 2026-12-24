@@ -7,6 +7,7 @@ import { keys } from '~/api/queries';
 import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { Choice } from '~/components/Field';
+import { ProblemHint } from '~/features/auth/ProblemHint';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { CopyField } from '~/features/rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
@@ -59,6 +60,7 @@ function PrivateLink({ rack }: { rack: MyRack }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [error, setError] = useState<unknown>(null);
   const start = useRef<HTMLDivElement>(null);
 
   const asked = useRef(false);
@@ -74,13 +76,15 @@ function PrivateLink({ rack }: { rack: MyRack }) {
   // Not a queued edit: a new link is only any use once the service has it.
   const reset = async () => {
     setBusy(true);
+    setError(null);
+    setStatus('');
     try {
       const api = await browserApi();
       const etag = client.getQueryData<ApiResult<MyRack>>(keys.myRack)?.etag ?? '';
       rackChangedElsewhere(client, await api.resetLinkKey({ ifMatch: etag }));
       setStatus(text.resetDone);
-    } catch {
-      setStatus(text.resetFailed);
+    } catch (problem) {
+      setError(problem);
       void client.invalidateQueries({ queryKey: keys.myRack });
     } finally {
       setBusy(false);
@@ -117,6 +121,11 @@ function PrivateLink({ rack }: { rack: MyRack }) {
       <p role="status" className={styles.status}>
         {status}
       </p>
+      {error !== null && (
+        <div role="alert">
+          <ProblemHint error={error} />
+        </div>
+      )}
     </div>
   );
 }

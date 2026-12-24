@@ -5,6 +5,7 @@ import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { Choice, TextArea } from '~/components/Field';
 import { Hint } from '~/components/Notice';
+import { isSignedOut, SignedOutHint } from '~/features/auth/SignedOutHint';
 import { useToasts } from '~/components/Toasts';
 import { focusError } from '~/features/privacy-check/focus';
 import { messages as privacy } from '~/features/privacy-check/messages';
@@ -56,7 +57,8 @@ export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogPr
           }}
           error={secret ? privacy.blocked : null}
         />
-        {report.error && !secret && (
+        <SignedOutHint error={report.error} />
+        {report.error && !secret && !isSignedOut(report.error) && (
           <Hint tone="error">{isTooMany(report.error) ? text.tooMany : text.failed}</Hint>
         )}
         <Button type="submit" look="main" busy={report.isPending}>

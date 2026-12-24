@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { WantsPage } from './WantsPage';
 import { answer, appRef, renderScreen, someone } from '../../../tests/support/signed-in-screen';
@@ -150,6 +151,17 @@ describe('want to try', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Installed it: Immich' }));
     expect(await screen.findByText(/Immich wasn’t added to your rack/)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Immich' })).toBeVisible();
+  });
+
+  it.each([
+    ['installing', 'installWant', 'Installed it: Immich'],
+    ['removing', 'removeWant', 'Remove Immich from your list'],
+  ] as const)('offers the way back in when %s finds the session ended', async (_, call, name) => {
+    api[call].mockRejectedValue(new ApiError({ type: 'about:blank', title: 'No', status: 401 }));
+    renderScreen(<WantsPage />);
+    await userEvent.click(await screen.findByRole('button', { name }));
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeVisible();
+    expect(screen.queryByText(/Try again in a moment/)).toBeNull();
   });
 
   it('points to Explore when nothing is saved', async () => {

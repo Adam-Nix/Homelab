@@ -161,3 +161,31 @@ describe('undoing a block', () => {
     expect(api.followPerson).not.toHaveBeenCalled();
   });
 });
+
+describe('after the session has ended', () => {
+  const ended = new ApiError({ type: 'about:blank', title: 'No', status: 401 });
+  const wayBack = async () => {
+    expect(await screen.findByText(/You’ve been signed out/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByText(/go through/)).not.toBeInTheDocument();
+  };
+
+  it.each([
+    ['Follow', 'followPerson'],
+    ['Mute', 'mutePerson'],
+    ['Block', 'blockPerson'],
+  ])('%s offers the way back in', async (name, call) => {
+    api[call]?.mockRejectedValueOnce(ended);
+    show(rack('ada'));
+    await userEvent.click(button(name));
+    await wayBack();
+  });
+
+  it('so does a report', async () => {
+    api.createReport?.mockRejectedValueOnce(ended);
+    show(rack('ada'));
+    await userEvent.click(button('Report'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Send report' }));
+    await wayBack();
+  });
+});

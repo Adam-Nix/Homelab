@@ -1,12 +1,14 @@
-import { Suspense, lazy, useState, type SubmitEvent } from 'react';
+import { Suspense, useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
+import { lazyPart } from '~/components/lazy-part';
 import { Hint } from '~/components/Notice';
 import { AlreadyIn } from './AlreadyIn';
+import { SentPlain } from './SentPlain';
 import styles from './auth.module.css';
 import { describeError } from './describe-error';
 import { fieldValue, isEmail } from './field-value';
@@ -20,7 +22,7 @@ import { usePasskeySignIn } from './use-passkey-sign-in';
 import { useEnter } from './session-change';
 import { useWaitingWarning } from './use-waiting-warning';
 
-const EmailSent = lazy(() => import('./EmailSent'));
+const EmailSent = lazyPart(() => import('./EmailSent'), SentPlain);
 const text = messages.signIn;
 
 export function SignInPage() {
