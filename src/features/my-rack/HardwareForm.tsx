@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { HardwareKind, HostSystem, type HardwareInput } from '~/api/contract/racks';
+import { Button } from '~/components/Button';
+import { SelectField, TextField } from '~/components/Field';
+import { hardwareNames, systemNames } from '~/messages/vocabulary';
+import { readAmount } from './hardware-input';
+import styles from './panels.module.css';
+import { messages } from './messages';
+
+const text = messages.hardware;
+
+interface HardwareFormProps {
+  initial?: HardwareInput;
+  busy: boolean;
+  onSave: (hardware: HardwareInput) => void;
+  onCancel: () => void;
+}
+
+export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormProps) {
+  const [kind, setKind] = useState<HardwareKind>(initial?.kind ?? 'mini-pc');
+  const [system, setSystem] = useState<HostSystem>(initial?.system ?? 'debian');
+  const [memory, setMemory] = useState(initial?.memoryGb?.toString() ?? '');
+  const [storage, setStorage] = useState(initial?.storageTb?.toString() ?? '');
+  const [tried, setTried] = useState(false);
+  const memoryGb = readAmount(memory, 4096, 1, true);
+  const storageTb = readAmount(storage, 10000, 0, false);
+
+  return (
+    <form
+      className={styles.form}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setTried(true);
+        if (memoryGb !== undefined && storageTb !== undefined) {
+          onSave({ kind, system, memoryGb, storageTb });
+        }
+      }}
+    >
+      <SelectField
+        label={text.kind}
+        value={kind}
+        // The form appears because someone asked for it, so typing starts here.
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus
+        onChange={(event) => setKind(HardwareKind.options.find((one) => one === event.target.value) ?? kind)}
+      >
+        {HardwareKind.options.map((one) => (
+          <option key={one} value={one}>
+            {hardwareNames[one]}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label={text.system}
+        value={system}
+        onChange={(event) =>
+          setSystem(HostSystem.options.find((one) => one === event.target.value) ?? system)
+        }
+      >
+        {HostSystem.options.map((one) => (
+          <option key={one} value={one}>
+            {systemNames[one]}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label={text.memory}
+        value={memory}
+        inputMode="numeric"
+        onChange={(event) => setMemory(event.target.value)}
+        error={tried && memoryGb === undefined ? text.memoryError : null}
+      />
+      <TextField
+        label={text.storage}
+        value={storage}
+        inputMode="decimal"
+        onChange={(event) => setStorage(event.target.value)}
+        error={tried && storageTb === undefined ? text.storageError : null}
+      />
+      <div className={styles.actions}>
+        <Button type="submit" look="main" busy={busy}>
+          {text.save}
+        </Button>
+        <Button onClick={onCancel}>{text.cancel}</Button>
+      </div>
+    </form>
+  );
+}

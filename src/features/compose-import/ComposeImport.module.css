@@ -1,0 +1,49 @@
+@layer components {
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .form textarea {
+    font-family: ui-monospace, monospace;
+    font-size: var(--text-s);
+    min-block-size: 12rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    column-gap: var(--s4);
+    border-block: 2px solid var(--ink);
+  }
+
+  .section {
+    display: grid;
+    gap: var(--s2);
+    padding-block-start: var(--s3);
+    border-block-start: 2px solid var(--ink);
+  }
+
+  .quiet {
+    color: var(--ink-quiet);
+  }
+
+  .unmatched > li {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .image {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+    justify-content: space-between;
+  }
+}

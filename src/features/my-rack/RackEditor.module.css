@@ -1,0 +1,105 @@
+@layer components {
+  /* The rows are taller than on the public rack, so the rails are a little narrower. */
+  .editor {
+    --rail: 1.5rem;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    border-block: 2px solid transparent;
+    border-radius: var(--corner-metal);
+  }
+
+  .row[data-drag='lifted'] {
+    opacity: 0.5;
+  }
+
+  .row[data-drag='before'] {
+    border-block-start-color: var(--unit-focus);
+  }
+
+  .row[data-drag='after'] {
+    border-block-end-color: var(--unit-focus);
+  }
+
+  .editor .unit {
+    flex: 1 1 100%;
+    inline-size: auto;
+  }
+
+  /* A strip of controls under each faceplate, moving beside it when there is room. */
+  .controls {
+    --action: var(--unit-ink);
+    --action-strong: var(--unit-ink);
+    --panel-sunk: var(--unit-lit);
+    --focus: var(--unit-focus);
+
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    color: var(--unit-ink);
+  }
+
+  .controls button[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+
+  .grip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--target);
+    min-block-size: var(--target);
+    margin-inline-end: auto;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .row[data-drag='lifted'] .grip {
+    cursor: grabbing;
+  }
+
+  .gap {
+    padding: var(--s3) var(--s4);
+    border-radius: var(--corner-metal);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  /* Beside the controls, the name needs the room that the front panel would take. */
+  @container rack (inline-size >= 28rem) {
+    .editor .unit {
+      flex: 1 1 0;
+      gap: var(--s2);
+    }
+
+    .editor .face {
+      display: none;
+    }
+
+    .controls {
+      flex: none;
+      align-items: center;
+    }
+
+    .controls .grip {
+      inline-size: 1.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .row[data-drag='before'],
+    .row[data-drag='after'] {
+      border-color: Highlight;
+    }
+  }
+
+  @media print {
+    .controls,
+    .gap {
+      display: none;
+    }
+  }
+}
