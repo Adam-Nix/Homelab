@@ -4,6 +4,7 @@ import type { Settings } from '~/api/contract/account';
 import { Button } from '~/components/Button';
 import { TextArea, TextField } from '~/components/Field';
 import { Hint } from '~/components/Notice';
+import { checkText } from '~/privacy/guard';
 import { ProblemHint } from '../auth/ProblemHint';
 import { ErrorSummary, type FieldError } from '../auth/ErrorSummary';
 import { messages } from './messages';
@@ -25,8 +26,11 @@ export function ProfileSection({ settings }: { settings: Settings }) {
   const privacy = usePrivacyCheck(displayName, bio);
 
   const length = displayName.trim().length;
-  const nameError = attempt > 0 && (length < 2 || length > 40) ? text.nameError : null;
-  const bioError = privacy.error;
+  // What was held back is shown on the field it is in.
+  const inName = checkText(displayName).length > 0;
+  const nameError =
+    attempt > 0 && (length < 2 || length > 40) ? text.nameError : inName ? privacy.error : null;
+  const bioError = inName ? null : privacy.error;
   const errors: FieldError[] = [
     ...(nameError ? [{ name: 'displayName', message: nameError }] : []),
     ...(bioError ? [{ name: 'bio', message: bioError }] : []),
@@ -53,6 +57,7 @@ export function ProfileSection({ settings }: { settings: Settings }) {
           autoComplete="nickname"
           maxLength={40}
           value={displayName}
+          readOnly={!hydrated}
           onChange={(event) => {
             setDisplayName(event.target.value);
             // "Saved" is no longer true of what is in the field.
@@ -66,6 +71,7 @@ export function ProfileSection({ settings }: { settings: Settings }) {
           name="bio"
           maxLength={400}
           value={bio}
+          readOnly={!hydrated}
           onChange={(event) => {
             setBio(event.target.value);
             // What was said about the old text no longer applies.
@@ -77,7 +83,7 @@ export function ProfileSection({ settings }: { settings: Settings }) {
         <p>
           {text.handle}: <span className={styles.handle}>@{settings.handle}</span>. {text.handleWhy}
         </p>
-        {save.error && !bioError && <ProblemHint error={save.error} />}
+        {save.error && !privacy.error && <ProblemHint error={save.error} />}
         <SaveAnyway privacy={privacy} send={send} busy={save.isPending} />
         <Button type="submit" look="main" busy={save.isPending} disabled={!hydrated}>
           {text.save}

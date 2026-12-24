@@ -18,6 +18,7 @@ import { safePath } from './safe-path';
 import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { useEnter } from './session-change';
+import { SaveAnyway } from '../privacy-check/PrivacyNotice';
 import { WhoFields, useWho } from './WhoFields';
 
 const text = messages.signUp;
@@ -39,6 +40,7 @@ export function SignUpPage() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; failed: boolean } | null>(null);
   const [email, setEmail] = useState('');
+  const [way, setWay] = useState<'passkey' | 'email'>('email');
 
   if (session.person && !send.sent && !busy) {
     return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
@@ -54,33 +56,63 @@ export function SignUpPage() {
     else setNote({ text: describeError(error), failed: true });
   };
 
+  /** `accept` is set once someone has chosen to keep a name that looked private. */
+  const passkeySend = async (accept: true | undefined) =>
+    enter(await registerPasskey({ ...who.value, acceptPrivacyWarning: accept }, inviteCode), next);
+  const emailSend = (value: string) => (accept: true | undefined) =>
+    send.mutateAsync({
+      email: value,
+      next,
+      signUp: { ...who.value, inviteCode, acceptPrivacyWarning: accept },
+    });
+
   async function withPasskey() {
+    setWay('passkey');
     setNote(null);
     const problems = who.problems();
     fail(problems);
     if (problems.length > 0) return;
     setBusy(true);
     try {
-      await enter(await registerPasskey(who.value, inviteCode), next);
+      if (!(await who.privacy.save(passkeySend))) held();
     } catch (error) {
-      setBusy(false);
-      if (wasCancelled(error)) setNote({ text: text.cancelled, failed: false });
-      else if (alreadyRegistered(error)) setNote({ text: text.already, failed: true });
-      else refused(error);
+      notMade(error);
     }
   }
+
+  const notMade = (error: unknown) => {
+    setBusy(false);
+    if (wasCancelled(error)) setNote({ text: text.cancelled, failed: false });
+    else if (alreadyRegistered(error)) setNote({ text: text.already, failed: true });
+    else refused(error);
+  };
+  const held = () => {
+    setBusy(false);
+    setAttempt((count) => count + 1);
+  };
 
   function withEmail(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = fieldValue(event.currentTarget, 'email');
     setEmail(value);
+    setWay('email');
     setNote(null);
     const problems = who.problems();
     if (!isEmail(value)) problems.push({ name: 'email', message: text.errors.email });
     fail(problems);
     if (problems.length > 0) return;
-    send.mutate({ email: value, next, signUp: { ...who.value, inviteCode } }, { onError: refused });
+    who.privacy.save(emailSend(value)).then((sent) => {
+      if (!sent) held();
+    }, refused);
   }
+
+  // "Save anyway" goes the way that was held back.
+  const anyway =
+    way === 'passkey'
+      ? (accept: true | undefined) => passkeySend(accept).catch(notMade)
+      : (accept: true | undefined) => emailSend(email)(accept).catch(refused);
+  const nameError = who.privacy.error;
+  const summary = nameError ? [...errors, { name: 'displayName', message: nameError }] : errors;
 
   return (
     <div className={styles.page}>
@@ -101,8 +133,9 @@ export function SignUpPage() {
           />
         ) : (
           <form ref={form} method="post" className={styles.panel} onSubmit={withEmail} noValidate>
-            <ErrorSummary errors={errors} form={form} attempt={attempt} />
+            <ErrorSummary errors={summary} form={form} attempt={attempt} />
             <WhoFields who={who} errorFor={errorFor} />
+            <SaveAnyway privacy={who.privacy} send={anyway} busy={busy || send.isPending} />
             {passkeys && (
               <div className={`${styles.form} ${styles.divided}`}>
                 <h2>{text.passkeyTitle}</h2>
@@ -127,6 +160,7 @@ export function SignUpPage() {
                 autoCapitalize="none"
                 spellCheck={false}
                 defaultValue={email}
+                readOnly={!hydrated}
                 error={errorFor('email')}
               />
               <Button type="submit" icon="mail" busy={send.isPending} disabled={!hydrated}>

@@ -3,7 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import { ApiError } from '~/api/errors';
+import { Link } from 'react-router';
 import { Button } from '~/components/Button';
+import { Hint } from '~/components/Notice';
 import { TextField } from '~/components/Field';
 import { ProblemHint } from '../auth/ProblemHint';
 import { ErrorSummary } from '../auth/ErrorSummary';
@@ -12,6 +14,9 @@ import { Section } from './Section';
 import styles from './settings.module.css';
 
 const text = messages.remove;
+
+/** The reply was lost and nothing says either way. */
+class Unsure extends Error {}
 
 export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted: () => void }) {
   const [typed, setTyped] = useState('');
@@ -27,8 +32,14 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
       } catch (error) {
         // A refusal is an answer. Anything else may have deleted the account before the reply was lost.
         if (error instanceof ApiError && error.status < 500) throw error;
-        const now = await api.getSession().catch(() => null);
-        if (!now || now.data.person) throw error;
+        const found = await (async () => {
+          const { data } = await api.getSession();
+          if (data.person) return 'kept';
+          // Nobody signed in proves nothing, as sessions run out. A free handle does.
+          return (await api.checkHandle({ params: { handle } })).data.available ? 'gone' : 'unsure';
+        })().catch(() => 'unsure' as const);
+        if (found === 'kept') throw error;
+        if (found === 'unsure') throw new Unsure();
       }
     },
     onSuccess: onDeleted,
@@ -63,10 +74,22 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
           autoCapitalize="none"
           spellCheck={false}
           value={typed}
+          readOnly={!hydrated}
           onChange={(event) => setTyped(event.target.value)}
           error={error}
         />
-        {remove.error && <ProblemHint error={remove.error} />}
+        {remove.error instanceof Unsure ? (
+          <div role="alert">
+            <Hint tone="error">
+              {text.unsure} {/* A fresh page, so that it asks the service who is here. */}
+              <Link reloadDocument to="/sign-in?next=%2Fsettings">
+                {text.signInToSee}
+              </Link>
+            </Hint>
+          </div>
+        ) : (
+          remove.error && <ProblemHint error={remove.error} />
+        )}
         <Button type="submit" look="danger" icon="remove" busy={remove.isPending} disabled={!hydrated}>
           {text.action}
         </Button>

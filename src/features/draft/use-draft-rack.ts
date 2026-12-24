@@ -9,7 +9,11 @@ import { type DraftAction, draftReducer } from './draft-reducer';
  */
 export function useDraftRack(starter: DraftRack) {
   const hydrated = useHydrated();
-  const saved = useMemo(() => (hydrated ? readDraft() : null), [hydrated]);
+  const saved = useMemo(() => {
+    const found = hydrated ? readDraft() : null;
+    // One held for an account is not a visitor's to see.
+    return found?.owner ? null : found;
+  }, [hydrated]);
   const [edited, setEdited] = useState<DraftRack | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [finish, setFinish] = useState(starter.finish);

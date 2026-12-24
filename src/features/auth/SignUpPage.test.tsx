@@ -69,4 +69,34 @@ describe('signing up', () => {
       body: { email: 'jo@example.com', signUp: { displayName: 'Jo', handle: 'jo' } },
     });
   });
+
+  it('holds a name that looks private until told to keep it', async () => {
+    const user = open();
+    await user.type(name(), 'box 192.168.1.10');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    expect(name()).toHaveAccessibleDescription(/Not saved yet/);
+    expect(sendEmailLink).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).toHaveBeenCalledWith({
+      body: {
+        email: 'jo@example.com',
+        signUp: { displayName: 'box 192.168.1.10', handle: 'jo', acceptPrivacyWarning: true },
+      },
+    });
+  });
+
+  it('never sends a name with a key in it', async () => {
+    const user = open();
+    await user.type(name(), 'ghp_abcdefghij0123456789');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    expect(name()).toHaveAccessibleDescription(/can’t be saved/);
+    expect(screen.queryByRole('button', { name: 'Save anyway' })).not.toBeInTheDocument();
+    expect(sendEmailLink).not.toHaveBeenCalled();
+  });
 });

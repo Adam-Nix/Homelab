@@ -25,6 +25,11 @@ export const messages = {
     draft: (count: number) =>
       `We added the ${plural(count, { one: 'app', other: 'apps' })} you picked before signing up.`,
     draftFailed: 'The apps you picked before signing up aren’t in your rack yet.',
+    noteKept: (name: string) => `${name} kept the note it had, so the one you typed before is not on it.`,
+    noteNow: (note: string) => `On it now: ${note}`,
+    noteTyped: (note: string) => `You typed: ${note}`,
+    noteUse: (name: string) => `Use the typed note for ${name}`,
+    noteDrop: (name: string) => `Let the typed note for ${name} go`,
     draftRetry: 'Try adding them again',
     draftNote: (name: string) => `Note for ${name}`,
     draftAsTheyAre: 'Save the notes as they are',

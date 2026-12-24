@@ -6,6 +6,9 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { AppearanceSection } from '../settings/AppearanceSection';
 import { NotificationsSection } from '../settings/NotificationsSection';
 import { VisibilitySection } from '../settings/VisibilitySection';
+import { DataSection } from '../settings/DataSection';
+import { SignOutSection } from '../settings/SignOutSection';
+import { HardwareStep } from '../welcome/HardwareStep';
 import { DeleteSection } from '../settings/DeleteSection';
 import { ProfileSection } from '../settings/ProfileSection';
 import { JoinPage } from '../invite/JoinPage';
@@ -69,6 +72,28 @@ describe('before the script is ready', () => {
     const fields = [...served(element).querySelectorAll('input')];
     expect(fields.length).toBeGreaterThan(0);
     for (const field of fields) expect(field.closest('fieldset[disabled]')).not.toBeNull();
+  });
+
+  it.each([
+    ['sign in', <SignInPage key="in" />],
+    ['sign up', <SignUpPage key="up" />],
+    ['profile', <ProfileSection key="profile" settings={settings} />],
+    ['delete account', <DeleteSection key="delete" handle="ada" onDeleted={() => undefined} />],
+    ['hardware', <HardwareStep key="hw" rack={{ hardware: [] } as never} formId="f" onSave={vi.fn()} />],
+  ])('%s takes no typing that would then be wiped', (_, element) => {
+    const page = served(element);
+    const fields = [...page.querySelectorAll('input, textarea')];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) expect(field.hasAttribute('readonly')).toBe(true);
+    for (const list of page.querySelectorAll('select')) expect(list.disabled).toBe(true);
+  });
+
+  it.each([
+    ['Sign out', <SignOutSection key="out" onSignedOut={() => undefined} />],
+    ['Download my data', <DataSection key="data" />],
+  ])('“%s” cannot be pressed to no effect', (name, element) => {
+    const button = [...served(element).querySelectorAll('button')].find((one) => one.textContent === name);
+    expect(button?.disabled).toBe(true);
   });
 
   it('says an invite code does not work, in the page itself', () => {

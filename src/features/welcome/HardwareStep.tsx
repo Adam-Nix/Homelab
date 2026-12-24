@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from 'react';
 import { type HardwareKind, type HostSystem, type MyRack } from '~/api/contract/racks';
 import { SelectField, TextField } from '~/components/Field';
+import { useHydrated } from '~/components/hydration';
 import { hardwareNames, systemNames } from '~/messages/vocabulary';
 import { optionalNumber } from './hardware-input';
 import { messages } from './messages';
@@ -29,6 +30,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
   const [memory, setMemory] = useState(first?.memoryGb?.toString() ?? '');
   const [storage, setStorage] = useState(first?.storageTb?.toString() ?? '');
   const [tried, setTried] = useState(false);
+  const hydrated = useHydrated();
   const memoryGb = optionalNumber(memory, 1, 4096, true);
   const storageTb = optionalNumber(storage, 0, 10_000, false);
 
@@ -52,6 +54,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
         <SelectField
           label={text.kind}
           value={kind}
+          disabled={!hydrated}
           // The options are exactly the contract's kinds.
           onChange={(event) => setKind(event.target.value as HardwareKind)}
         >
@@ -64,6 +67,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
         <SelectField
           label={text.system}
           value={system}
+          disabled={!hydrated}
           // The options are exactly the contract's systems.
           onChange={(event) => setSystem(event.target.value as HostSystem)}
         >
@@ -78,6 +82,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           name="memory"
           inputMode="numeric"
           value={memory}
+          readOnly={!hydrated}
           onChange={(event) => setMemory(event.target.value)}
           error={tried && memoryGb === undefined ? text.memoryError : null}
         />
@@ -86,6 +91,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
           name="storage"
           inputMode="decimal"
           value={storage}
+          readOnly={!hydrated}
           onChange={(event) => setStorage(event.target.value)}
           error={tried && storageTb === undefined ? text.storageError : null}
         />

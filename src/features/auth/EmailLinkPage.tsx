@@ -14,11 +14,18 @@ import { useEnter } from './session-change';
 
 const text = messages.link;
 
-/** How many changes only this device has. Null until it has been counted. */
+/** How many changes only this device has, kept up to date. Null until it has been counted. */
 function useWaiting() {
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
-    void import('~/offline/private-data').then(async ({ countWaiting }) => setCount(await countWaiting()));
+    const read = async () => {
+      const { countWaiting } = await import('~/offline/private-data');
+      setCount(await countWaiting());
+    };
+    void read();
+    // Another tab, or the sending in this one, can change it while the page is open.
+    const again = setInterval(() => void read(), 1000);
+    return () => clearInterval(again);
   }, []);
   return count;
 }
@@ -73,9 +80,7 @@ export function EmailLinkPage() {
       <div className={styles.column}>
         <div className={styles.panel}>
           {person && <p className={styles.strong}>{text.signedIn(person.displayName)}</p>}
-          {Boolean(waiting) && (
-            <Hint tone="warning">{person ? text.ownKept : text.waiting(waiting ?? 0)}</Hint>
-          )}
+          {Boolean(waiting) && <Hint tone="warning">{text.waiting(waiting ?? 0)}</Hint>}
           <Button
             look="main"
             icon="key"

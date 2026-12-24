@@ -13,6 +13,7 @@ import { ProblemHint } from '../auth/ProblemHint';
 import { addInputFor } from '../add-app/custom-app';
 import { DraftHeld } from './DraftHeld';
 import { messages } from './messages';
+import { UnwrittenNotes } from './UnwrittenNotes';
 import { useDraftImport } from './use-draft-import';
 import styles from './welcome.module.css';
 
@@ -62,7 +63,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   const [said, setSaid] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
-  const draft = useDraftImport(mine.edit);
+  const draft = useDraftImport(mine.edit, mine.rack.owner.handle);
   const addedNote = useRef<HTMLDivElement>(null);
   const { added, stuck } = draft;
   const wasStuck = useRef(false);
@@ -126,6 +127,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
         </div>
       )}
       {draft.stuck && <DraftHeld draft={draft} />}
+      <UnwrittenNotes draft={draft} onChosen={() => addedNote.current?.focus()} />
       {loading && (
         <Skeleton label={text.loading}>
           <Bone size="unit" />

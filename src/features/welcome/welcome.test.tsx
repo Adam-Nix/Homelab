@@ -40,6 +40,7 @@ function open(
   items: AppRef[] = [],
   path = '/welcome',
   save?: () => Promise<{ status: 'saved'; rack: MyRack }>,
+  noted?: string,
 ) {
   const rack = {
     owner: { handle: 'jo', displayName: 'Jo', sample: false, bio: '', joinedAt: '2026-01-01T00:00:00Z' },
@@ -50,7 +51,7 @@ function open(
     stopped: [],
   } as unknown as MyRack;
   // Enough of the real thing: what is added shows, and an app already there is passed by.
-  let now = rack;
+  let now = noted ? { ...rack, items: [{ ...item(jellyfin), note: noted }] } : rack;
   const put = (of: AppRef, note = '') =>
     now.items.some((one) => one.app.id === of.id)
       ? now
@@ -175,14 +176,45 @@ describe('first run', () => {
     expect(readDraft()).toBeNull();
   });
 
-  it('keeps the draft when a note could not go beside the one already written', async () => {
-    draft('From before');
-    const rack = { items: [{ ...item(jellyfin), note: 'Another' }] } as unknown as MyRack;
-    open([], '/welcome', () => Promise.resolve({ status: 'saved', rack }));
-    await vi.waitFor(() => expect(edit).toHaveBeenCalled());
-    await act(() => Promise.resolve());
+  it('shows a note its app had no room for, and can use it', async () => {
+    saveDraft({ finish: 'charcoal', items: [{ app: jellyfin, note: 'Typed before' }] });
+    open([], '/welcome', undefined, 'Written since');
+    expect(await screen.findByText(/^Jellyfin kept the note it had/)).toBeVisible();
+    expect(screen.getByText('You typed: Typed before')).toBeVisible();
     expect(readDraft()).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Use the typed note for Jellyfin' }));
+    expect(edit).toHaveBeenLastCalledWith({
+      kind: 'note',
+      itemId: 'item-Jellyfin',
+      note: 'Typed before',
+      acceptPrivacyWarning: true,
+    });
+    expect(readDraft()).toBeNull();
+    expect(screen.queryByText(/kept the note it had/)).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveTextContent(/^We added the 1 app/);
+  });
+
+  it('can let the typed note go', async () => {
+    draft('Typed before');
+    open([], '/welcome', undefined, 'Written since');
+    await userEvent.click(await screen.findByRole('button', { name: 'Let the typed note for Jellyfin go' }));
     expect(edit).toHaveBeenCalledTimes(1);
+    expect(readDraft()).toBeNull();
+  });
+
+  it('does not offer one person’s draft to the next', async () => {
+    saveDraft({ finish: 'charcoal', items: [{ app: jellyfin, note: 'Theirs' }], owner: 'someone-else' });
+    open();
+    await screen.findByRole('button', { name: 'Jellyfin' });
+    expect(edit).not.toHaveBeenCalled();
+    expect(readDraft()?.owner).toBe('someone-else');
+  });
+
+  it('marks a held draft as this person’s', async () => {
+    draft('Reach it on 192.168.1.10');
+    open();
+    await screen.findByRole('textbox', { name: 'Note for Jellyfin' });
+    expect(readDraft()?.owner).toBe('jo');
   });
 
   it('offers the three choices by the names the editor uses', async () => {
