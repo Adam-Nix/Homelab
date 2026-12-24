@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '~/components/Button';
+import { Hint } from '~/components/Notice';
+import { Time } from '~/components/Time';
+import styles from './auth.module.css';
+import { describeError } from './describe-error';
+import { messages } from './messages';
+import { PracticeMode } from './PracticeMode';
+import type { useEmailLink } from './use-email-link';
+
+const text = messages.sent;
+/** Long enough for the first message to arrive before someone asks for another. */
+const resendAfter = 30_000;
+
+interface EmailSentProps {
+  send: ReturnType<typeof useEmailLink>;
+  sent: NonNullable<ReturnType<typeof useEmailLink>['sent']>;
+  onChangeAddress: () => void;
+}
+
+export function EmailSent({ send, sent, onChangeAddress }: EmailSentProps) {
+  const [ready, setReady] = useState(false);
+  const [resent, setResent] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setReady(true), resendAfter);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  return (
+    <>
+      <div className={styles.panel}>
+        <h2 ref={heading} tabIndex={-1}>
+          {text.title}
+        </h2>
+        <p>
+          {text.to} <span className={styles.strong}>{sent.input.email}</span>.
+        </p>
+        <p>
+          {text.lasts} <Time iso={sent.expiresAt} format="time" />.
+        </p>
+        <div className={styles.row}>
+          <Button
+            busy={send.isPending}
+            aria-disabled={!ready || undefined}
+            onClick={() => {
+              if (!ready) return;
+              setResent(false);
+              send.mutate(sent.input, {
+                onSuccess: () => {
+                  setResent(true);
+                  setReady(false);
+                },
+              });
+            }}
+          >
+            {text.again}
+          </Button>
+          <Button look="plain" onClick={onChangeAddress}>
+            {text.change}
+          </Button>
+        </div>
+        <p role="status" className={styles.status}>
+          {resent ? text.resent : !ready && text.wait}
+        </p>
+        {send.error && <Hint tone="error">{describeError(send.error)}</Hint>}
+      </div>
+      {sent.link !== undefined && <PracticeMode link={sent.link} />}
+    </>
+  );
+}

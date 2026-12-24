@@ -1,0 +1,83 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--s5) var(--s6);
+    align-items: start;
+    max-inline-size: 66rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s3);
+    max-inline-size: var(--measure);
+  }
+
+  .big {
+    font-size: var(--text-l);
+    line-height: 1.45;
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--s4);
+    align-content: start;
+    justify-items: start;
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .panel > div {
+    justify-self: stretch;
+  }
+
+  .side {
+    display: grid;
+    gap: var(--s4);
+    align-content: start;
+  }
+
+  .count {
+    font-size: var(--text-xl);
+    font-stretch: var(--width-label);
+    font-weight: var(--weight-label);
+  }
+
+  /* Two faceplates in the real finish colours. */
+  .finishes {
+    display: grid;
+    gap: var(--s2);
+    max-inline-size: 22rem;
+    padding: var(--s2);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner-metal);
+  }
+
+  .finish {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--rack-outline);
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    color: var(--unit-ink);
+    font-weight: var(--weight-strong);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
+  }
+
+  @container main (inline-size >= 52rem) {
+    .page {
+      grid-template-columns: minmax(0, 34rem) minmax(0, 24rem);
+    }
+
+    .head {
+      grid-column: 1 / -1;
+    }
+  }
+}

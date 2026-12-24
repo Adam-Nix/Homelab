@@ -1,0 +1,116 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--s4);
+    max-inline-size: 66rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .progress {
+    font-weight: var(--weight-strong);
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--s4);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .narrow {
+    max-inline-size: 36rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s2);
+  }
+
+  .pick {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: var(--target);
+    block-size: 100%;
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--edge);
+    border-radius: var(--corner-metal);
+    background: none;
+    font-weight: var(--weight-strong);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .pick:hover {
+    border-color: var(--ink);
+  }
+
+  /* Picked apps look like a unit that is in the rack. */
+  .pick[aria-pressed='true'] {
+    border-color: var(--unit-face);
+    background: var(--unit-face);
+    color: var(--unit-ink);
+  }
+
+  .pick[aria-busy='true'] {
+    cursor: progress;
+    border-style: dashed;
+  }
+
+  .pick span {
+    flex: 1;
+  }
+
+  .pick small {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+  }
+
+  .pick[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .more {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+  }
+
+  .more > div {
+    inline-size: 100%;
+  }
+
+  .rack {
+    inline-size: 100%;
+    max-inline-size: 30rem;
+  }
+
+  @media (forced-colors: active) {
+    .pick[aria-pressed='true'] {
+      border-color: Highlight;
+      border-width: 4px;
+    }
+  }
+}
+
+@layer components {
+  .panelFields {
+    display: grid;
+    gap: var(--s4);
+  }
+}
