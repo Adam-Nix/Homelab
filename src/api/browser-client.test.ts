@@ -39,3 +39,21 @@ it('never sends a change as someone else', async () => {
   await expect(result).rejects.toMatchObject({ problem: { status: 403 } });
   expect(changes()).toHaveLength(1);
 });
+
+it('keeps its token when a saved session, which has none, is read', async () => {
+  const sent: Request[] = [];
+  vi.stubGlobal('fetch', (request: Request) => {
+    sent.push(request);
+    return Promise.resolve(Response.json({ people: [], apps: [] }));
+  });
+  const saved = vi.fn();
+  window.addEventListener('app:saved', saved);
+  vi.resetModules();
+  const { browserApi, setRequestSession } = await import('./browser-client');
+  setRequestSession(session('ada', 'working'));
+  setRequestSession(session('ada', ''));
+  await (await browserApi()).followPerson({ params: { handle: 'mara' } });
+  expect(sent[0]?.headers.get('X-CSRF-Token')).toBe('working');
+  expect(saved).toHaveBeenCalledOnce();
+  window.removeEventListener('app:saved', saved);
+});

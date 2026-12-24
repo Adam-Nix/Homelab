@@ -1,0 +1,8 @@
+@layer components {
+  .push {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+    max-inline-size: var(--measure);
+  }
+}

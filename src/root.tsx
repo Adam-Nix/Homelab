@@ -29,8 +29,9 @@ import { LocaleContext } from '~/components/Time';
 import { ToastProvider } from '~/components/Toasts';
 import { env } from '~/env.server';
 import { DevPanel } from '~/features/dev-panel/DevPanel';
-import { useAccountGuard } from '~/offline/use-account-guard';
 import { useShortcuts } from '~/features/pages/use-shortcuts';
+import { PwaRoot } from '~/features/pwa/PwaRoot';
+import { useAccountGuard } from '~/offline/use-account-guard';
 import type { Route } from './+types/root';
 
 function pickLocale(header: string | null) {
@@ -153,7 +154,10 @@ function Providers({ children }: { children: ReactNode }) {
           <ToastProvider>
             <KeepRequestSession />
             <Watchers />
-            <Shell>{children}</Shell>
+            <Shell>
+              <PwaRoot />
+              {children}
+            </Shell>
             <DevPanel />
           </ToastProvider>
         </PreferencesProvider>

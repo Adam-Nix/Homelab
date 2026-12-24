@@ -1,0 +1,93 @@
+@layer components {
+  .update {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
+    margin-block-end: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  .update p {
+    flex: 1 1 14rem;
+    font-weight: var(--weight-strong);
+  }
+
+  @container (inline-size < 22em) {
+    .update button {
+      flex: 1 1 100%;
+    }
+  }
+
+  /* Above the bottom navigation, over the page, so that nothing moves when it arrives. */
+  .update[data-update-bar='fixed'] {
+    position: fixed;
+    z-index: 15;
+    inset-block-end: var(--bar-block-end);
+    inset-inline: 0;
+    margin: 0;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left))
+      max(var(--gutter), env(safe-area-inset-right));
+    border-width: 2px 0 0;
+    border-radius: 0;
+  }
+
+  /* Room to scroll, so the bar never sits on top of what has focus or ends the page. */
+  :global(:root:has([data-update-bar='fixed'])) {
+    --update-size: 9rem;
+
+    scroll-padding-block-end: calc(var(--bar-block-end) + var(--update-size) + var(--s2));
+  }
+
+  :global(:root:has([data-update-bar='fixed']) body) {
+    padding-block-end: var(--update-size);
+  }
+
+  @media (width >= 48rem) {
+    /* Beside the rail, not over it. */
+    .update[data-update-bar='fixed'] {
+      inset-inline-start: 7rem;
+      padding-block-end: calc(var(--s2) + env(safe-area-inset-bottom));
+    }
+
+    :global(:root:has([data-update-bar='fixed'])) {
+      --update-size: 5rem;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .update[data-update-bar='fixed'] {
+      inset-inline-start: 14rem;
+    }
+  }
+
+  .savedPage,
+  .offline {
+    display: flex;
+    gap: var(--s2);
+    align-items: flex-start;
+    margin-block-end: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 2px dashed var(--ink);
+    font-size: var(--text-s);
+  }
+
+  .savedPage {
+    display: none;
+  }
+
+  .savedPage svg {
+    flex: none;
+    margin-block-start: 0.2em;
+  }
+
+  /* The worker marks a page it serves from a copy. A saved rack already says so itself. */
+  :global(:root:has(meta[name='saved-at']):not(:has([data-saved-copy]))) .savedPage {
+    display: flex;
+  }
+}

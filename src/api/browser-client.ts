@@ -9,6 +9,8 @@ const owners = new Map<string, string | undefined>();
 
 /** Called whenever the session is read. Changes are sent with its token. */
 export function setRequestSession(next: Pick<Session, 'csrfToken' | 'person'>) {
+  // A session read from a saved copy has no token. It must not replace a working one.
+  if (!next.csrfToken && next.person?.handle === session?.person?.handle) return;
   session = next;
   owners.set(next.csrfToken, next.person?.handle);
 }
@@ -39,6 +41,13 @@ async function loadClientTwice() {
   }
 }
 
+async function send(request: Request) {
+  const response = await fetch(request);
+  // Tells the unsaved-typing guard that what was sent is now kept.
+  if (request.method !== 'GET' && response.ok) window.dispatchEvent(new Event('app:saved'));
+  return response;
+}
+
 /**
  * The client and the contract it checks against load on first use. A page
  * that arrives as finished HTML does not need them to become interactive.
@@ -48,7 +57,7 @@ export function browserApi(): Promise<ApiClient> {
     ({ createHttpClient }) =>
       createHttpClient({
         baseUrl: `${location.origin}/v1`,
-        fetch: (request) => fetch(request),
+        fetch: send,
         csrfToken: () => session?.csrfToken ?? null,
         renewCsrfToken,
       }),
@@ -69,7 +78,7 @@ export async function pinnedApi(csrfToken: string): Promise<ApiClient> {
   const { createHttpClient } = await loadClientTwice();
   return createHttpClient({
     baseUrl: `${location.origin}/v1`,
-    fetch: (request) => fetch(request),
+    fetch: send,
     csrfToken: () => csrfToken,
   });
 }

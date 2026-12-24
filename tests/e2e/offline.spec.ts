@@ -1,0 +1,357 @@
+import { type Page, expect } from '@playwright/test';
+import {
+  goOffline,
+  holdingProxy,
+  openControlled,
+  savedEntries,
+  savedPaths,
+  signIn,
+  signOut,
+  test,
+} from './pwa-server';
+
+const privateOnes = async (page: Parameters<typeof savedEntries>[0]) =>
+  (await savedEntries(page)).filter(
+    ({ cache }) => cache.startsWith('private-') && cache !== 'private-account',
+  );
+
+test('a rack you looked at opens with no connection and says it is a saved copy', async ({
+  page,
+  context,
+  own,
+}) => {
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
+  await goOffline(context, own);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByText('You’re offline. Some pages won’t open')).toBeVisible();
+  await page.getByRole('button', { name: /Immich/ }).click();
+  await expect(page).toHaveURL(/app=/);
+});
+
+const savedLine = 'You’re looking at a page saved on this device on';
+
+test('a saved page says so until you move on, and a fresh one never does', async ({ page, context, own }) => {
+  // A device clock running fast says nothing about where a page came from.
+  await page.addInitScript(() => {
+    const later = performance.timeOrigin + 600_000;
+    Object.defineProperty(performance, 'timeOrigin', { get: () => later });
+  });
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+  await expect(page.getByText(savedLine)).toBeHidden();
+  await expect.poll(() => savedPaths(page)).toContain('private-rack-pages /@mara');
+  await goOffline(context, own);
+
+  await page.reload();
+  await expect(page.getByText(savedLine)).toBeVisible();
+  await expect(page.locator('head meta[name="saved-at"]')).toHaveCount(1);
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();
+  await expect(page).toHaveURL('/help');
+  await expect(page.getByText(savedLine)).toBeHidden();
+});
+
+test('a saved rack says it is a copy only once', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
+  await goOffline(context, own);
+  // Old enough that the rack is asked for again, and answered from the copy.
+  await page.addInitScript(() => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 120_000;
+  });
+  await page.reload();
+  await expect(page.getByText('You’re looking at a saved copy from')).toBeVisible();
+  const said = page.getByText(/saved copy|page saved on this device|out of date/);
+  await expect(said.filter({ visible: true })).toHaveCount(1);
+});
+
+test('the offline page knows you are signed in', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/session');
+  await goOffline(context, own);
+  await page.goto('/want-to-try');
+  await expect(page).toHaveURL(/\/offline/);
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+  ).toBeVisible();
+});
+
+test('an unknown page offline opens the offline page, which leads to saved racks', async ({
+  page,
+  context,
+  own,
+}) => {
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
+  await goOffline(context, own);
+
+  await page.goto('/about');
+  await expect(page).toHaveURL('/offline?from=%2Fabout');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Without a connection');
+  await expect(page.getByRole('link', { name: 'Try that page again' })).toHaveAttribute('href', '/about');
+
+  await page.getByRole('link', { name: 'Mara', exact: false }).first().click();
+  await expect(page).toHaveURL('/@mara');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mara’s rack');
+});
+
+test('your own rack is saved once you are signed in, before you open it', async ({ page }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+});
+
+test('signing out clears everything kept about you', async ({ page }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.goto('/@mara');
+  await expect.poll(async () => (await privateOnes(page)).length).toBeGreaterThan(2);
+
+  await signOut(page);
+  expect(await privateOnes(page)).toEqual([]);
+});
+
+test('one account never gets another’s saved copy', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await page.evaluate(() => fetch('/v1/me/settings'));
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/settings');
+
+  // Signing in over the top, without signing out first.
+  await signIn(page, 'rowan');
+  const left = await privateOnes(page);
+  expect(left.filter(({ body }) => body.includes('mara@example.test'))).toEqual([]);
+  expect(left.map((one) => one.path)).not.toContain('/v1/me/settings');
+
+  await goOffline(context, own);
+  const settings = await page.evaluate(() =>
+    fetch('/v1/me/settings').then(
+      (response) => response.text(),
+      () => 'no answer',
+    ),
+  );
+  expect(settings).toBe('no answer');
+});
+
+test('a reply that arrives after signing out is not kept', async ({ page, own }) => {
+  const proxy = await holdingProxy(own.url);
+  await openControlled(page, `${proxy.url}/help`);
+  await signIn(page, 'mara');
+  const answered = proxy.hold('/v1/me/settings');
+  await page.evaluate(() => {
+    // Kept on the page, so the test can wait for the late reply.
+    Object.assign(window, { late: fetch('/v1/me/settings').then((response) => response.status) });
+  });
+  const deliver = await answered;
+  await signOut(page);
+  deliver();
+  // The page is given the reply, a real one made while signed in.
+  expect(await page.evaluate(() => (window as unknown as { late: Promise<number> }).late)).toBe(200);
+  await page.waitForTimeout(500);
+  expect((await savedPaths(page)).join()).not.toContain('/v1/me/settings');
+  proxy.close();
+});
+
+test('secrets, sign-in addresses and errors are never kept', async ({ page }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'rowan');
+  for (const address of [
+    '/auth/email?token=abcdefghijkl',
+    '/@mara?key=abc',
+    '/@nobody-here',
+    '/moderation',
+  ]) {
+    await page.goto(address);
+  }
+  await page.evaluate(async () => {
+    for (const address of [
+      '/v1/moderation/reports',
+      '/v1/me/export',
+      '/v1/push/key',
+      '/v1/racks/nobody-here',
+    ]) {
+      await fetch(address);
+    }
+  });
+  await page.goto('/help');
+  const paths = (await savedPaths(page)).join('\n');
+  expect(paths).not.toMatch(/token=|key=|nobody-here|moderation|export|push|\/v1\/auth|\/v1\/mock/);
+});
+
+/** A change made from inside the page, with the session’s token and the rack’s version. */
+const change = (page: Page, method: string, path: string, body?: unknown) =>
+  page.evaluate(
+    async ([verb, address, sent]) => {
+      const { csrfToken } = (await (await fetch('/v1/session')).json()) as { csrfToken: string };
+      const headers: Record<string, string> = {
+        'X-CSRF-Token': csrfToken,
+        'Content-Type': 'application/json',
+      };
+      if (address.startsWith('/v1/me/rack')) {
+        headers['If-Match'] = (await fetch('/v1/me/rack')).headers.get('ETag') ?? '';
+      }
+      try {
+        const response = await fetch(address, { method: verb, headers, body: sent ?? null });
+        return response.status;
+      } catch {
+        return 0;
+      }
+    },
+    [method, path, body === undefined ? undefined : JSON.stringify(body)] as const,
+  );
+
+test('the offline page never links away from the site', async ({ page }) => {
+  await page.goto('/offline?from=%2F..%2F%2Fevil.example%2Flogin');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Without a connection');
+  await expect(page.locator('a[href*="evil.example"]')).toHaveCount(0);
+});
+
+test('a late session reply does not bring back a signed-out session', async ({ page, own }) => {
+  const proxy = await holdingProxy(own.url);
+  await openControlled(page, `${proxy.url}/help`);
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  // Read first: the next session answer is the one that is held back.
+  const { csrfToken } = await page.evaluate(
+    async () => (await (await fetch('/v1/session')).json()) as { csrfToken: string },
+  );
+  const answered = proxy.hold('/v1/session');
+  await page.evaluate(async () => {
+    (await navigator.serviceWorker.ready).active?.postMessage({ type: 'check-account' });
+  });
+  const deliver = await answered;
+  await page.evaluate(async (token) => {
+    await fetch('/v1/session', { method: 'DELETE', headers: { 'X-CSRF-Token': token } });
+  }, csrfToken);
+  deliver();
+  await page.waitForTimeout(800);
+  expect((await savedEntries(page)).filter(({ body }) => body.includes('"handle":"mara"'))).toEqual([]);
+  proxy.close();
+});
+
+test('no saved copy holds the token that guards changes', async ({ page }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/session');
+  await page.goto('/about');
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /about');
+  const token = await page.evaluate(
+    async () => ((await (await fetch('/v1/session')).json()) as { csrfToken: string }).csrfToken,
+  );
+  expect(token.length).toBeGreaterThan(10);
+  const holding = (await savedEntries(page)).filter(({ body }) => body.includes(token));
+  expect(holding.map((one) => one.path)).toEqual([]);
+});
+
+test('a rack made private leaves a visitor’s device', async ({ page, context, own, browser }) => {
+  const owner = await (await browser.newContext({ baseURL: own.url })).newPage();
+  await openControlled(owner, '/help');
+  await signIn(owner, 'mara');
+
+  await openControlled(page, '/help');
+  await page.goto('/@mara');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/mara');
+  const first = async () =>
+    (await savedEntries(page)).find((one) => one.path === '/v1/racks/mara')?.body ?? '';
+  const before = await first();
+
+  // A change by the owner reaches the saved data on the next visit.
+  expect(await change(owner, 'PATCH', '/v1/me/rack', { finish: 'beige' })).toBe(200);
+  await page.reload();
+  await expect.poll(first).not.toBe(before);
+
+  expect(await change(owner, 'PATCH', '/v1/me/rack', { visibility: 'private' })).toBe(200);
+  await page.reload();
+  await expect.poll(async () => (await savedPaths(page)).join()).not.toMatch(/mara/);
+  await goOffline(context, own);
+  await page.goto('/offline');
+  await expect(page.getByText('No racks are saved on this device yet.')).toBeVisible();
+  await owner.context().close();
+});
+
+test('with storage full, changes and signing out still answer', async ({ page, context }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
+  const devtools = await context.newCDPSession(page);
+  await devtools.send('Storage.overrideQuotaForOrigin', {
+    origin: new URL(page.url()).origin,
+    quotaSize: 1,
+  });
+  const read = (path: string) =>
+    page.evaluate(
+      (address) =>
+        fetch(address).then(
+          (r) => r.status,
+          () => 0,
+        ),
+      path,
+    );
+  expect(await read('/v1/session')).toBe(200);
+  expect(await change(page, 'PATCH', '/v1/me/rack', { finish: 'beige' })).toBe(200);
+  expect(await change(page, 'DELETE', '/v1/session')).toBe(204);
+});
+
+test('a slow network never shows the state before your own change', async ({ page, own }) => {
+  const proxy = await holdingProxy(own.url);
+  await openControlled(page, `${proxy.url}/help`);
+  await signIn(page, 'mara');
+  await page.reload();
+  const read = (path: string) => page.evaluate(async (a) => (await fetch(a)).text(), path);
+  await read('/v1/me/settings');
+  await read('/v1/racks/rowan');
+  await expect.poll(() => savedPaths(page)).toContain('private-racks /v1/racks/rowan');
+
+  expect(await change(page, 'PATCH', '/v1/me/settings', { notifications: { followed: false } })).toBe(200);
+  expect(await change(page, 'PUT', '/v1/me/following/people/rowan')).toBe(200);
+  proxy.slow('/v1/me/settings', 6000);
+  proxy.slow('/v1/racks/rowan', 6000);
+  expect(await read('/v1/me/settings')).toContain('"followed":false');
+  expect(await read('/v1/racks/rowan')).toContain('"isFollowing":true');
+  proxy.close();
+});
+
+test('an invite code is neither kept nor repeated', async ({ page, context, own }) => {
+  await openControlled(page, '/help');
+  await page.goto('/join/SECRETCODE1');
+  await page.goto('/help');
+  expect((await savedPaths(page)).join()).not.toContain('SECRETCODE1');
+  await goOffline(context, own);
+  await page.goto('/join/SECRETCODE1');
+  await expect(page).toHaveURL('/offline');
+});
+
+test('the page can ask the worker to forget, and hears back', async ({ page }) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
+  const confirmed = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = ({ data }) => resolve(data);
+        setTimeout(() => resolve('no reply'), 2000);
+        navigator.serviceWorker.controller?.postMessage({ type: 'forget-account' }, [port2]);
+      }),
+  );
+  expect(confirmed).toBe(true);
+  expect((await privateOnes(page)).map((one) => one.path)).toEqual([]);
+});

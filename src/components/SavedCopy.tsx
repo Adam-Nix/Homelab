@@ -7,7 +7,7 @@ import { Time } from './Time';
 export function SavedCopy({ savedAt }: { savedAt: string | null }) {
   if (!savedAt) return null;
   return (
-    <p className={styles.saved} role="status">
+    <p className={styles.saved} role="status" data-saved-copy>
       <Icon name="offline" size="s" />
       <span>
         {messages.savedCopy} <Time iso={savedAt} format="full" />.
