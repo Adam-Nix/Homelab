@@ -1,5 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { browserApi } from '~/api/browser-client';
+import { ApiError } from '~/api/errors';
 import type { Settings } from '~/api/contract/account';
 import { keys } from '~/api/queries';
 import { Button } from '~/components/Button';
@@ -12,6 +14,21 @@ import { messages } from './messages';
 import { Section, Status } from './Section';
 
 const text = messages.signIn;
+
+/**
+ * With the session gone the handle looks taken by someone else (409), so the
+ * service is asked who is here before anything is said.
+ */
+async function endedSession(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  try {
+    const { data } = await (await browserApi()).getSession();
+    if (data.person) return null;
+  } catch {
+    return null;
+  }
+  return new ApiError({ type: 'about:blank', title: 'Signed out', status: 401 });
+}
 
 export function SignInSection({ settings }: { settings: Settings }) {
   const client = useQueryClient();
@@ -31,7 +48,7 @@ export function SignInSection({ settings }: { settings: Settings }) {
     } catch (error) {
       if (wasCancelled(error)) setState({ said: text.cancelled });
       else if (alreadyRegistered(error)) setState({ said: text.already });
-      else setState({ error });
+      else setState({ error: (await endedSession(error)) ?? error });
     }
   }
 

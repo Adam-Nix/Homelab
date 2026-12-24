@@ -3,9 +3,11 @@ import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { Choice } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
+import { Hint } from '~/components/Notice';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
 import { PublicCaution } from '../privacy-check/PublicCaution';
+import { SignInToSend } from '../privacy-check/SignInToSend';
 import { CopyField } from '../rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
 import { messages } from './messages';
@@ -15,7 +17,9 @@ import styles from './settings.module.css';
 const text = messages.visibility;
 
 export function VisibilitySection() {
-  const { rack, edit, keptAfterReload } = useMyRack();
+  const { rack, edit, keptAfterReload, queued, signInNeeded } = useMyRack();
+  // The screen already shows a waiting change as made. Others do not see it yet.
+  const unsent = queued.some((one) => one.kind === 'rack' && one.input.visibility !== undefined);
   const hydrated = useHydrated();
   const { origin } = useSite();
   const [chosen, setChosen] = useState(rack.visibility);
@@ -63,11 +67,12 @@ export function VisibilitySection() {
             }}
           />
           <PublicCaution
+            signInShown={signInNeeded}
             apps={rack.items.map((item) => item.app)}
             visibility={chosen}
             onLinkOnly={() => void linkOnly()}
           />
-          {rack.visibility === 'link' && (
+          {rack.visibility === 'link' && !unsent && (
             <CopyField
               label={text.linkLabel}
               value={`${origin}/@${rack.owner.handle}?key=${rack.linkKey}`}
@@ -80,9 +85,15 @@ export function VisibilitySection() {
           {text.save}
         </Button>
         <Status>
-          {state.said === 'saved' && messages.saved}
-          {state.said === 'waiting' && (keptAfterReload ? text.waiting : text.unkept)}
+          {unsent ? (keptAfterReload ? text.waiting : text.unkept) : state.said && messages.saved}
         </Status>
+        {signInNeeded && (
+          <div role="alert">
+            <Hint tone="warning">
+              <SignInToSend kept={keptAfterReload} />
+            </Hint>
+          </div>
+        )}
       </form>
     </Section>
   );

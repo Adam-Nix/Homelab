@@ -18,6 +18,7 @@ it('says, before and after saving, what switching to public would show', async (
       items: [{ app: { name: 'Tailscale', caution: 'remote-access' } }],
     },
     edit,
+    queued: [],
   } as unknown as ReturnType<typeof useMyRack>);
   renderScreen(<VisibilitySection />);
   expect(screen.queryByText(/Your rack is public/)).toBeNull();
@@ -29,4 +30,27 @@ it('says, before and after saving, what switching to public would show', async (
   await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
   expect(edit).toHaveBeenCalledWith({ kind: 'rack', input: { visibility: 'link' } });
   expect(screen.getByRole('radio', { name: /^Only people with the link/ })).toBeChecked();
+});
+
+const waitingFor = (signInNeeded: boolean) =>
+  vi.mocked(useMyRack).mockReturnValue({
+    rack: { owner: { handle: 'jo' }, visibility: 'link', linkKey: 'k', items: [] },
+    queued: [{ kind: 'rack', input: { visibility: 'link' } }],
+    keptAfterReload: true,
+    signInNeeded,
+    edit,
+  } as unknown as ReturnType<typeof useMyRack>);
+
+it('says others still see the old setting while a change waits, and offers no link yet', () => {
+  waitingFor(false);
+  renderScreen(<VisibilitySection />);
+  expect(screen.getByText(/others still see the old setting/)).toBeVisible();
+  expect(screen.queryByRole('textbox', { name: 'Your private link' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+});
+
+it('shows the way to sign in when the change waits for that', () => {
+  waitingFor(true);
+  renderScreen(<VisibilitySection />);
+  expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
