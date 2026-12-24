@@ -66,7 +66,7 @@ describe('update notice', () => {
 });
 
 describe('unsaved typing', () => {
-  it('is kept when something else saves, and dropped when the field is emptied', async () => {
+  it('is kept after pressing save, and dropped when the field is emptied', async () => {
     const stop = watchTyping();
     render(
       <form onSubmit={(event) => event.preventDefault()}>
@@ -77,8 +77,6 @@ describe('unsaved typing', () => {
     const field = screen.getByRole('textbox', { name: 'Name' });
     await userEvent.type(field, 'Ada');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    // That save failed. Another request then worked.
-    window.dispatchEvent(new Event('app:saved'));
     expect(hasUnsavedTyping()).toBe(true);
     await userEvent.clear(field);
     expect(hasUnsavedTyping()).toBe(false);

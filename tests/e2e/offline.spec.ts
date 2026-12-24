@@ -5,6 +5,7 @@ import {
   openControlled,
   savedEntries,
   savedPaths,
+  setOffline,
   signIn,
   signOut,
   test,
@@ -100,7 +101,7 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:account'))).toBe('mara');
 
   proxy.cut(true);
-  await context.setOffline(true);
+  await setOffline(context, true);
   await page.getByRole('button', { name: /Immich/ }).click();
   await page.getByRole('textbox', { name: 'Why I run it' }).fill('Written with no signal');
   await page.getByRole('button', { name: 'Save note' }).click();
@@ -125,7 +126,7 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   await page.goto(`${proxy.url}/never-opened`);
   await expect(page).toHaveURL(/\/offline/);
   proxy.cut(false);
-  await context.setOffline(false);
+  await setOffline(context, false);
   const onServer = () => page.evaluate(async () => (await fetch('/v1/me/rack')).text());
   await expect.poll(onServer).toContain('Written with no signal');
 
@@ -337,7 +338,8 @@ test('a rack made private leaves a visitor’s device', async ({ page, context, 
   await owner.context().close();
 });
 
-test('with storage full, changes and signing out still answer', async ({ page, context }) => {
+test('with storage full, changes and signing out still answer', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test shrink the storage.');
   await openControlled(page, '/help');
   await signIn(page, 'mara');
   await page.reload();

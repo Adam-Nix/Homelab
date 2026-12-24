@@ -82,10 +82,37 @@ export const test = base.extend<{ own: OwnServer }>({
   baseURL: async ({ own }, use) => use(own.url),
 });
 
+/**
+ * Tells every page whether there is a connection. Playwright's WebKit stops a
+ * page from opening at all when offline, before the service worker is asked, so
+ * there the page is only told so. The server has to be out of reach as well.
+ */
+export async function setOffline(context: BrowserContext, offline: boolean) {
+  if (context.browser()?.browserType().name() !== 'webkit') {
+    await context.setOffline(offline);
+    return;
+  }
+  const tell = (next: boolean) => {
+    if (next) sessionStorage.setItem('told-offline', 'yes');
+    else sessionStorage.removeItem('told-offline');
+    Object.defineProperty(Navigator.prototype, 'onLine', {
+      configurable: true,
+      get: () => sessionStorage.getItem('told-offline') === null,
+    });
+    window.dispatchEvent(new Event(next ? 'offline' : 'online'));
+  };
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', {
+      configurable: true,
+      get: () => sessionStorage.getItem('told-offline') === null,
+    });
+  });
+  for (const page of context.pages()) await page.evaluate(tell, offline);
+}
+
 export async function goOffline(context: BrowserContext, own: OwnServer) {
   await own.stop();
-  // Also tells the page it is offline.
-  await context.setOffline(true);
+  await setOffline(context, true);
 }
 
 /** Opens a page and waits for the worker to take charge of it. */
