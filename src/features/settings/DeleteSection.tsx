@@ -2,6 +2,7 @@ import { useHydrated } from '~/components/hydration';
 import { useMutation } from '@tanstack/react-query';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
+import { ApiError } from '~/api/errors';
 import { Button } from '~/components/Button';
 import { TextField } from '~/components/Field';
 import { ProblemHint } from '../auth/ProblemHint';
@@ -19,7 +20,17 @@ export function DeleteSection({ handle, onDeleted }: { handle: string; onDeleted
   const form = useRef<HTMLFormElement>(null);
   const hydrated = useHydrated();
   const remove = useMutation({
-    mutationFn: async () => (await browserApi()).deleteAccount({ body: { confirmHandle: handle } }),
+    mutationFn: async () => {
+      const api = await browserApi();
+      try {
+        await api.deleteAccount({ body: { confirmHandle: handle } });
+      } catch (error) {
+        // A refusal is an answer. Anything else may have deleted the account before the reply was lost.
+        if (error instanceof ApiError && error.status < 500) throw error;
+        const now = await api.getSession().catch(() => null);
+        if (!now || now.data.person) throw error;
+      }
+    },
     onSuccess: onDeleted,
   });
 

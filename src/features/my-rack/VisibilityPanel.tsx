@@ -2,14 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { browserApi } from '~/api/browser-client';
 import type { ApiResult } from '~/api/client';
-import { type MyRack, Visibility } from '~/api/contract/racks';
+import type { MyRack, Visibility } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
 import { useSite } from '~/app/site';
 import { Button } from '~/components/Button';
 import { Choice } from '~/components/Field';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { CopyField } from '~/features/rack/ShareDialog';
-import { visibilityNames } from '~/messages/vocabulary';
+import { visibilityOptions } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
 import { rackChangedElsewhere } from '~/offline/rack-changed';
 import styles from './panels.module.css';
@@ -37,11 +37,7 @@ export function VisibilityPanel({ state }: { state: MyRackState }) {
         legend={text.title}
         name="visibility"
         value={visibility}
-        options={Visibility.options.map((value) => ({
-          value,
-          label: visibilityNames[value],
-          hint: text.consequences[value],
-        }))}
+        options={visibilityOptions}
         onChange={(next) => void choose(next)}
       />
       <p role="status" className={styles.status}>

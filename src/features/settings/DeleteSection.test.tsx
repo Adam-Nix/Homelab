@@ -1,24 +1,21 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { browserApi } from '~/api/browser-client';
+import { OfflineError } from '~/api/errors';
 import { DeleteSection } from './DeleteSection';
+import { renderScreen } from '../../../tests/support/screen';
 
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
 
 const deleteAccount = vi.fn(() => Promise.resolve({ data: null }));
 const onDeleted = vi.fn();
 
-function open() {
+function open(calls: Record<string, unknown> = {}) {
   // Only the one call this form makes.
-  vi.mocked(browserApi).mockResolvedValue({ deleteAccount } as unknown as Awaited<
+  vi.mocked(browserApi).mockResolvedValue({ deleteAccount, ...calls } as unknown as Awaited<
     ReturnType<typeof browserApi>
   >);
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <DeleteSection handle="ada" onDeleted={onDeleted} />
-    </QueryClientProvider>,
-  );
+  renderScreen(<DeleteSection handle="ada" onDeleted={onDeleted} />);
   return userEvent.setup();
 }
 
@@ -40,5 +37,23 @@ describe('deleting the account', () => {
     await user.click(screen.getByRole('button', { name: 'Delete my account' }));
     expect(deleteAccount).toHaveBeenCalledWith({ body: { confirmHandle: 'ada' } });
     await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
+  });
+
+  const lose = async (person: unknown) => {
+    deleteAccount.mockRejectedValueOnce(new OfflineError('gone'));
+    const user = open({ getSession: () => Promise.resolve({ data: { person } }) });
+    await user.type(screen.getByRole('textbox', { name: 'Type ada to confirm' }), 'ada');
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }));
+  };
+
+  it('treats a lost reply as deleted when nobody is signed in any more', async () => {
+    await lose(null);
+    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
+  });
+
+  it('says the reply was lost while the account is still there', async () => {
+    await lose({ handle: 'ada' });
+    expect(await screen.findByText(/^You’re offline/)).toBeVisible();
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

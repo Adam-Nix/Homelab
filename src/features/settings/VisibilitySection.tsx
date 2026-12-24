@@ -6,9 +6,10 @@ import { useHydrated } from '~/components/hydration';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
 import { CopyField } from '../rack/ShareDialog';
-import { visibilityOptions } from '../welcome/visibility';
+import { visibilityOptions } from '~/messages/vocabulary';
 import { messages } from './messages';
 import { Section, Status } from './Section';
+import styles from './settings.module.css';
 
 const text = messages.visibility;
 
@@ -38,16 +39,18 @@ export function VisibilitySection() {
           void save();
         }}
       >
-        <Choice
-          legend={text.legend}
-          name="visibility"
-          value={chosen}
-          options={visibilityOptions}
-          onChange={(value) => {
-            setChosen(value);
-            setState({});
-          }}
-        />
+        <fieldset className={styles.fields} disabled={!hydrated}>
+          <Choice
+            legend={text.legend}
+            name="visibility"
+            value={chosen}
+            options={visibilityOptions}
+            onChange={(value) => {
+              setChosen(value);
+              setState({});
+            }}
+          />
+        </fieldset>
         {rack.visibility === 'link' && (
           <CopyField
             label={text.linkLabel}

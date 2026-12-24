@@ -19,7 +19,8 @@ export function Leaving({ why }: { why: Why }) {
 
   const clear = useCallback(async () => {
     setState('clearing');
-    if (why === 'deleted') clearDraft();
+    // Whoever uses this browser next is not to be offered what was picked here.
+    clearDraft();
     if (!(await clearAndLeave(client))) setState('failed');
     // A fresh page, so that nothing held in memory outlives the session.
     else if (why === 'signed-out') window.location.assign('/');

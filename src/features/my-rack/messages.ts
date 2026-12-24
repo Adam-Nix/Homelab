@@ -103,11 +103,6 @@ export const messages = {
   },
   visibility: {
     title: 'Who can see it',
-    consequences: {
-      public: 'Anyone can find it, follow it and compare it. It counts towards app figures.',
-      link: 'Only someone with your private link can read it. Nobody can follow or compare it.',
-      private: 'Only you. Anyone else is told there’s no rack here.',
-    },
     link: 'Your private link',
     copy: 'Copy private link',
     reset: 'Make a new private link',

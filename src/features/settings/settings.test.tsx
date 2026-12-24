@@ -5,6 +5,7 @@ import type { Settings } from '~/api/contract/account';
 import { ApiError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { clearPrivateData, countWaiting } from '~/offline/private-data';
+import { readDraft, saveDraft } from '../draft/draft-rack';
 import { answer, renderScreen } from '../../../tests/support/screen';
 import { DataSection } from './DataSection';
 import { Leaving } from './Leaving';
@@ -139,6 +140,12 @@ describe('signing out', () => {
     expect(await screen.findByText(/^You’re offline/)).toBeVisible();
     expect(onSignedOut).not.toHaveBeenCalled();
     expect(clearPrivateData).not.toHaveBeenCalled();
+  });
+
+  it('leaves no draft for whoever uses this browser next', async () => {
+    saveDraft({ finish: 'charcoal', items: [] });
+    renderScreen(<Leaving why="signed-out" />);
+    await vi.waitFor(() => expect(readDraft()).toBeNull());
   });
 
   it('says when something could not be removed, and tries again', async () => {

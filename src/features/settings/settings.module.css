@@ -27,18 +27,28 @@
 
   .sections {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     max-inline-size: 42rem;
   }
 
   .section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     justify-items: start;
-    padding: var(--s4) var(--s5);
+
+    /* Large text on a narrow screen needs the width more than the margin. */
+    padding: var(--s4) min(var(--s5), 5%);
+    overflow-wrap: anywhere;
     border-radius: var(--corner);
     background: var(--panel);
     scroll-margin-block-start: var(--s4);
+  }
+
+  .section button {
+    max-inline-size: 100%;
+    padding-inline: min(var(--s4), 5%);
   }
 
   .section > form,
@@ -70,6 +80,14 @@
   /* A short list of choices stays together beside a long one. */
   .choices > * {
     align-content: start;
+  }
+
+  /* Only there to switch its fields off together until the page is live. */
+  .fields {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
   .people {

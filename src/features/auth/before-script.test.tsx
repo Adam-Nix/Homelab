@@ -3,12 +3,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { AppearanceSection } from '../settings/AppearanceSection';
+import { NotificationsSection } from '../settings/NotificationsSection';
+import { VisibilitySection } from '../settings/VisibilitySection';
 import { DeleteSection } from '../settings/DeleteSection';
 import { ProfileSection } from '../settings/ProfileSection';
 import { JoinPage } from '../invite/JoinPage';
 import { SignInPage } from './SignInPage';
 import { SignUpPage } from './SignUpPage';
 
+vi.mock('~/offline/use-my-rack', () => ({
+  useMyRack: () => ({ rack: { visibility: 'private', items: [] }, edit: vi.fn() }),
+}));
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(() => new Promise(() => undefined)) }));
 
 /** The page as the server sends it, before any script has run. */
@@ -53,6 +59,16 @@ describe('before the script is ready', () => {
         expect(button.hasAttribute('disabled')).toBe(true);
       }
     }
+  });
+
+  it.each([
+    ['notifications', <NotificationsSection key="n" settings={settings} />],
+    ['appearance', <AppearanceSection key="a" />],
+    ['who can see the rack', <VisibilitySection key="v" />],
+  ])('%s cannot be changed, so that no click is lost', (_, element) => {
+    const fields = [...served(element).querySelectorAll('input')];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) expect(field.closest('fieldset[disabled]')).not.toBeNull();
   });
 
   it('says an invite code does not work, in the page itself', () => {
