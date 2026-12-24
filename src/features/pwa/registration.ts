@@ -74,6 +74,26 @@ export async function askToCheckAccount() {
 }
 
 /**
+ * Asks the worker to keep the page being shown, so that it opens with no
+ * connection however it was reached. Left until things have been quiet, and not
+ * done at all for someone saving data.
+ */
+export function keepThisPage() {
+  const { connection } = navigator as { connection?: { saveData?: boolean } }; // Not in every browser.
+  if (!('serviceWorker' in navigator) || connection?.saveData) return;
+  const path = location.pathname + location.search;
+  const ask = async () => {
+    const { active } = await navigator.serviceWorker.ready;
+    active?.postMessage({ type: 'keep-page', path } satisfies PageMessage);
+  };
+  // Safari has no idle callback.
+  setTimeout(
+    () => ('requestIdleCallback' in window ? requestIdleCallback(() => void ask()) : void ask()),
+    2000,
+  );
+}
+
+/**
  * For `clearPrivateData()`: tells the worker to drop its copies and to ignore
  * answers already on their way. True once it has, or when there is no worker.
  * False if it has not answered within two seconds.

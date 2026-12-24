@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router';
 import { useSession } from '~/app/session';
 import { watchInstall } from './install-store';
-import { askToCheckAccount, register } from './registration';
+import { askToCheckAccount, keepThisPage, register } from './registration';
 import { SavedPageNotice } from './SavedPageNotice';
 import { watchTyping } from './typing';
 import { UpdateNotice } from './UpdateNotice';
@@ -19,6 +20,11 @@ export function PwaRoot() {
   useEffect(() => {
     if (import.meta.env.PROD) void askToCheckAccount();
   }, [handle]);
+
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (import.meta.env.PROD) keepThisPage();
+  }, [pathname]);
 
   return (
     <>

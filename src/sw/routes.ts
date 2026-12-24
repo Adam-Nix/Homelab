@@ -16,6 +16,8 @@ import {
 import { cacheNames, storedAtHeader } from './names';
 import { type Kind, classify, isGone, isPrivateAddress, isStorable, pageKey } from './policy';
 import { endPushSubscription } from './push';
+import { wholeOf } from './pages';
+import { dropShared } from './share';
 import { discard, discardWhere, keep, saved, trim } from './store';
 import { keeping } from './plugins';
 
@@ -54,7 +56,7 @@ interface Wanted {
 /** Fetches something on the worker's own account and keeps it, under the same rules. */
 async function fetchAndKeep({ path, cacheName, max, startedIn, again, gone }: Wanted) {
   if (!again && (await saved(cacheName, path))) return;
-  const response = await fetch(path, { credentials: 'same-origin' });
+  const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
   if (isGone(response.status)) {
     await discard(cacheName, path);
     await gone?.();
@@ -73,6 +75,37 @@ export async function warmOwnRack() {
   await Promise.all([
     fetchAndKeep({ path: '/v1/me/rack', cacheName: data, max: limits.data, startedIn, again: true }),
     fetchAndKeep({ path: '/my-rack', cacheName: pages, max: limits.pages, startedIn }),
+  ]);
+}
+
+/**
+ * Makes a page that has been shown whole on this device, however it was reached:
+ * the page itself and what it asks for. Only what is missing is fetched.
+ */
+export async function keepPage(path: string) {
+  const url = new URL(path, self.location.origin);
+  const kind = classify({ method: 'GET', url, mode: 'navigate' }, self.location.origin);
+  const whole = wholeOf(url.pathname);
+  if ((kind !== 'page' && kind !== 'rack-page') || !whole) return;
+  if (!(await readAccount())) await checkAccount();
+  const account = await readAccount();
+  // Your own pages answer a visitor with a refusal, so there is nothing to ask for.
+  if (!account || (!whole.handle && !account.handle)) return;
+  const startedIn = currentEpoch();
+  const { handle } = whole;
+  const gone = handle ? () => dropRack(handle) : undefined;
+  const [pages, data] = handle
+    ? [
+        { cacheName: cacheNames.rackPages, max: offlineRacks },
+        { cacheName: cacheNames.racks, max: offlineRacks },
+      ]
+    : [
+        { cacheName: cacheNames.pages, max: limits.pages },
+        { cacheName: cacheNames.data, max: limits.data },
+      ];
+  await Promise.all([
+    fetchAndKeep({ path: url.pathname, ...pages, startedIn, gone }),
+    ...whole.data.map((one) => fetchAndKeep({ path: one, ...data, startedIn, gone })),
   ]);
 }
 
@@ -254,7 +287,9 @@ export function watchChanges() {
     ({ url, sameOrigin }) => sameOrigin && ['/v1/session', '/v1/me'].includes(url.pathname),
     async ({ request }) => {
       const response = await fetch(request);
-      if (response.ok) await forgetAccount(endPushSubscription).catch(() => undefined);
+      if (response.ok) {
+        await Promise.all([forgetAccount(endPushSubscription), dropShared()]).catch(() => undefined);
+      }
       return response;
     },
     'DELETE',

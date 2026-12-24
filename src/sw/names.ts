@@ -18,6 +18,8 @@ export const cacheNames = {
   pages: 'private-pages',
   /** The catalogue as a signed-out visitor sees it. */
   catalogue: 'catalogue',
+  /** A little of what was shared to the app, while its owner signs in. Outlives a change of account. */
+  shared: 'shared-text',
   /** The previous release's scripts, for tabs that are still running it. */
   previousAssets: 'previous-assets',
   shellPrefix: 'shell-',
@@ -25,6 +27,7 @@ export const cacheNames = {
 
 export const accountKey = '/__account';
 export const changedKey = '/__changed';
+export const sharedKey = '/__shared';
 
 /** When a saved answer was stored. */
 export const storedAtHeader = 'X-Stored-At';

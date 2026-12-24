@@ -519,3 +519,78 @@ for (const next of [null, 'rowan']) {
     await browser.close();
   });
 }
+
+const nav = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+
+const title = (page: Page) => page.getByRole('heading', { level: 1 });
+
+for (const [name, path, answer, heading] of [
+  ['Want to try', '/want-to-try', '/v1/me/wants', 'Want to try'],
+  ['Weekly roundup', '/roundup', '/v1/me/roundup', 'Weekly roundup'],
+] as const) {
+  test(`${path} opened at its address opens again by its link with no connection`, async ({
+    page,
+    context,
+    own,
+  }) => {
+    await openControlled(page, '/help');
+    await signIn(page, 'mara');
+    await page.goto(path);
+    await expect(title(page)).toHaveText(heading);
+    await nav(page, 'My rack').click();
+    await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
+    await expect.poll(() => savedPaths(page)).toContain(`private-data ${answer}`);
+    await goOffline(context, own);
+    await nav(page, name).click();
+    await expect(title(page)).toHaveText(heading);
+  });
+
+  test(`${path} reached only by its link loads again with no connection`, async ({ page, context, own }) => {
+    await openControlled(page, '/help');
+    await signIn(page, 'mara');
+    await page.goto('/my-rack');
+    await nav(page, name).click();
+    await expect(page).toHaveURL(path);
+    await expect(title(page)).toHaveText(heading);
+    await expect.poll(() => savedPaths(page)).toContain(`private-pages ${path}`);
+    await goOffline(context, own);
+    await page.reload();
+    await expect(page).toHaveURL(path);
+    await expect(title(page)).toHaveText(heading);
+  });
+}
+
+test('a rack reached through Explore loads again with no connection, and goes on signing out', async ({
+  page,
+  context,
+  own,
+}) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'rowan');
+  await page.goto('/my-rack');
+  await nav(page, 'Explore').click();
+  await page.getByRole('link', { name: 'Greta', exact: true }).first().click();
+  await expect(title(page)).toHaveText('Greta');
+  await expect.poll(() => savedPaths(page)).toContain('private-rack-pages /@greta');
+  await goOffline(context, own);
+  await page.reload();
+  await expect(title(page)).toHaveText('Greta');
+  await context.setOffline(false);
+  await own.start();
+  await signOut(page);
+  await expect.poll(() => privateOnes(page)).toEqual([]);
+});
+
+test('nothing extra is fetched for someone saving data', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+  });
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.goto('/my-rack');
+  await nav(page, 'Want to try').click();
+  await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/wants');
+  await page.waitForTimeout(3000);
+  expect(await savedPaths(page)).not.toContain('private-pages /want-to-try');
+});

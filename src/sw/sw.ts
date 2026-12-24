@@ -6,11 +6,11 @@ import { setCacheNameDetails } from 'workbox-core';
 import { type PrecacheEntry, cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { cacheNames } from './names';
-import { readPageMessage } from './messages';
+import { readPageMessage, sameOriginPath } from './messages';
 import { endPushSubscription, handlePush } from './push';
 import { forgetAccount } from './account';
-import { checkAccount, handleRequests, shellCache, watchChanges } from './routes';
-import { handleShare, takeHeld } from './share';
+import { checkAccount, handleRequests, keepPage, shellCache, watchChanges } from './routes';
+import { handleShare, sweepShared, takeShared } from './share';
 import { saved } from './store';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] };
@@ -61,10 +61,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   const message = readPageMessage(event.data);
-  // Only pages of this site can reach the worker, and only these four things.
+  // Only pages of this site can reach the worker, and only for these things.
   if (message?.type === 'skip-waiting') void self.skipWaiting();
-  if (message?.type === 'check-account') event.waitUntil(checkAccount().catch(() => undefined));
-  if (message?.type === 'take-shared-text') event.ports[0]?.postMessage(takeHeld());
+  if (message?.type === 'check-account') {
+    event.waitUntil(Promise.all([checkAccount(), sweepShared()]).catch(() => undefined));
+  }
+  if (message?.type === 'keep-page') {
+    const path = sameOriginPath(message.path, self.location.origin);
+    if (path) event.waitUntil(keepPage(path).catch(() => undefined));
+  }
+  if (message?.type === 'take-shared-text') {
+    event.waitUntil(takeShared().then((text) => event.ports[0]?.postMessage(text)));
+  }
   if (message?.type === 'forget-account') {
     const reply = (done: boolean) => event.ports[0]?.postMessage(done);
     event.waitUntil(

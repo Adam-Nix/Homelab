@@ -1,16 +1,20 @@
 /** Everything that arrives from outside the worker, read carefully. */
 import type { NotificationKind } from '~/api/contract/account';
 
-const types = ['skip-waiting', 'check-account', 'take-shared-text', 'forget-account'] as const;
+const types = ['skip-waiting', 'check-account', 'take-shared-text', 'forget-account', 'keep-page'] as const;
 
 export interface PageMessage {
   type: (typeof types)[number];
+  /** For `keep-page`: where the page is, as a path and query on this site. */
+  path?: string;
 }
 
 export function readPageMessage(data: unknown): PageMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null;
   const type = types.find((one) => one === data.type);
-  return type ? { type } : null;
+  if (!type) return null;
+  const path = 'path' in data && typeof data.path === 'string' ? data.path : undefined;
+  return path === undefined ? { type } : { type, path };
 }
 
 /** A path on this site, or null. Anything that could lead elsewhere is refused. */

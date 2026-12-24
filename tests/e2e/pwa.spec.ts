@@ -172,7 +172,10 @@ test('shared text is handed to the page once and never reaches the server', asyn
   // Posted without leaving the page, so that no screen takes the text before the test does.
   const reply = await page.evaluate(async () => {
     const form = new FormData();
-    form.set('text', 'image: marker-7f3a/app');
+    form.set(
+      'text',
+      'services:\n  a:\n    image: marker-7f3a/app\n    environment:\n      PASSWORD: s3cret-9c1\n',
+    );
     const response = await fetch('/share-target', { method: 'POST', body: form });
     return { status: response.status, redirected: response.redirected, path: new URL(response.url).pathname };
   });
@@ -188,10 +191,12 @@ test('shared text is handed to the page once and never reaches the server', asyn
           navigator.serviceWorker.controller?.postMessage({ type: 'take-shared-text' }, [port2]);
         }),
     );
-  const stored = (await savedEntries(page)).map((one) => one.body).join();
-  expect(stored).not.toContain('marker-7f3a');
-  expect(await take()).toBe('image: marker-7f3a/app');
+  const stored = async () => (await savedEntries(page)).map((one) => one.body).join();
+  // Only the image name is written down, and only until the text is taken.
+  expect(await stored()).not.toContain('s3cret-9c1');
+  expect(await take()).toContain('s3cret-9c1');
   expect(await take()).toBeNull();
+  expect(await stored()).not.toContain('marker-7f3a');
 
   // As the system share sheet does it: the page that opens has the text filled in.
   await page.evaluate(() => {
@@ -206,6 +211,22 @@ test('shared text is handed to the page once and never reaches the server', asyn
   });
   await expect(page).toHaveURL('/share-target');
   await expect(page.getByRole('textbox')).toHaveValue('image: nginx:1');
+});
+
+test('text shared while signed out is still there after signing in', async ({ page, context }) => {
+  await openControlled(page, '/help');
+  await page.evaluate(async () => {
+    const form = new FormData();
+    form.set('text', 'services:\n  a:\n    image: nginx:1\n');
+    await fetch('/share-target', { method: 'POST', body: form });
+  });
+  // As a browser does when the app is left alone while you fetch the e-mail.
+  const devtools = await context.newCDPSession(page);
+  await devtools.send('ServiceWorker.enable');
+  await devtools.send('ServiceWorker.stopAllWorkers');
+  await signIn(page, 'mara');
+  await page.goto('/share-target');
+  await expect(page.getByRole('textbox')).toHaveValue('services:\n  app1:\n    image: nginx:1\n');
 });
 
 test('a pushed message shows fixed wording and ignores anything else', async ({ page, context }) => {
