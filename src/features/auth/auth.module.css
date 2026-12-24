@@ -37,7 +37,9 @@
   .panel button,
   .practice button {
     max-inline-size: 100%;
-    padding-inline: min(var(--s4), 5%);
+
+    /* Not a percentage: in a box sized by its words, one breaks the words. */
+    padding-inline: min(var(--s4), 4vw);
     overflow-wrap: anywhere;
   }
 

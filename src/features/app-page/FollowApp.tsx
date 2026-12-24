@@ -5,7 +5,7 @@ import { keys } from '~/api/queries';
 import { signInPath, useSession } from '~/app/session';
 import { Button, ButtonLink } from '~/components/Button';
 import { useToasts } from '~/components/Toasts';
-import { isSignedOut, SignedOutHint } from '~/features/auth/SignedOutHint';
+import { isSignedOut, SignedOutHint, whyNot } from '~/features/auth/SignedOutHint';
 import { messages } from './messages';
 
 interface FollowAppProps {
@@ -37,7 +37,7 @@ export function FollowApp({ slug, name, following }: FollowAppProps) {
       );
     },
     onError: (error) => {
-      if (!isSignedOut(error)) say(messages.followFailed);
+      if (!isSignedOut(error)) say(whyNot(error, messages.followFailed));
     },
   });
 

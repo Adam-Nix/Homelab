@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { PersonRef } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
-import { isSignedOut } from '~/features/auth/SignedOutHint';
+import { isSignedOut, whyNot } from '~/features/auth/SignedOutHint';
 import { signInPath, useSession } from '~/app/session';
 import { useToasts } from '~/components/Toasts';
 import { messages } from './messages';
@@ -54,7 +54,7 @@ export function usePersonActions(owner: PersonRef, following = false) {
       if (action === 'unblock') say(text.unblockDone(name));
     },
     onError: (error) => {
-      if (!isSignedOut(error)) say(messages.followFailed);
+      if (!isSignedOut(error)) say(whyNot(error, messages.followFailed));
     },
     // Also after a failure: the first of two steps may have gone through.
     onSettled: async (_data, _error, { person: about }) => {

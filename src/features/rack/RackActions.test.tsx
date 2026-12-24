@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import type { Rack } from '~/api/contract/racks';
-import { ApiError, problemTypes } from '~/api/errors';
+import { ApiError, OfflineError, problemTypes } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { ToastProvider } from '~/components/Toasts';
 import { RackActions } from './RackActions';
@@ -163,6 +163,17 @@ describe('undoing a block', () => {
     expect(api.unblockPerson).toHaveBeenCalled();
     expect(api.followPerson).not.toHaveBeenCalled();
   });
+});
+
+it.each([
+  ['Follow', 'followPerson'],
+  ['Mute', 'mutePerson'],
+  ['Block', 'blockPerson'],
+])('%s says so when you are offline', async (name, call) => {
+  api[call]?.mockRejectedValueOnce(new OfflineError());
+  show(rack('ada'));
+  await userEvent.click(button(name));
+  expect(await screen.findByText(/^You’re offline\./)).toBeInTheDocument();
 });
 
 describe('after the session has ended', () => {

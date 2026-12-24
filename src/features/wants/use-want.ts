@@ -3,7 +3,7 @@ import { browserApi } from '~/api/browser-client';
 import type { AppRef } from '~/api/contract/catalogue';
 import { keys } from '~/api/queries';
 import { useToasts } from '~/components/Toasts';
-import { isSignedOut } from '~/features/auth/SignedOutHint';
+import { isSignedOut, whyNot } from '~/features/auth/SignedOutHint';
 import { messages } from './messages';
 
 /** Saves an app to the list, with where the idea came from, and offers to undo it. */
@@ -25,7 +25,7 @@ export function useWant(app: AppRef, from?: string) {
       await refresh();
     },
     onError: (error) => {
-      if (!isSignedOut(error)) say(messages.notRemoved(app.name));
+      if (!isSignedOut(error)) say(whyNot(error, messages.notRemoved(app.name)));
     },
   });
 
@@ -38,7 +38,7 @@ export function useWant(app: AppRef, from?: string) {
       await refresh();
     },
     onError: (error) => {
-      if (!isSignedOut(error)) say(messages.notSaved(app.name));
+      if (!isSignedOut(error)) say(whyNot(error, messages.notSaved(app.name)));
     },
   });
 

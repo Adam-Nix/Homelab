@@ -1,11 +1,15 @@
 import { Link, useLocation } from 'react-router';
-import { ApiError } from '~/api/errors';
+import { ApiError, OfflineError } from '~/api/errors';
 import { messages as appMessages } from '~/app/messages';
 import { signInPath } from '~/app/session';
 import { Hint } from '~/components/Notice';
 
 /** The session has ended, so "try again" alone would be no help. */
 export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
+
+/** A change that did not go through: that you are offline, if so, and otherwise the given words. */
+export const whyNot = (error: unknown, otherwise: string) =>
+  error instanceof OfflineError ? appMessages.offlineChange : otherwise;
 
 /** A session that has ended comes with the way back in, which a passing message cannot hold. */
 export function SignedOutHint({ error }: { error: unknown }) {

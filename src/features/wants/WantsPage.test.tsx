@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ApiError } from '~/api/errors';
+import { ApiError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { WantsPage } from './WantsPage';
 import { answer, appRef, renderScreen, someone } from '../../../tests/support/signed-in-screen';
@@ -54,6 +54,31 @@ describe('want to try', () => {
     expect(screen.getByRole('link', { name: 'See your rack' })).toHaveAttribute('href', '/my-rack');
     expect(client.getQueryData(keys.myRack)).toMatchObject({ etag: '"1"' });
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
+  });
+
+  it.each([
+    ['Installed it: Immich', 'installWant'],
+    ['Remove Immich from your list', 'removeWant'],
+  ] as const)('says it was already removed when "%s" finds nothing', async (name, call) => {
+    api[call].mockRejectedValue(new ApiError({ type: 'about:blank', title: 'x', status: 404 }));
+    renderScreen(<WantsPage />);
+    const press = await screen.findByRole('button', { name });
+    api.listWants.mockResolvedValue(answer({ items: [jellyfin] }));
+    await userEvent.click(press);
+    expect(await screen.findByText('Immich was already removed from your list.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
+    expect(api.listWants).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('heading', { name: 'Jellyfin' })).toHaveFocus();
+  });
+
+  it.each([
+    ['Installed it: Immich', 'installWant'],
+    ['Remove Immich from your list', 'removeWant'],
+  ] as const)('says you are offline when "%s" cannot be sent', async (name, call) => {
+    api[call].mockRejectedValue(new OfflineError());
+    renderScreen(<WantsPage />);
+    await userEvent.click(await screen.findByRole('button', { name }));
+    expect(await screen.findByText(/^You’re offline\./)).toBeVisible();
   });
 
   it('can be undone after removing, keeping where the idea came from', async () => {
