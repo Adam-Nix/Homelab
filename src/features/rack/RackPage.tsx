@@ -37,12 +37,14 @@ function useOpenUnit() {
   const openKey = search.get(parameter);
 
   const show = (key: string | null) => {
-    const next = new URLSearchParams(search);
+    // Read from the browser: after a quick second tap it is ahead of what this was drawn from.
+    const next = new URLSearchParams(window.location.search);
+    const replace = next.has(parameter);
     if (key) next.set(parameter, key);
     else next.delete(parameter);
     void navigate(
       { search: next.toString() },
-      { replace: openKey !== null, preventScrollReset: true, state: location.state as unknown },
+      { replace, preventScrollReset: true, state: location.state as unknown },
     );
   };
   return { openKey, show };

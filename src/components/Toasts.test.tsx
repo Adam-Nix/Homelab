@@ -35,6 +35,9 @@ const show = (props: Parameters<typeof Page>[0] = {}) =>
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
+// The box is fetched with the first message. Here it is not the fetching that is tested.
+beforeAll(() => import('./ToastMessage'));
+
 it('says one thing at a time in a polite live region', async () => {
   show();
   await press('Save');
