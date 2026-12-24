@@ -31,8 +31,11 @@ export function ImportPage({ state, sharedText, onSharedTextTaken }: ImportPageP
     // Typed-in apps were checked, and any warning accepted, when they were typed.
     const items = apps.map((app) => ({ app, input: addInputFor(app, app.slug === null) }));
     const outcome = await run({ kind: 'import', items }, messages.failed);
-    setSending(false);
-    if (!outcome) return;
+    // Still sending, as far as the list is concerned, until the page has been left.
+    if (!outcome) {
+      setSending(false);
+      return;
+    }
     say(outcome.status === 'waiting' ? messages.doneWaiting(apps.length) : messages.done(apps.length));
     await navigate('/my-rack');
   };

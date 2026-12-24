@@ -59,7 +59,7 @@ export function PublicCaution({ apps, visibility, onLinkOnly, busy, signInShown 
               onLinkOnly();
             }}
           >
-            {messages.linkOnly}
+            {messages.makeRack} <span className={styles.whole}>{messages.linkOnly}</span>
           </Button>
         )}
       </div>

@@ -411,6 +411,7 @@ test.describe('a link-only rack', () => {
     await expect(page).toHaveURL(/key=/);
     await choose(page, 'Report');
     const dialog = page.getByRole('dialog', { name: 'Report Viktor' });
+    await dialog.getByRole('radio', { name: 'It’s spam' }).check();
     await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(page.getByText('A person will look at this.')).toBeVisible();
   });
@@ -430,6 +431,16 @@ test.describe('a link-only rack', () => {
 
 test.describe('without JavaScript', () => {
   test.use({ ...desktop, javaScriptEnabled: false });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 700 } });
+
+    test('pressing an app lands on its details', async ({ page }) => {
+      await page.goto('/@ada');
+      await unit(page, 'Jellyfin').click();
+      await expect(page.getByRole('region', { name: 'Jellyfin' }).getByRole('heading')).toBeInViewport();
+    });
+  });
 
   test('the rack reads, units open, and nothing that needs script is on show', async ({ page }) => {
     await page.goto('/@ada');

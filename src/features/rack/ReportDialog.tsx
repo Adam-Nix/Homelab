@@ -24,7 +24,8 @@ interface ReportDialogProps {
 
 export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogProps) {
   const { say } = useToasts();
-  const [reason, setReason] = useState<ReportReason>('private-information');
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [asked, setAsked] = useState(false);
   const [detail, setDetail] = useState('');
   const form = useRef<HTMLFormElement>(null);
   const report = useReport(() => {
@@ -40,13 +41,25 @@ export default function ReportDialog({ owner, linkKey, onClose }: ReportDialogPr
         ref={form}
         onSubmit={(event) => {
           event.preventDefault();
+          if (!reason) {
+            setAsked(true);
+            form.current?.querySelector('input')?.focus();
+            return;
+          }
           report.mutate(
             { handle: owner.handle, key: linkKey, reason, detail },
             { onError: () => form.current && focusError(form.current) },
           );
         }}
       >
-        <Choice legend={text.reason} name="reason" value={reason} options={reasons} onChange={setReason} />
+        <Choice
+          legend={text.reason}
+          name="reason"
+          value={reason}
+          options={reasons}
+          onChange={setReason}
+          error={asked && !reason ? text.chooseReason : null}
+        />
         <TextArea
           label={text.detail}
           maxLength={280}

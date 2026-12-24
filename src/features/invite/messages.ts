@@ -1,15 +1,16 @@
 import { appConfig } from '~/app.config';
 import { plural } from '~/messages/plural';
+import { finishNames } from '~/messages/vocabulary';
 
 export const messages = {
   title: 'Invite someone',
   lead: 'Send your link to someone who runs things at home.',
-  get: 'When someone joins with your link, you both get the blueprint and oxide rack finishes.',
+  get: `When someone joins with your link, you both get the ${finishNames.blueprint} and ${finishNames.oxide} rack finishes.`,
   unlocked: 'You have both finishes now. Pick one when you edit your rack.',
   locked: 'Not yours yet.',
   finishes: 'The two finishes',
-  blueprint: 'Blueprint',
-  oxide: 'Oxide red',
+  blueprint: finishNames.blueprint,
+  oxide: finishNames.oxide,
   yours: 'Your link and code',
   link: 'Link',
   copyLink: 'Copy link',
@@ -28,7 +29,7 @@ export const messages = {
     plainTitle: `Join ${appConfig.name}`,
     what: `${appConfig.name} is where people show what they run on their home servers, and what they gave up on. You type in what you want to show. It never connects to your server.`,
     get: (name: string) =>
-      `Sign up with this invite and you and ${name} both get two extra rack finishes: blueprint and oxide.`,
+      `Sign up with this invite and you and ${name} both get two extra rack finishes: ${finishNames.blueprint} and ${finishNames.oxide}.`,
     start: 'Make your rack',
     see: (name: string) => `See what ${name} runs`,
     invalidTitle: 'This invite code doesn’t work',

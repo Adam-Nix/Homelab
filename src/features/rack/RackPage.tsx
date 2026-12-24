@@ -116,7 +116,7 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
         )}
       </div>
       {open && !phone && (
-        <div className={styles.details}>
+        <div className={styles.details} id="opened">
           <Drawer key={open.id} id={detailsId} title={open.app.name} onClose={() => show(null)}>
             {details}
           </Drawer>

@@ -4,7 +4,7 @@ export const messages = {
   signUp: {
     title: 'Make your rack',
     lead: `Two details, then a passkey or an email link. That’s all ${appConfig.name} asks for.`,
-    invited: 'You’re signing up with an invite. You’ll both get the blueprint and oxide rack finishes.',
+    invited: 'You’re signing up with an invite. You’ll both get the Blueprint and Oxide red rack finishes.',
     name: 'Display name',
     nameHint: 'Shown on your rack. It doesn’t need to be your real name.',
     handle: 'Handle',

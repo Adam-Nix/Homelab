@@ -36,14 +36,17 @@ export function ImportReview(props: ImportReviewProps) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [naming, setNaming] = useState<string | null>(null);
   const [none, setNone] = useState(false);
+  /** What was in the rack when the button was pressed, so that the list holds still while it is sent. */
+  const [before, setBefore] = useState(ownAppIds);
+  const inRack = busy ? before : ownAppIds;
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const rows = useRef<HTMLUListElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
-  const owned = found.apps.filter((app) => ownAppIds.includes(app.id));
+  const owned = found.apps.filter((app) => inRack.includes(app.id));
   const offered = [
-    ...found.apps.filter((app) => !ownAppIds.includes(app.id)),
+    ...found.apps.filter((app) => !inRack.includes(app.id)),
     ...byHand.map((entry) => entry.app),
   ];
   const chosen = offered.filter((app) => ticked.has(app.id));
@@ -89,6 +92,7 @@ export function ImportReview(props: ImportReviewProps) {
               busy={busy}
               onClick={() => {
                 if (chosen.length > 0) {
+                  setBefore(ownAppIds);
                   onConfirm(chosen);
                   return;
                 }

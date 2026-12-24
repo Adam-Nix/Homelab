@@ -46,7 +46,8 @@ export function Rack({
   const blanks = Math.max(0, minimumUnits - items.length - (slot ? 1 : 0));
   return (
     // A plain form, so a unit opens by reloading the page if the script has not arrived yet.
-    <form method="get" className={styles.rack} data-finish={finish}>
+    // The fragment then lands on the details, which on a phone are far below the rack.
+    <form method="get" action="#opened" className={styles.rack} data-finish={finish}>
       {linkKey && <input type="hidden" name="key" value={linkKey} />}
       {slot}
       {items.length > 0 && (

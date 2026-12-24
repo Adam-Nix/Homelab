@@ -14,4 +14,8 @@
   .caution:not(:has(button)) {
     position: absolute;
   }
+
+  .whole {
+    white-space: nowrap;
+  }
 }

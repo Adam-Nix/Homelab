@@ -70,6 +70,15 @@ describe('signing up', () => {
     expect(sendEmailLink).not.toHaveBeenCalled();
   });
 
+  it('counts a handle its own check finds taken after the press', async () => {
+    const user = open();
+    await user.type(name(), 'Mara');
+    // Pressed before the check has answered, so the press itself finds only the address wanting.
+    await user.click(submit());
+    expect(await screen.findByText('Check 2 things')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Someone already has that handle.');
+  });
+
   it('sends the name and handle with the email link', async () => {
     const user = open();
     await user.type(name(), 'Jo');

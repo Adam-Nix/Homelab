@@ -144,7 +144,16 @@ export function SignUpPage() {
     }
   }
   const nameError = who.privacy.error;
-  const summary = nameError ? [...errors, { name: 'displayName', message: nameError }] : errors;
+  const listed = nameError ? [...errors, { name: 'displayName', message: nameError }] : errors;
+  // The handle’s own check can answer after the press, and its field is red then too.
+  const late = who.state === 'taken' && listed.length > 0 && !errorFor('handle');
+  const summary = late
+    ? [
+        ...listed.filter((one) => one.name !== 'email'),
+        { name: 'handle', message: text.errors.taken },
+        ...listed.filter((one) => one.name === 'email'),
+      ]
+    : listed;
 
   return (
     <div className={styles.page}>

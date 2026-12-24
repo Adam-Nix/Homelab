@@ -18,6 +18,10 @@ export const messages = {
     count: (count: number) => `${apps(count)} in your rack.`,
     added: (name: string) => `${name} added to your rack.`,
     removed: (name: string) => `${name} taken out.`,
+    imported: (added: number, of: number, waiting: boolean) => {
+      if (added < of) return `${added} of ${apps(of)} added to your rack. The others weren’t.`;
+      return waiting ? `${apps(added)} added. They’ll be sent later.` : `${apps(added)} added to your rack.`;
+    },
     notSaved: (name: string) => `The change to ${name} wasn’t saved.`,
     search: 'Find another app',
     compose: 'Paste a compose file',
