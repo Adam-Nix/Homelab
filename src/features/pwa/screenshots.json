@@ -6,9 +6,21 @@
     "label": "Your server drawn as a rack"
   },
   {
+    "file": "narrow-2",
+    "sizes": "1080x1920",
+    "form_factor": "narrow",
+    "label": "Racks that other people run"
+  },
+  {
     "file": "wide-1",
     "sizes": "1920x1080",
     "form_factor": "wide",
     "label": "Your rack with its notes and changes"
+  },
+  {
+    "file": "wide-2",
+    "sizes": "1920x1080",
+    "form_factor": "wide",
+    "label": "Exploring what other people run"
   }
 ]

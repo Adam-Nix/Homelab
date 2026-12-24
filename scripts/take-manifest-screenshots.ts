@@ -2,6 +2,7 @@
  * Takes the screenshots that browsers show when offering to install the app.
  * Start the server with the mock, then:
  * `BASE=http://localhost:3000 node scripts/take-manifest-screenshots.ts`
+ * Use a server that has only just started, or the pictures show what others did there.
  * `--placeholders` pictures a sample rack everywhere, for before the other screens exist.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
