@@ -2,17 +2,6 @@ import { appConfig } from '~/app.config';
 import { racks } from '~/messages/plural';
 
 export const messages = {
-  update: {
-    ready: 'A new version is ready.',
-    reload: 'Reload now',
-    later: 'Later',
-    unsaved: 'You’ve typed something that isn’t saved. Save it first, or reload and lose it.',
-    reloadAnyway: 'Reload and lose it',
-  },
-  saved: {
-    page: 'You’re looking at a page saved on this device on',
-    offline: 'You’re offline. Some pages won’t open until you’re back.',
-  },
   install: {
     title: 'Keep your rack on your home screen',
     why: `${appConfig.name} then opens like any other app, and your rack still opens with no connection.`,

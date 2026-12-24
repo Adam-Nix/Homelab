@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { Button } from '~/components/Button';
 import styles from './Notices.module.css';
-import { messages } from './messages';
+import { messages } from './notice-messages';
 import { applyUpdate, useUpdateReady } from './registration';
 import { hasUnsavedTyping } from './typing';
 

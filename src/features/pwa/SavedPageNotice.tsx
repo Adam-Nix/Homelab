@@ -4,7 +4,7 @@ import { useSite } from '~/app/site';
 import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
 import styles from './Notices.module.css';
-import { messages } from './messages';
+import { messages } from './notice-messages';
 
 function useOnline() {
   return useSyncExternalStore(

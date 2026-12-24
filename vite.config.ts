@@ -22,7 +22,7 @@ const shell = [
     'SavedPageNotice',
     'UpdateNotice',
     'install-store',
-    'messages',
+    'notice-messages',
     'registration',
     'typing',
   ].map((name) => `features/pwa/${name}.`),
