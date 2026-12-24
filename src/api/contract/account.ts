@@ -168,7 +168,10 @@ export type ReportInput = z.infer<typeof ReportInput>;
 export const Report = z.object({
   id: Id,
   about: PersonRef,
-  item: z.nullable(z.object({ id: Id, appName: z.string(), note: Note })),
+  /** The app whose note was reported. Null when the report is about the whole rack. */
+  appName: z.nullable(z.string()),
+  /** What `clear-note` would empty: the note, or the profile text. Null once the app has left the rack. */
+  text: z.nullable(z.union([Note, Bio])),
   reason: ReportReason,
   detail: Note,
   reportedAt: Timestamp,

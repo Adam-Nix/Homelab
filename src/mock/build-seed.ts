@@ -156,6 +156,7 @@ export function buildSeed(now: number): State {
         id: id('rep'),
         aboutHandle: about.handle,
         itemId: item?.id ?? null,
+        appName: item?.app.name ?? null,
         reason,
         detail,
         reportedAt: ago(index + 1),

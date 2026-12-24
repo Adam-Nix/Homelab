@@ -223,6 +223,8 @@ create table reports (
   reporter    uuid references people on delete set null,
   about       uuid not null references people on delete cascade,
   item_id     uuid references rack_items on delete set null,
+  -- Kept when the app leaves the rack. Null when the report is about the whole rack.
+  app_name    text,
   reason      text not null,
   detail      text not null default '' check (char_length(detail) <= 280),
   status      text not null default 'open' check (status in ('open', 'dismissed', 'actioned')),

@@ -87,7 +87,7 @@ export interface PersonRecord {
   invitedBy: string | null;
 }
 
-export interface ReportRecord extends Omit<Report, 'about' | 'item'> {
+export interface ReportRecord extends Omit<Report, 'about' | 'text'> {
   aboutHandle: string;
   itemId: string | null;
 }
