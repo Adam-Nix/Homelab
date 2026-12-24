@@ -11,7 +11,7 @@ interface HttpClientOptions {
   headers?: Record<string, string>;
   csrfToken: () => string | null;
   /** Asked once when a change is refused. A new token means the change is worth sending again. */
-  renewCsrfToken?: () => Promise<string | null>;
+  renewCsrfToken?: (sent: string) => Promise<string | null>;
 }
 
 const csrfHeader = 'X-CSRF-Token';
@@ -82,7 +82,8 @@ export function createHttpClient(options: HttpClientOptions): ApiClient {
     const again = endpoint.method === 'GET' || !options.renewCsrfToken ? null : request.clone();
     let response = await send(request);
     if (again && response.status === 403) {
-      const token = await options.renewCsrfToken?.().catch(() => null);
+      const sent = again.headers.get(csrfHeader) ?? '';
+      const token = await options.renewCsrfToken?.(sent).catch(() => null);
       if (token && token !== again.headers.get(csrfHeader)) {
         again.headers.set(csrfHeader, token);
         response = await send(again);

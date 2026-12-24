@@ -1,0 +1,282 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { browserApi } from '~/api/browser-client';
+import type { ApiResult } from '~/api/client';
+import type { MyRack } from '~/api/contract/racks';
+import { ApiError, OfflineError } from '~/api/errors';
+import { keys } from '~/api/queries';
+import { channel, tellOtherTabs, type TabMessage } from './channel';
+import { renamed } from './ids';
+import { marks } from './marks';
+import { messages } from './messages';
+import { onlyOneTab } from './lock';
+import { type AccountRecord, type QueuedEdit, type ServerCopy, emptyRecord, openQueue } from './queue';
+import type { EditOutcome, RackEdit } from './rack-edit';
+import { applyQueued, keepMine } from './resolve';
+import { type SyncEnd, flush } from './sync';
+
+export interface Snapshot {
+  record: AccountRecord;
+  syncing: boolean;
+  conflict: ServerCopy | null;
+  signInNeeded: boolean;
+  durable: boolean;
+}
+
+const fromResult = ({ data, etag }: ApiResult<MyRack>): ServerCopy => ({ rack: data, etag: etag ?? '' });
+
+/** The newer of the query's copy and the one kept here: a saved page can be older than our last edit. */
+export function newest(result: ApiResult<MyRack>, kept: ServerCopy | null): ServerCopy {
+  // The same version kept here also remembers where removed apps used to sit.
+  if (kept && (kept.etag === result.etag || kept.rack.updatedAt > result.data.updatedAt)) return kept;
+  return fromResult(result);
+}
+
+/** The copy the screen builds on: fixed while edits wait, so a clash can be seen. */
+export function baseFor(result: ApiResult<MyRack>, record: AccountRecord): ServerCopy {
+  const { server, edits } = record;
+  // A copy with words taken out only stands in until the whole one is here again.
+  const whole = server?.stripped && server.etag === result.etag;
+  if (edits.length > 0 && server && !whole) return server;
+  return newest(result, server?.stripped ? null : server);
+}
+
+const signedOut = () =>
+  new ApiError({ type: '/problems/sign-in-required', title: messages.signIn, status: 401 });
+
+/** Raised when everything on this device is cleared, so that work under way stops. */
+let generation = 0;
+
+export const serverSnapshot = (handle: string): Snapshot => ({
+  record: emptyRecord(handle),
+  syncing: false,
+  conflict: null,
+  signInNeeded: false,
+  durable: true,
+});
+
+function createStore(handle: string, client: QueryClient) {
+  let snapshot = serverSnapshot(handle);
+  let writes: Promise<unknown> = Promise.resolve();
+  let runs: Promise<unknown> = Promise.resolve();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
+  const listeners = new Set<() => void>();
+  /** Edits whose caller is still here to be told the outcome. */
+  const awaited = new Set<string>();
+
+  const publish = (next: Partial<Snapshot>) => {
+    snapshot = { ...snapshot, ...next };
+    listeners.forEach((listener) => listener());
+  };
+
+  const show = (record: AccountRecord) => {
+    const refused = record.refused.filter((one) => !awaited.has(one.key));
+    publish({
+      record: { ...record, refused },
+      // Nothing left waiting means there is nothing left to choose between.
+      conflict: record.edits.length > 0 ? snapshot.conflict : null,
+    });
+  };
+
+  /** Reads and writes happen in the order they were asked for. */
+  const inTurn = (change?: (record: AccountRecord) => AccountRecord) => {
+    const started = generation;
+    const next = writes.then(async () => {
+      const queue = await openQueue();
+      if (started !== generation) return emptyRecord(handle);
+      // Nothing is written back to a device that has been cleared, from this tab or any other.
+      const write = change && marks.mayKeep(handle) ? change : undefined;
+      const record = write ? await queue.update(handle, write) : await queue.read(handle);
+      if (write) tellOtherTabs({ handle });
+      publish({ durable: queue.durable });
+      show(record);
+      return record;
+    });
+    writes = next.catch(() => undefined);
+    return next;
+  };
+
+  const confirmed = (result: ApiResult<MyRack>, retried: boolean) => {
+    const shown = client.getQueryData<ApiResult<MyRack>>(keys.myRack);
+    // Never put one person's rack where another's is showing.
+    if (!shown || shown.data.owner.handle === handle) client.setQueryData(keys.myRack, result);
+    const stale: QueryKey[] = [keys.rack(handle), keys.roundup, ['explore'], ['compare']];
+    // A repeated request can be answered with the reply from the first try, which may be old.
+    if (retried) stale.push(keys.myRack);
+    for (const queryKey of stale) void client.invalidateQueries({ queryKey });
+    void inTurn();
+  };
+
+  const schedule = (end: SyncEnd) => {
+    clearTimeout(timer);
+    if (end.state !== 'waiting') {
+      failures = 0;
+      return;
+    }
+    const delay = end.retryAfterMs ?? Math.min(2000 * 2 ** failures++, 300_000);
+    timer = setTimeout(() => void sync(), delay);
+  };
+
+  const run = async () => {
+    const started = generation;
+    if ((await inTurn()).edits.length === 0) return;
+    const queue = await openQueue();
+    let api;
+    try {
+      api = await browserApi();
+    } catch {
+      // Its code has not been downloaded yet, and there is no connection to do it with.
+      schedule({ state: 'waiting' });
+      return;
+    }
+    publish({ syncing: true });
+    try {
+      const cancelled = () => started !== generation || !marks.mayKeep(handle);
+      const end = await onlyOneTab(queue, handle, () => flush({ handle, queue, api, cancelled, confirmed }));
+      if (!end || cancelled()) return;
+      // A choice still to be made is not forgotten because the connection dropped.
+      const conflict =
+        end.state === 'conflict' ? end.theirs : end.state === 'done' ? null : snapshot.conflict;
+      publish({ conflict, signInNeeded: end.state === 'sign-in' });
+      schedule(end);
+    } finally {
+      publish({ syncing: false });
+      await inTurn();
+      tellOtherTabs({ handle });
+    }
+  };
+
+  const sync = (): Promise<void> => {
+    const next = runs.then(run);
+    runs = next.catch((error: unknown) => console.error(error));
+    return next;
+  };
+
+  async function submit(edit: RackEdit, base: ApiResult<MyRack>): Promise<EditOutcome> {
+    if (!marks.mayKeep(handle)) throw signedOut();
+    const key = crypto.randomUUID();
+    const add = (record: AccountRecord): AccountRecord => {
+      const server = baseFor(base, record);
+      const entry: QueuedEdit = {
+        handle,
+        key,
+        edit: renamed(edit, record.aliases),
+        etag: server.etag,
+        createdAt: new Date().toISOString(),
+      };
+      return { ...record, server, edits: [...record.edits, entry] };
+    };
+    awaited.add(key);
+    try {
+      // Shown before it is stored or sent.
+      show(add(snapshot.record));
+      await inTurn(add);
+      await sync();
+      const record = await inTurn();
+      const refusal = record.refused.find(
+        (one) => one.key === key || one.alsoDropped?.some((other) => other.key === key),
+      );
+      if (refusal) {
+        // One that was dropped along with another stays listed, under the edit that caused it.
+        await inTurn((now) => ({ ...now, refused: now.refused.filter((one) => one.key !== key) }));
+        throw new ApiError(refusal.problem);
+      }
+      const waiting = record.edits.some((one) => one.key === key);
+      const rack = applyQueued(baseFor(base, record).rack, record.edits);
+      return { status: waiting ? 'waiting' : 'saved', rack };
+    } finally {
+      awaited.delete(key);
+    }
+  }
+
+  async function resolve(keep: 'mine' | 'theirs') {
+    const reply = await (await browserApi()).getMyRack();
+    if (reply.savedAt) throw new OfflineError('Choosing needs a connection.');
+    if (reply.data.owner.handle !== handle) {
+      publish({ signInNeeded: true });
+      return;
+    }
+    const queue = await openQueue();
+    await onlyOneTab(queue, handle, () =>
+      inTurn((record) => {
+        const theirs = fromResult(reply);
+        const base = record.server?.rack ?? reply.data;
+        const edits = keep === 'mine' ? keepMine(base, theirs, record.edits) : [];
+        return { ...record, server: theirs, edits };
+      }),
+    );
+    publish({ conflict: null });
+    confirmed(reply, false);
+    await sync();
+  }
+
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    snapshot: () => snapshot,
+    refresh: () => void inTurn(),
+    /**
+     * Keeps up with the service's copy, for when only an older saved page can be
+     * had. Never writes where nothing is kept, so a cleared device stays clear.
+     */
+    observe: (result: ApiResult<MyRack>) =>
+      void inTurn((record) => {
+        if (!record.server || record.edits.length > 0) return record;
+        const server = newest(result, record.server);
+        return server.etag === record.server.etag ? record : { ...record, server };
+      }),
+    dismiss: (key: string) =>
+      void inTurn((record) => ({ ...record, refused: record.refused.filter((one) => one.key !== key) })),
+    submit,
+    resolve,
+    sync,
+    /** Says nothing to screens: redrawing now would only open the store again. */
+    stop: () => {
+      clearTimeout(timer);
+      snapshot = { ...serverSnapshot(handle), durable: snapshot.durable };
+    },
+  };
+}
+
+export type AccountStore = ReturnType<typeof createStore>;
+
+const stores = new Map<string, AccountStore>();
+let listening = false;
+
+const syncAll = () => {
+  for (const store of stores.values()) void store.sync();
+};
+
+/** When the app comes back to the front or back online. Background Sync is not relied on. */
+function listen() {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
+  window.addEventListener('online', syncAll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncAll();
+  });
+  channel?.addEventListener('message', ({ data }: MessageEvent<TabMessage>) => {
+    if (data.cleared) forgetStores();
+    else if (data.handle) stores.get(data.handle)?.refresh();
+  });
+}
+
+/** One shared store per account. Opening it sends anything still waiting. */
+export function accountStore(handle: string, client: QueryClient): AccountStore {
+  const existing = stores.get(handle);
+  if (existing) return existing;
+  const store = createStore(handle, client);
+  stores.set(handle, store);
+  listen();
+  void store.sync();
+  return store;
+}
+
+/** Stops all work and drops what is held in memory. Stored data is cleared by the caller. */
+export function forgetStores() {
+  generation += 1;
+  for (const store of stores.values()) store.stop();
+  stores.clear();
+}
