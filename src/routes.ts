@@ -31,6 +31,7 @@ export default [
   route('offline', 'routes/offline.tsx'),
   route('share-target', 'routes/share-target.tsx'),
 
+  route('manifest.webmanifest', 'routes/manifest.ts'),
   route('og/:file', 'routes/rack-image.ts'),
   route('badge/:file', 'routes/badge.ts'),
   route('v1/*', 'routes/api.ts'),
