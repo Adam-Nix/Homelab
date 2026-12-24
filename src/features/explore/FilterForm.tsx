@@ -7,6 +7,7 @@ import { useMediaQuery } from '~/components/hydration';
 import { categoryNames, hardwareNames, sizeNames } from '~/messages/vocabulary';
 import styles from './FilterForm.module.css';
 import {
+  type FilterName,
   type Filters,
   activeFilters,
   explorePath,
@@ -34,6 +35,16 @@ function useLiveForm(filters: Filters, apps: number) {
   /** The last address this form asked for. Anything else came from a chip, a link or "back". */
   const asked = useRef(current);
 
+  const fill = (search: string, names: readonly FilterName[]) => {
+    const values = readFilters(new URLSearchParams(search));
+    for (const name of names) {
+      const field = form.current?.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+        field.value = values[name] ?? '';
+      }
+    }
+  };
+
   // Fields are left uncontrolled, so words typed before the script arrives are not wiped.
   const seen = useRef({ current, apps });
   useEffect(() => {
@@ -41,29 +52,27 @@ function useLiveForm(filters: Filters, apps: number) {
     const elsewhere = seen.current.current !== current && current !== asked.current;
     const listArrived = seen.current.apps !== apps;
     seen.current = { current, apps };
-    if (!elsewhere && !listArrived) return;
     if (elsewhere) {
       asked.current = current;
       clearTimeout(timer.current);
-    }
-    const values = readFilters(new URLSearchParams(current));
-    for (const name of elsewhere ? filterNames : (['app'] as const)) {
-      const field = form.current?.elements.namedItem(name);
-      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
-        field.value = values[name] ?? '';
-      }
-    }
+      fill(current, filterNames);
+    } else if (listArrived) fill(current, ['app']);
   }, [current, apps]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // A chip, a link or "back" wins over words still waiting, however slow the page is to arrive.
-  const heading = useNavigation().location?.search;
+  // A chip, a link or "back" wins over words still waiting. The fields follow at once, not when
+  // the page arrives, so that whatever is typed meanwhile stays.
+  const { location: next } = useNavigation();
+  const heading = next?.pathname === '/explore' ? next.search : next && null;
   useEffect(() => {
     if (heading === undefined) return;
-    if (toSearch(readFilters(new URLSearchParams(heading))) !== asked.current) {
-      clearTimeout(timer.current);
-    }
+    const going = toSearch(readFilters(new URLSearchParams(heading ?? '')));
+    if (heading !== null && going === asked.current) return;
+    clearTimeout(timer.current);
+    if (heading === null) return;
+    asked.current = going;
+    fill(going, filterNames);
   }, [heading]);
 
   const apply = (replace: boolean) => {

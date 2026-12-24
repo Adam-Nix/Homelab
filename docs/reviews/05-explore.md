@@ -8,7 +8,7 @@ Two agents who had not written any of it looked: a code reviewer, and a design a
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | A failed filter change replaced the whole page and lost what was typed    | Only the list shows the error                                                           |
 | A pause in typing could undo "Clear filters" on a slow connection         | Fixed                                                                                   |
-| Words typed within a moment of "Clear filters" are wiped, and focus jumps | Not fixed                                                                               |
+| Words typed within a moment of "Clear filters" are wiped, and focus jumps | Fixed later: the fields clear at once, and focus stays with someone who is typing       |
 | Without script only the first 20 racks could be reached                   | A next-page link                                                                        |
 | Purpose links and "Remove that filter" dropped focus                      | Focus goes to the list heading                                                          |
 | Arrowing through a list filled the browser history                        | Filter changes replace the entry, so Back leaves Explore rather than undoing one filter |

@@ -77,7 +77,8 @@ describe('Explore', () => {
     const router = open('/explore?size=small&purpose=media');
     await userEvent.click(await screen.findByRole('link', { name: 'Remove filter Purpose: Media' }));
     await waitFor(() => expect(router.state.location.search).toBe('?size=small'));
-    expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus();
+    // The router knows before the page is drawn.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
     expect(screen.getByRole('combobox', { name: 'Purpose' })).toHaveValue('');
   });
 
@@ -143,6 +144,17 @@ describe('Explore', () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
     expect(router.state.location.search).toBe('');
     expect(screen.getByRole('searchbox')).toHaveValue('');
+  });
+
+  it('keeps words typed right after clearing, and leaves the cursor with them', async () => {
+    const router = open('/explore?q=old&size=small', 400);
+    const box = screen.getByRole('searchbox');
+    await userEvent.click(screen.getByRole('link', { name: 'Clear filters' }));
+    await waitFor(() => expect(box).toHaveValue(''));
+    await userEvent.type(box, 'dns');
+    await waitFor(() => expect(router.state.location.search).toBe('?q=dns'), { timeout: 3000 });
+    expect(box).toHaveValue('dns');
+    expect(box).toHaveFocus();
   });
 
   it('keeps what was typed when the list fails to load', async () => {
