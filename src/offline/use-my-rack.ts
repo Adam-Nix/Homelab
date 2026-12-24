@@ -7,6 +7,8 @@ import { stuckChange } from './stuck';
 import type { MyRackState, RackEdit } from './rack-edit';
 import { applyQueued, questionId, thisVersion } from './resolve';
 import { accountStore, baseFor, serverSnapshot } from './store';
+// Asked for by the root once it knows who is here. With this page already, so it cannot be lost.
+import './private-data';
 
 bringClient(clientFile);
 
