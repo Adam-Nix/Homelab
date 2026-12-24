@@ -276,8 +276,17 @@ test.describe('what the accessibility review found', () => {
       await signIn(context, 'ada');
       await arrive(page, context, '/explore');
       const nav = page.getByRole('navigation', { name: 'Main' });
-      const fill = (label: string) =>
-        nav.getByRole('link', { name: label }).evaluate((node) => getComputedStyle(node).backgroundColor);
+      // Computed colours are reported as written, so what is painted is read from a picture.
+      const fill = async (label: string) => {
+        const picture = await nav.getByRole('link', { name: label }).screenshot();
+        return page.evaluate(async (data) => {
+          const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+          context?.drawImage(bitmap, 0, 0);
+          return context?.getImageData(6, 6, 1, 1).data.join();
+        }, picture.toString('base64'));
+      };
       expect(await fill('Explore')).not.toBe(await fill('My rack'));
     });
   }
