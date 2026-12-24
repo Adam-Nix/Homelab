@@ -39,14 +39,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* A modal dialog puts everything outside it out of reach, so messages move into it. */}
       <Region>{!dialog && message}</Region>
-      {dialog && createPortal(<Region>{message}</Region>, dialog)}
+      {dialog && createPortal(<Region inDialog>{message}</Region>, dialog)}
     </ToastContext>
   );
 }
 
-function Region({ children }: { children: ReactNode }) {
+function Region({ inDialog, children }: { inDialog?: true; children: ReactNode }) {
   return (
-    <div className={styles.region} role="status" data-print="hide">
+    <div className={styles.region} data-in-dialog={inDialog} role="status" data-print="hide">
       {children}
     </div>
   );

@@ -4,6 +4,7 @@ import { CatalogueApp, StopReason } from '~/api/contract/catalogue';
 import { Bio, DisplayName, Handle, HttpsUrl, Note, Slug } from '~/api/contract/primitives';
 import { Finish, HardwareInput, Visibility } from '~/api/contract/racks';
 import { catalogue } from './catalogue';
+import { neighbours } from './neighbours';
 import { people } from './people';
 
 const CatalogueEntry = z.omit(CatalogueApp, { id: true });
@@ -146,5 +147,35 @@ describe('people seed', () => {
     const stopped = people.flatMap((person) => person.stopped.filter((item) => item.daysAgo < 7));
     const repeated = new Set(stopped.map((item) => item.app).filter((app, i, all) => all.indexOf(app) !== i));
     expect(repeated.size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('neighbours seed', () => {
+  const crowd = [...people, ...neighbours].filter((person) => person.visibility === 'public');
+
+  it('adds people with their own handles and consistent racks', () => {
+    expect(unique([...people, ...neighbours].map((person) => person.handle))).toBe(true);
+    for (const person of neighbours) {
+      const running = entries(person).map((item) => item.app);
+      expectValid(Handle, person.handle, person.handle);
+      expect(unique([...running, ...person.stopped.map((item) => item.app)]), person.handle).toBe(true);
+      for (const { app, movedTo } of person.stopped) {
+        expect(slugs.has(app)).toBe(true);
+        if (movedTo) expect(running).toContain(movedTo);
+      }
+      for (const app of running) expect(slugs.has(app), app).toBe(true);
+    }
+  });
+
+  it.each(['nextcloud', 'plex', 'pi-hole', 'watchtower'])('puts at least 20 people behind %s', (app) => {
+    const stops = crowd.filter((person) => person.stopped.some((item) => item.app === app));
+    expect(stops.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('still leaves most of the catalogue below the minimum', () => {
+    const racks = (slug: string) =>
+      crowd.filter((person) => entries(person).some((item) => item.app === slug)).length;
+    const rare = catalogue.filter(({ slug }) => racks(slug) < 20);
+    expect(rare.length).toBeGreaterThan(catalogue.length / 2);
   });
 });

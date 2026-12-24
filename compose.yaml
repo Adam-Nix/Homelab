@@ -1,0 +1,21 @@
+services:
+  homelab:
+    build: .
+    image: homelab
+    restart: unless-stopped
+    ports:
+      # Only reachable from this machine. Put a reverse proxy with HTTPS in front to share it.
+      - '127.0.0.1:3000:3000'
+    environment:
+      # "mock" shows made-up people and forgets everything on restart. See .env.example.
+      API_MODE: ${API_MODE:-mock}
+      API_ORIGIN: ${API_ORIGIN:-}
+      SITE_ORIGIN: ${SITE_ORIGIN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

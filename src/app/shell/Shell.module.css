@@ -4,6 +4,7 @@
     grid-template-rows: auto 1fr auto;
     min-block-size: 100dvb;
     padding-block-end: var(--bar-block-end);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .skip {
@@ -75,6 +76,7 @@
     border-block-start: 2px solid var(--ink);
     background: var(--ground);
     padding-block-end: env(safe-area-inset-bottom);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .nav ul {
@@ -210,6 +212,15 @@
     }
   }
 
+  /* Little height is left with the keyboard open, zoomed far in or turned on its side. */
+  @media (width < 48rem) and (height < 26rem) {
+    .nav {
+      position: static;
+      order: 1;
+      padding-inline: 0;
+    }
+  }
+
   /* Tablet and small laptop: a rail down the side, like the rack's own upright. */
   @media (width >= 48rem) {
     .shell {
@@ -237,6 +248,7 @@
       align-self: start;
       max-block-size: 100dvb;
       padding-block: var(--s2);
+      padding-inline: 0;
       overflow-y: auto;
       border-block-start: 0;
     }
