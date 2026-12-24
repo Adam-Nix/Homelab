@@ -6,10 +6,10 @@ import { setCacheNameDetails } from 'workbox-core';
 import { type PrecacheEntry, cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { cacheNames } from './names';
-import { readPageMessage } from './messages';
+import { readPageMessage, sameOriginPath } from './messages';
 import { endPushSubscription, handlePush } from './push';
 import { forgetAccount } from './account';
-import { checkAccount, handleRequests, shellCache, watchChanges } from './routes';
+import { checkAccount, handleRequests, keepPage, shellCache, watchChanges } from './routes';
 import { handleShare, takeHeld } from './share';
 import { saved } from './store';
 
@@ -59,11 +59,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const quietFor = 2000;
+
 self.addEventListener('message', (event) => {
   const message = readPageMessage(event.data);
-  // Only pages of this site can reach the worker, and only these four things.
+  // Only pages of this site can reach the worker, and only for these things.
   if (message?.type === 'skip-waiting') void self.skipWaiting();
-  if (message?.type === 'check-account') event.waitUntil(checkAccount().catch(() => undefined));
+  if (message?.type === 'check-account') {
+    event.waitUntil(checkAccount().catch(() => undefined));
+  }
+  if (message?.type === 'keep-page') {
+    const path = sameOriginPath(message.path, self.location.origin);
+    // Left until the page has had what it needs itself.
+    const later = new Promise((resolve) => setTimeout(resolve, quietFor));
+    if (path) event.waitUntil(later.then(() => keepPage(path)).catch(() => undefined));
+  }
   if (message?.type === 'take-shared-text') event.ports[0]?.postMessage(takeHeld());
   if (message?.type === 'forget-account') {
     const reply = (done: boolean) => event.ports[0]?.postMessage(done);

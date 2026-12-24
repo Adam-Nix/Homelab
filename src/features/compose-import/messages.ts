@@ -10,6 +10,10 @@ const emptied = 'The box has been emptied.';
 
 export const messages = {
   title: 'Import from Docker Compose',
+  signedOut: {
+    title: 'Sign in to add what you shared',
+    body: 'We don’t keep what you shared, so share it again after you sign in.',
+  },
   intro: 'Bring your apps over from a compose.yaml file.',
   field: 'Your Compose file',
   privacy:

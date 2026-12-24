@@ -29,5 +29,5 @@ export default function ShareTargetRoute() {
 }
 
 export function ErrorBoundary() {
-  return <RouteError />;
+  return <RouteError copy={{ signedOut: messages.signedOut }} />;
 }

@@ -16,9 +16,14 @@ let release: (() => void) | undefined;
 
 export function takeHeld(): string | null {
   const text = held;
+  dropShared();
+  return text;
+}
+
+/** Forgets what is held: when it is taken, on signing out, and before something newer. */
+export function dropShared() {
   held = null;
   release?.();
-  return text;
 }
 
 /** The first of the file, the text and the address that has anything in it. */

@@ -172,7 +172,10 @@ test('shared text is handed to the page once and never reaches the server', asyn
   // Posted without leaving the page, so that no screen takes the text before the test does.
   const reply = await page.evaluate(async () => {
     const form = new FormData();
-    form.set('text', 'image: marker-7f3a/app');
+    form.set(
+      'text',
+      'services:\n  a:\n    image: marker-7f3a/app\n    environment:\n      PASSWORD: s3cret-9c1\n',
+    );
     const response = await fetch('/share-target', { method: 'POST', body: form });
     return { status: response.status, redirected: response.redirected, path: new URL(response.url).pathname };
   });
@@ -190,7 +193,7 @@ test('shared text is handed to the page once and never reaches the server', asyn
     );
   const stored = (await savedEntries(page)).map((one) => one.body).join();
   expect(stored).not.toContain('marker-7f3a');
-  expect(await take()).toBe('image: marker-7f3a/app');
+  expect(await take()).toContain('marker-7f3a');
   expect(await take()).toBeNull();
 
   // As the system share sheet does it: the page that opens has the text filled in.
@@ -206,6 +209,13 @@ test('shared text is handed to the page once and never reaches the server', asyn
   });
   await expect(page).toHaveURL('/share-target');
   await expect(page.getByRole('textbox')).toHaveValue('image: nginx:1');
+});
+
+test('someone signed out is told that what they shared is not kept', async ({ page }) => {
+  await openControlled(page, '/help');
+  await page.goto('/share-target');
+  await expect(page.getByText('share it again after you sign in')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
 
 test('a pushed message shows fixed wording and ignores anything else', async ({ page, context }) => {

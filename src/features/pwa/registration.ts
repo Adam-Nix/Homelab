@@ -66,11 +66,11 @@ export async function applyUpdate() {
   waiting.postMessage({ type: 'skip-waiting' } satisfies PageMessage);
 }
 
-/** The worker asks the service itself who is signed in, so a stale page cannot mislead it. */
-export async function askToCheckAccount() {
+/** Says something to the worker, once there is one. */
+export async function tellWorker(message: PageMessage) {
   if (!('serviceWorker' in navigator)) return;
   const { active } = await navigator.serviceWorker.ready;
-  active?.postMessage({ type: 'check-account' } satisfies PageMessage);
+  active?.postMessage(message);
 }
 
 /**

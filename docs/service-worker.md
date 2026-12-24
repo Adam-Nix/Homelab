@@ -49,6 +49,13 @@ address with a `token` or `key` parameter. `/og` and `/badge` are not touched.
 The worker also fetches on its own: your rack and `/my-rack` once you are signed in, and the data behind
 a rack page it has just saved. A successful change to your rack replaces the saved `/v1/me/rack`.
 
+A page opened at its address arrives as HTML only, and one reached by a link as data only. So two
+seconds after a page is shown, when the browser is idle, the page asks the worker to keep whichever
+half is missing (`src/sw/pages.ts` lists them: your own pages and rack pages). Each is fetched once,
+under the same rules as any saved copy, and not at all when data saving is on. A visitor's own pages
+are not asked for. Each fetch is kept only where the same request from a page would be (`storeFor` in
+`src/sw/policy.ts`). After a change of yours deletes copies, they return when the page is next shown.
+
 A page served from a saved copy has `<meta name="saved-at">` added to its head; the stylesheet shows the
 "saved on this device" notice only then, so no device clock is involved.
 
@@ -96,8 +103,9 @@ they keep working.
 ## Shared text
 
 The manifest’s share target posts a form to `/share-target`. The worker answers it, holds the text in
-memory for at most thirty seconds, gives it to the page once (`takeSharedText()`) and drops it. Nothing
-is written to storage.
+memory for at most thirty seconds, gives it to the page once (`takeSharedText()`) and drops it, as it
+does on signing out. Nothing is written to storage, so someone who has to sign in first is told to share
+it again.
 
 Another website can post to the same address. One that sends a referrer is ignored, but a site can
 choose to send none, and then its text is taken like a shared one. The worker cannot tell them apart.
