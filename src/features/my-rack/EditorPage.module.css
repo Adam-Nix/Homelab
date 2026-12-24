@@ -86,8 +86,10 @@
     /* The drawer stays in view however long the rack is, and scrolls by itself if need be. */
     .details {
       position: sticky;
-      inset-block-start: var(--s4);
-      max-block-size: calc(100dvb - 2 * var(--s4));
+
+      /* Inside the page's scroll padding, or focusing anything in it would scroll the page. */
+      inset-block-start: 5rem;
+      max-block-size: calc(100dvb - 5rem - var(--s4));
       overflow-y: auto;
       overscroll-behavior: contain;
     }

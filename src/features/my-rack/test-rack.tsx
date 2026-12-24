@@ -107,6 +107,7 @@ function Harness({ screen, start = rack, state: given }: Options & { screen: Scr
     dismissRefusal: () => undefined,
     signInNeeded: false,
     keptAfterReload: true,
+    queued: [],
     edit: (edit) => {
       edits(edit);
       const next = apply(current, edit);

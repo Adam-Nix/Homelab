@@ -23,7 +23,10 @@ interface UnitEditorProps {
   item: RackItem;
   state: MyRackState;
   visibility: Visibility;
-  /** Typed but not saved yet. Kept by the page, so closing the drawer loses nothing. */
+  /**
+   * Typed earlier and not saved. Read once: what is in the field is held here,
+   * and the page gets a copy of it, so that closing the drawer loses nothing.
+   */
   draft: string | undefined;
   onDraft: (note: string) => void;
   /** Told what was saved, as it was typed. */
@@ -33,20 +36,25 @@ interface UnitEditorProps {
 
 /** What the drawer of one unit holds when the rack is yours. */
 export function UnitEditor(props: UnitEditorProps) {
-  const { item, state, visibility, draft, onDraft } = props;
+  const { item, state, visibility, onDraft } = props;
   const { app } = item;
-  const note = draft ?? item.note;
+  const [typed, setTyped] = useState(props.draft);
+  const note = typed ?? item.note;
   const privacy = usePrivacyCheck(note);
   const { run, busy } = useEdit(state);
-  const [status, setStatus] = useState('');
+  const [outcome, setOutcome] = useState<'saved' | 'waiting' | null>(null);
+  const waiting = state.queued.some((edit) => edit.kind === 'note' && edit.itemId === item.id);
+  // "It will be sent" stops being true once it has been sent, or turned down.
+  const status = outcome === 'saved' ? text.saved : outcome === 'waiting' && waiting ? text.waiting : '';
 
   const send = async (accept: true | undefined) => {
-    const outcome = await run(
+    const result = await run(
       { kind: 'note', itemId: item.id, note: note.trim(), acceptPrivacyWarning: accept },
       text.failed,
     );
-    if (!outcome) return;
-    setStatus(outcome.status === 'waiting' ? text.waiting : text.saved);
+    if (!result) return;
+    setOutcome(result.status);
+    setTyped((now) => (now === note ? undefined : now));
     props.onSaved(note);
   };
 
@@ -61,7 +69,7 @@ export function UnitEditor(props: UnitEditorProps) {
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          setStatus('');
+          setOutcome(null);
           const { currentTarget } = event;
           void privacy.save(send).then((saved) => saved || focusError(currentTarget));
         }}
@@ -69,7 +77,8 @@ export function UnitEditor(props: UnitEditorProps) {
         <NoteField
           value={note}
           onChange={(next) => {
-            setStatus('');
+            setOutcome(null);
+            setTyped(next);
             onDraft(next);
           }}
           hint={privacy.hint}

@@ -40,6 +40,8 @@ export interface MyRackState {
   signInNeeded: boolean;
   /** False when this browser cannot store edits, so closing the page loses them. */
   keptAfterReload: boolean;
+  /** The edits on this device only, oldest first. */
+  queued: RackEdit[];
 }
 
 export interface Refusal {
