@@ -58,12 +58,15 @@
     list-style: none;
   }
 
+  /* Browsers keep both as wide as their longest line unless told otherwise. */
   fieldset {
+    min-inline-size: 0;
     padding: 0;
     border: 0;
   }
 
   legend {
+    max-inline-size: 100%;
     padding: 0;
   }
 
