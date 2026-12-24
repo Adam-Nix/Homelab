@@ -9,7 +9,14 @@ import { typedWords } from './typed-words';
 const text = messages.sync;
 
 /** A change the service turned down after all, with the words it carried, until it is dismissed. */
-export function Refused({ refusal, onDismiss }: { refusal: Refusal; onDismiss: () => void }) {
+interface RefusedProps {
+  refusal: Refusal;
+  /** What the button says, where dismissing does more than hide the message. */
+  action?: string;
+  onDismiss: () => void;
+}
+
+export function Refused({ refusal, action = text.dismiss, onDismiss }: RefusedProps) {
   const id = useId();
   const words = typedWords(refusal);
   return (
@@ -29,7 +36,7 @@ export function Refused({ refusal, onDismiss }: { refusal: Refusal; onDismiss: (
       )}
       <div>
         <Button aria-describedby={id} onClick={onDismiss}>
-          {text.dismiss}
+          {action}
         </Button>
       </div>
     </div>

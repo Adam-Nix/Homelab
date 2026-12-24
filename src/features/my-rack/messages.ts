@@ -30,7 +30,8 @@ export const messages = {
       left === 0 ? 'No characters left' : `${plural(left, { one: 'character', other: 'characters' })} left`,
     save: 'Save note',
     saved: 'Note saved.',
-    waiting: 'Saved on this device. It will be sent when you’re back online.',
+    waiting: 'Saved on this device. It will be sent later.',
+    unkept: 'Not sent yet. Keep this page open until it is.',
     failed: 'The note wasn’t saved. What you wrote is still here, so try again.',
   },
   failed: {
@@ -123,6 +124,7 @@ export const messages = {
     sorted: 'Your choice is made.',
     wrote: 'What you wrote',
     dismiss: 'Dismiss',
+    discard: 'Discard this change',
     signInNeeded: 'Your changes are waiting on this device until you sign in again.',
     signIn: 'Sign in',
     notKept: 'This browser can’t store changes. Keep this page open until they’re sent, or they’re lost.',

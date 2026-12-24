@@ -410,9 +410,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await unit(page, 'Pi-hole').click();
       await page.getByRole('textbox', { name: 'Why I run it' }).fill('Quietens the adverts');
       await page.getByRole('button', { name: 'Save note' }).click();
-      await expect(
-        page.getByText('Saved on this device. It will be sent when you’re back online.').first(),
-      ).toBeVisible();
+      await expect(page.getByText('Saved on this device. It will be sent later.').first()).toBeVisible();
       await page.getByRole('button', { name: 'Close', exact: true }).click();
 
       await page.getByRole('link', { name: 'Add an app' }).first().click();
@@ -424,9 +422,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Backup script');
       await page.getByRole('button', { name: 'Use this app' }).click();
       await page.getByRole('button', { name: 'Add to rack' }).click();
-      await expect(
-        page.getByText('Backup script is added. It will be sent when you’re back online.'),
-      ).toBeVisible();
+      await expect(page.getByText('Backup script is added. It will be sent later.')).toBeVisible();
       await page.getByRole('link', { name: 'Back to your rack' }).click();
       await expect(page.getByText('3 changes waiting to be sent')).toBeVisible();
       await axe(page);

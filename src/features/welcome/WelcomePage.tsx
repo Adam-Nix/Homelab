@@ -75,7 +75,7 @@ export function WelcomePage() {
         <h2 id={`${formId}-step`} ref={heading} tabIndex={-1}>
           {messages.steps[step - 1]}
         </h2>
-        {waiting && <Hint>{messages.waiting}</Hint>}
+        {waiting && <Hint>{mine.keptAfterReload ? messages.waiting : messages.unkept}</Hint>}
         {step < 3 && mine.rack.visibility === 'public' && <Hint>{messages.publicForNow}</Hint>}
         {step === 1 && <AppsStep mine={mine} before={before} />}
         {step === 2 && (

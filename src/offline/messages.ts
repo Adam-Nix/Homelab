@@ -36,6 +36,13 @@ export const messages = {
         ? ` ${plural(others, { one: 'later change to it was', other: 'later changes to it were' })} not sent either.`
         : ''
     }`,
+  /** Shown above the button that gives the change up. */
+  stuck: (edit: RackEdit, rack: MyRack, others: number) =>
+    `The service can’t take one change at the moment: ${what(edit, rack)}. It will be sent later, or you can discard it.${
+      others > 0
+        ? ` ${plural(others, { one: 'later change to it goes', other: 'later changes to it go' })} with it.`
+        : ''
+    }`,
   unreadable: 'A change saved on this device could not be read, so it was not sent.',
   signIn: 'Sign in to carry on.',
 };

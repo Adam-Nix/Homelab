@@ -1,7 +1,7 @@
 import { pinnedApi } from '~/api/browser-client';
 import type { ApiClient, ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
-import { ApiError, OfflineError } from '~/api/errors';
+import { ApiError, MalformedResponseError, OfflineError } from '~/api/errors';
 import { applyEdit, idsFor } from './apply-edit';
 import { dependents, keepPlaces, newAliases, renamed } from './ids';
 import { meet } from './meet';
@@ -156,12 +156,28 @@ async function hold(context: SyncContext, error: unknown): Promise<SyncEnd> {
   return { state: 'waiting', retryAfterMs };
 }
 
+/**
+ * The service was reached and could not cope with this edit. A gateway's answer
+ * for a service that is down (502 to 504) says nothing about the edit.
+ */
+const choked = (error: unknown) =>
+  error instanceof MalformedResponseError ||
+  (error instanceof ApiError && error.status >= 500 && (error.status < 502 || error.status > 504));
+
 async function failed(
   context: SyncContext,
   head: QueuedEdit,
   error: unknown,
   used: Verified,
 ): Promise<SyncEnd | Verified | null> {
+  if (choked(error) && !context.cancelled()) {
+    await context.queue.update(context.handle, (record) => ({
+      ...record,
+      edits: record.edits.map((one) =>
+        one.key === head.key ? { ...one, failures: (one.failures ?? 0) + 1 } : one,
+      ),
+    }));
+  }
   if (!(error instanceof ApiError)) return { state: 'waiting' };
   const { status } = error;
   if (status === 401) return { state: 'sign-in' };

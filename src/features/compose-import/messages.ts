@@ -50,7 +50,7 @@ export const messages = {
     again: 'Start again',
   },
   done: (count: number) => `Added ${apps(count)} to your rack.`,
-  doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent when you’re back online.`,
+  doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent later.`,
   failed: 'The apps weren’t added. Your ticks are still here, so try again.',
   back: 'Back to your rack',
   linkFailed: 'That wasn’t saved. Try again in a moment.',

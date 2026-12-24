@@ -14,17 +14,17 @@ import styles from './settings.module.css';
 const text = messages.visibility;
 
 export function VisibilitySection() {
-  const { rack, edit } = useMyRack();
+  const { rack, edit, keptAfterReload } = useMyRack();
   const hydrated = useHydrated();
   const { origin } = useSite();
   const [chosen, setChosen] = useState(rack.visibility);
-  const [state, setState] = useState<{ busy?: true; said?: string; error?: unknown }>({});
+  const [state, setState] = useState<{ busy?: true; said?: 'saved' | 'waiting'; error?: unknown }>({});
 
   async function save() {
     setState({ busy: true });
     try {
       const outcome = await edit({ kind: 'rack', input: { visibility: chosen } });
-      setState({ said: outcome.status === 'waiting' ? text.waiting : messages.saved });
+      setState({ said: outcome.status });
     } catch (error) {
       setState({ error });
     }
@@ -62,7 +62,10 @@ export function VisibilitySection() {
         <Button type="submit" look="main" busy={state.busy} disabled={!hydrated}>
           {text.save}
         </Button>
-        <Status>{state.said}</Status>
+        <Status>
+          {state.said === 'saved' && messages.saved}
+          {state.said === 'waiting' && (keptAfterReload ? text.waiting : text.unkept)}
+        </Status>
       </form>
     </Section>
   );
