@@ -51,7 +51,10 @@ export function useEnter() {
   return useCallback(
     async (signed: Output<'passkeySignIn'>, next?: string | null) => {
       await enterSession(client, signed.session);
-      const to = signed.isNew ? '/welcome' : safePath(next ?? signed.next);
+      const back = safePath(next ?? signed.next);
+      // The first run keeps where they were heading, and offers it at the end.
+      const first = back === '/my-rack' ? '/welcome' : `/welcome?next=${encodeURIComponent(back)}`;
+      const to = signed.isNew ? first : back;
       await navigate(to, { replace: true });
     },
     [client, navigate],

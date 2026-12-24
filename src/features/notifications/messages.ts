@@ -16,6 +16,7 @@ export const messages = {
   and: 'and',
   others: (count: number) => plural(count, { one: 'other', other: 'others' }),
   also: 'With',
+  andMore: (count: number) => `and ${count} more`,
   more: 'Show more',
   moreFailed: 'The older ones didn’t load. Try again in a moment.',
   emptyTitle: 'Nothing about you yet',

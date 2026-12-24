@@ -10,7 +10,6 @@ import { Icon } from '~/components/Icon';
 import { Hint } from '~/components/Notice';
 import { Bone, Skeleton } from '~/components/Skeleton';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
-import { ProblemHint } from '../auth/ProblemHint';
 import { addInputFor } from '../add-app/custom-app';
 import { DraftHeld } from './DraftHeld';
 import { PublicCaution } from '../privacy-check/PublicCaution';
@@ -59,11 +58,25 @@ function useCommonApps() {
   };
 }
 
-export function AppsStep({ mine, before }: { mine: MyRackState; before: ReadonlySet<string> }) {
+/** A change that was refused, and the app it was for, if it was for one. */
+export interface Unsaved {
+  key: string;
+  name: string | null;
+  error: unknown;
+}
+
+interface Props {
+  mine: MyRackState;
+  before: ReadonlySet<string>;
+  /** Kept by the page, so that a refusal is still said after this step is left. */
+  onUnsaved: (change: (all: Unsaved[]) => Unsaved[]) => void;
+}
+
+export function AppsStep({ mine, before, onUnsaved }: Props) {
   const { apps, loading, failed } = useCommonApps();
-  const [busy, setBusy] = useState<string | null>(null);
+  /** One entry for each change not yet saved, so the same app can be here twice. */
+  const [pending, setPending] = useState<string[]>([]);
   const [said, setSaid] = useState('');
-  const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
   const draft = useDraftImport(mine);
   const hydrated = useHydrated();
@@ -81,18 +94,26 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   // Said once on this step: the compose review keeps quiet while the note below is showing.
   const noted = mine.rack.visibility === 'public' && listed.some((app) => app.caution);
 
-  /** `done` is said with the count it led to, in one go, so that neither is heard with an old other. */
-  async function change(key: string, edit: () => Promise<{ rack: MyRack }>, done: string) {
-    if (busy) return;
-    setBusy(key);
-    setError(null);
+  /**
+   * Nothing is held back while an earlier change is on its way: the queue takes each
+   * one at once, shows it, and sends them in order.
+   * `done` is said with the count it led to, in one go, so that neither is heard with an old other.
+   */
+  async function change(
+    key: string,
+    name: string | null,
+    edit: () => Promise<{ rack: MyRack }>,
+    done: string,
+  ) {
+    setPending((all) => [...all, key]);
+    onUnsaved((all) => all.filter((one) => one.key !== key));
     try {
       const { rack } = await edit();
       setSaid(`${done} ${text.count(rack.items.length)}`.trim());
-    } catch (problem) {
-      setError(problem);
+    } catch (error) {
+      onUnsaved((all) => [...all.filter((one) => one.key !== key), { key, name, error }]);
     }
-    setBusy(null);
+    setPending((all) => all.toSpliced(all.indexOf(key), 1));
   }
 
   async function takeOut(app: CatalogueApp, itemId: string) {
@@ -103,23 +124,24 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   }
 
   const linkOnly = () =>
-    void change('visibility', () => mine.edit({ kind: 'rack', input: { visibility: 'link' } }), '');
+    void change('visibility', null, () => mine.edit({ kind: 'rack', input: { visibility: 'link' } }), '');
 
   const toggle = (app: CatalogueApp) => {
     const item = items.find((one) => one.app.id === app.id);
-    if (item) void change(app.id, () => takeOut(app, item.id), text.removed(app.name));
+    if (item) void change(app.id, app.name, () => takeOut(app, item.id), text.removed(app.name));
     else {
       const add: RackEdit = { kind: 'add', input: { appId: app.id }, app };
-      void change(app.id, () => mine.edit(add), text.added(app.name));
+      void change(app.id, app.name, () => mine.edit(add), text.added(app.name));
     }
   };
 
   const pick = (input: AddItem, app: AppRef) =>
-    void change(app.id, () => mine.edit({ kind: 'add', input, app }), text.added(app.name));
+    void change(app.id, app.name, () => mine.edit({ kind: 'add', input, app }), text.added(app.name));
 
   const confirm = (chosen: AppRef[]) =>
     void change(
       'compose',
+      null,
       () =>
         mine.edit({
           kind: 'import',
@@ -158,7 +180,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
                 className={styles.pick}
                 disabled={!hydrated}
                 aria-pressed={picked}
-                aria-busy={busy === app.id || undefined}
+                aria-busy={pending.includes(app.id) || undefined}
                 aria-disabled={kept || undefined}
                 onClick={() => (kept ? undefined : toggle(app))}
               >
@@ -179,7 +201,6 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
         {said}
       </p>
       <PublicCaution apps={listed} visibility={mine.rack.visibility} onLinkOnly={linkOnly} />
-      {error !== null && <ProblemHint error={error} />}
       <div className={styles.more}>
         <div className={styles.actions}>
           <Button
@@ -208,7 +229,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
         >
           {open === 'search' && (
             <div>
-              <AppPicker ownAppIds={ownAppIds} onPick={pick} busy={busy !== null} />
+              <AppPicker ownAppIds={ownAppIds} onPick={pick} busy={pending.length > 0} />
             </div>
           )}
           {open === 'compose' && (
@@ -216,7 +237,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
               <ComposeImport
                 ownAppIds={ownAppIds}
                 onConfirm={confirm}
-                busy={busy !== null}
+                busy={pending.length > 0}
                 visibility={mine.rack.visibility}
                 noted={noted}
                 onLinkOnly={linkOnly}

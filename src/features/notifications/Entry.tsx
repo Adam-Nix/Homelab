@@ -53,6 +53,8 @@ export function Entry({ entry }: { entry: Notification }) {
                 <Person person={person} />
               </span>
             ))}
+            {/* The service names a few. The rest are in the count above, so they are counted here too. */}
+            {othersCount > 0 && ` ${messages.andMore(othersCount)}`}
           </p>
         )}
         <p className={styles.when}>
