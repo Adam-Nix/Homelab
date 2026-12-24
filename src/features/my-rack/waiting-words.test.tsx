@@ -1,11 +1,17 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '~/components/Toasts';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
 import { FinishPanel } from './FinishPanel';
 import { HardwarePanel } from './HardwarePanel';
 import { VisibilityPanel } from './VisibilityPanel';
 import { rack, show } from './test-rack';
+
+const hook = vi.hoisted((): { unsent: { kept: boolean } | null } => ({ unsent: null }));
+vi.mock('~/features/privacy-check/use-unsent-visibility', () => ({
+  useUnsentVisibility: () => hook.unsent,
+}));
+afterEach(() => (hook.unsent = null));
 
 /** A change that can only wait, as with no connection. */
 const waits: MyRackState['edit'] = () => Promise.resolve({ status: 'waiting', rack });
@@ -14,11 +20,13 @@ const still = /Others still see the old setting/;
 
 describe('a change that only waits', () => {
   it.each([
-    ['is stored', true, /^Saved on this device\. Others still see/],
-    ['would be lost with the page', false, /^Not sent yet\. Others still see/],
-  ])('says who still sees the old setting when it %s', (_, keptAfterReload, words) => {
-    show((state) => <VisibilityPanel state={{ ...state, queued, keptAfterReload }} />);
-    expect(screen.getByRole('status')).toHaveTextContent(words);
+    ['is stored', true, /^Saved on this device\..*others still see the old setting\.$/],
+    ['would be lost with the page', false, /^Not sent yet, so others still see the old setting\./],
+  ])('says who still sees the old setting, and offers no link, when it %s', (_, kept, words) => {
+    hook.unsent = { kept };
+    show((state) => <VisibilityPanel state={state} />, { start: { ...rack, visibility: 'link' } });
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(words);
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('is never called saved, for visibility or finish', async () => {

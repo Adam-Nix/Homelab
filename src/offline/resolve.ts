@@ -9,6 +9,16 @@ export const applyQueued = (rack: MyRack, entries: QueuedEdit[]): MyRack =>
     rack,
   );
 
+/**
+ * What "this device's version" is, when set against the account's. Who can see
+ * the rack is the account's unless a change made here says otherwise: an older
+ * copy must never make a rack more open than its owner last left it.
+ */
+export function thisVersion(shown: MyRack, account: MyRack, edits: QueuedEdit[]): MyRack {
+  const chosen = edits.some(({ edit }) => edit.kind === 'rack' && edit.input.visibility !== undefined);
+  return chosen ? shown : { ...shown, visibility: account.visibility };
+}
+
 const words = (rack: MyRack) => [...rack.items, ...rack.stopped].map((one) => one.note);
 
 /** Keeping my version: the service's copy is brought to what this device showed. */
@@ -18,7 +28,7 @@ export function keepMine(base: ServerCopy, theirs: ServerCopy, edits: QueuedEdit
   const known = new Set([...words(base.rack), ...words(theirs.rack)]);
   const ends = {
     theirs: theirs.rack,
-    mine: applyQueued(base.rack, edits),
+    mine: thisVersion(applyQueued(base.rack, edits), theirs.rack, edits),
     edits,
     unknown: new Set(base.bare),
     seen: (note: string) => known.has(note),

@@ -9,6 +9,7 @@ import { Button } from '~/components/Button';
 import { Choice } from '~/components/Field';
 import { ProblemHint } from '~/features/auth/ProblemHint';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
+import { useUnsentVisibility } from '~/features/privacy-check/use-unsent-visibility';
 import { CopyField } from '~/features/rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
@@ -25,9 +26,9 @@ export function VisibilityPanel({ state }: { state: MyRackState }) {
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
   // Read from the queue, so that it is still said after a reload, until the change has gone.
-  const waiting = state.queued.some((edit) => edit.kind === 'rack' && edit.input.visibility !== undefined);
-  const unsent = state.keptAfterReload ? text.waiting : text.unkept;
-  const status = waiting ? (sending ? '' : unsent) : saved ? text.saved : '';
+  const unsent = useUnsentVisibility();
+  const waiting = unsent && (unsent.kept ? text.waiting : text.unkept);
+  const status = unsent ? (sending ? '' : waiting) : saved ? text.saved : '';
 
   const choose = async (next: Visibility) => {
     setSaved(false);
@@ -55,7 +56,7 @@ export function VisibilityPanel({ state }: { state: MyRackState }) {
         visibility={visibility}
         onLinkOnly={() => void choose('link')}
       />
-      {visibility === 'link' && <PrivateLink rack={state.rack} />}
+      {visibility === 'link' && !unsent && <PrivateLink rack={state.rack} />}
     </section>
   );
 }

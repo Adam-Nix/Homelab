@@ -22,7 +22,7 @@ export function whole(kept: ServerCopy, live: MyRack): ServerCopy {
     bare.delete(entry.id);
     return { ...entry, reason: found.reason, note: found.note, movedTo: found.movedTo };
   });
-  const { owner, linkKey, followers, changes, viewer } = live;
-  const rack = { ...kept.rack, owner, linkKey, followers, changes, viewer, items, stopped };
+  const { owner, linkKey, followers, changes, viewer, hidden } = live;
+  const rack = { ...kept.rack, owner, linkKey, followers, changes, viewer, hidden, items, stopped };
   return { rack, etag: kept.etag, bare: [...bare] };
 }

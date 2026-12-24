@@ -366,7 +366,8 @@ it('H: keeping mine gives what was shown as mine, what I never touched included'
   await store.sync();
   await store.resolve('mine');
   const after = await theirs();
-  expect(after.visibility).toBe('public');
+  // Nothing here said who may see it, so that stays as the account has it.
+  expect(after.visibility).toBe('private');
   expect(after.items.map((item) => item.note)).toEqual(['', 'Mine']);
 });
 

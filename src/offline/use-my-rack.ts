@@ -4,7 +4,7 @@ import { browserApi } from '~/api/browser-client';
 import { queries } from '~/api/queries';
 import { stuckChange } from './stuck';
 import type { MyRackState, RackEdit } from './rack-edit';
-import { applyQueued } from './resolve';
+import { applyQueued, thisVersion } from './resolve';
 import { accountStore, baseFor, serverSnapshot } from './store';
 
 /** Your rack, and the one way to change it. Suspends until the rack is here. */
@@ -42,7 +42,7 @@ export function useMyRack(): MyRackState {
     savedAt: result.savedAt,
     waiting: record.edits.length,
     syncing: snapshot.syncing,
-    conflict: conflict && { mine: rack, theirs: conflict.rack },
+    conflict: conflict && { mine: thisVersion(rack, conflict.rack, record.edits), theirs: conflict.rack },
     refused: record.refused,
     signInNeeded: snapshot.signInNeeded,
     keptAfterReload: snapshot.durable,

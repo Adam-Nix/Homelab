@@ -114,8 +114,8 @@ export const messages = {
     resetKeep: 'Keep this one',
     resetDone: 'New link made. The old one no longer works.',
     saved: 'Saved',
-    waiting: 'Saved on this device. Others still see the old setting until it is sent.',
-    unkept: 'Not sent yet. Others still see the old setting. Keep this page open until it is sent.',
+    waiting: 'Saved on this device. It will be sent later. Until then others still see the old setting.',
+    unkept: 'Not sent yet, so others still see the old setting. Keep this page open until it is.',
   },
   sync: {
     waiting: (count: number) => `${changes(count)} waiting to be sent`,

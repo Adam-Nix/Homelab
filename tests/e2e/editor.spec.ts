@@ -382,10 +382,39 @@ test('a change of who can see the rack is not called saved while it waits', asyn
   await open(page);
   await context.setOffline(true);
   await page.getByRole('radio', { name: /^Private/ }).check();
-  const waiting = page.getByText('Others still see the old setting until it is sent.', { exact: false });
+  const waiting = page.getByText('Until then others still see the old setting.', { exact: false });
   await expect(waiting).toBeVisible();
   await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
   await context.setOffline(false);
   await expect.poll(async () => (await atService(context)).visibility).toBe('private');
   await expect(waiting).toBeHidden();
+});
+
+test('keeping this device’s leaves a rack as private as another device made it', async ({
+  page,
+  context,
+}) => {
+  expectClashes(context);
+  await signUp(context, 1);
+  await elsewhere(context, 'PATCH', '', { visibility: 'public' });
+  const [first] = (await atService(context)).items;
+  await open(page);
+  await units(page).first().click();
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: 'Why I run it' }).fill('written here');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await elsewhere(context, 'PATCH', `/items/${first?.id}`, { note: 'written elsewhere' });
+  await elsewhere(context, 'PATCH', '', { visibility: 'private' });
+  await context.setOffline(false);
+
+  await expect(question(page)).toBeVisible();
+  await expect(question(page).getByText(/Who can see it:/)).toHaveCount(0);
+  await keepThese(page);
+  await expect
+    .poll(async () => {
+      const now = await atService(context);
+      return [now.visibility, now.items[0]?.note];
+    })
+    .toEqual(['private', 'written here']);
 });

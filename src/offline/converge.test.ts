@@ -73,7 +73,9 @@ function changes(seed: number, rack: MyRack, count: number, credit: Set<string>)
     }
     if (roll === 7) {
       const visibility = pick(['public', 'link', 'private'] as const);
-      return { kind: 'rack', input: { visibility, finish: pick(['charcoal', 'beige'] as const) } };
+      const finish = pick(['charcoal', 'beige'] as const);
+      // Some name who can see the rack and some leave it be.
+      return { kind: 'rack', input: pick([{ visibility }, { finish }, { visibility, finish }]) };
     }
     if (roll === 8) {
       const host = { kind: 'mini-pc', system: 'debian', memoryGb: pick([8, 16]), storageTb: null } as const;
@@ -155,6 +157,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('keeping this device’s version', () => {
   it('leaves the service showing exactly that, whatever either side did', async () => {
+    const named = { yes: 0, no: 0 };
     // 152 and 1140 once failed: two apps called Jellyfin, and a credit on an app added twice.
     for (const seed of [...Array.from({ length: 150 }, (_, at) => at + 1), 152, 1140]) {
       resetMock();
@@ -173,7 +176,16 @@ describe('keeping this device’s version', () => {
       const mine = applyQueued(base, edits);
       const queue = keepMine({ rack: base, etag: '' }, { rack: theirs.data, etag: theirs.etag ?? '' }, edits);
       const outcome = await send(who, queue);
-      expect(shown(outcome), `seed ${seed}`).toEqual(shown(mine, edits));
+      const asked = edits.some(({ edit }) => edit.kind === 'rack' && edit.input.visibility !== undefined);
+      const visibility = asked ? mine.visibility : theirs.data.visibility;
+      expect(shown(outcome), `seed ${seed}`).toEqual({ ...shown(mine, edits), visibility });
+      if (!asked) {
+        const open = ['private', 'link', 'public'];
+        expect(open.indexOf(outcome.visibility)).toBeLessThanOrEqual(open.indexOf(theirs.data.visibility));
+        named.no += 1;
+      } else named.yes += 1;
     }
+    // Both kinds of case must have come up, or the above says little.
+    expect(Math.min(named.yes, named.no)).toBeGreaterThan(20);
   }, 60_000);
 });
