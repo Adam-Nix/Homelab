@@ -26,12 +26,25 @@ async function renewCsrfToken(sent: string) {
   return data.csrfToken;
 }
 
+const loadClient = () => import('./http-client');
+
+/** A connection that has only just come back can still lose a request, so once is not enough. */
+async function loadClientTwice() {
+  try {
+    return await loadClient();
+  } catch (error) {
+    if (!navigator.onLine) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return loadClient();
+  }
+}
+
 /**
  * The client and the contract it checks against load on first use. A page
  * that arrives as finished HTML does not need them to become interactive.
  */
 export function browserApi(): Promise<ApiClient> {
-  client ??= import('./http-client').then(
+  client ??= loadClientTwice().then(
     ({ createHttpClient }) =>
       createHttpClient({
         baseUrl: `${location.origin}/v1`,
@@ -53,7 +66,7 @@ export function browserApi(): Promise<ApiClient> {
  * uses it, so that it cannot carry on as whoever signs in next.
  */
 export async function pinnedApi(csrfToken: string): Promise<ApiClient> {
-  const { createHttpClient } = await import('./http-client');
+  const { createHttpClient } = await loadClientTwice();
   return createHttpClient({
     baseUrl: `${location.origin}/v1`,
     fetch: (request) => fetch(request),

@@ -462,6 +462,19 @@ test.describe('when the service fails', () => {
     await expect(heading(page, 'Mara’s rack')).toBeVisible();
   });
 
+  test('code lost on the way is asked for again by itself', async ({ page, context }) => {
+    allow(context, /ERR_FAILED|NS_ERROR|Load failed/);
+    let lost = 0;
+    await page.route('**/assets/http-client*.js', (route) => {
+      lost += 1;
+      return lost === 1 ? route.abort() : route.continue();
+    });
+    await open(page, '/@ada?app=immich');
+    await follow(page);
+    await expect(heading(page, 'Mara’s rack')).toBeVisible({ timeout: 15_000 });
+    expect(lost).toBeGreaterThan(1);
+  });
+
   test('a failure the page handles leaves the console clean', async ({ page, context }) => {
     await open(page, '/@ada?app=immich');
     // A server error is tried again first, so the screen itself receives it.
