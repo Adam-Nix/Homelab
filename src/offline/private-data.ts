@@ -1,4 +1,5 @@
 import { browserQueryClient } from '~/app/query-client';
+import { askToForget } from '~/features/pwa/registration';
 import { tellOtherTabs } from './channel';
 import { marks } from './marks';
 import { dropQueue, openQueue } from './queue';
@@ -16,6 +17,11 @@ async function deletePrivateCaches() {
   );
 }
 
+/** The worker could still be saving an answer that was on its way, so it is told as well. */
+async function tellWorker() {
+  if (!(await askToForget())) throw new Error('The service worker did not confirm.');
+}
+
 /** Each step is tried whatever happens to the others. True if all of them worked. */
 async function attempt(steps: (() => unknown)[]) {
   const results = await Promise.allSettled(steps.map((step) => Promise.resolve().then(step)));
@@ -30,6 +36,7 @@ async function clear(emptyCache: () => void, announce = true) {
     forgetStores,
     () => (announce ? tellOtherTabs({ cleared: true }) : undefined),
     dropQueue,
+    tellWorker,
     deletePrivateCaches,
     emptyCache,
   ]);
@@ -76,7 +83,7 @@ async function putAway() {
     else await queue.update(record.handle, signedOutRecord);
   }
   browserQueryClient().removeQueries({ queryKey: ['me'] });
-  await deletePrivateCaches();
+  await attempt([tellWorker, deletePrivateCaches]);
 }
 
 /** Clears the device when someone else has signed in, or puts it in order when nobody has. */

@@ -3,6 +3,7 @@ import type { MyRack } from '~/api/contract/racks';
 import { useSite } from '~/app/site';
 import { Button, ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
+import { InstallOffer } from '../pwa/InstallOffer';
 import { Rack } from '../rack/Rack';
 import { UnitDetails } from '../rack/UnitDetails';
 import { messages as rackMessages } from '../rack/messages';
@@ -51,6 +52,7 @@ export function DoneStep({ rack }: { rack: MyRack }) {
           {text.share}
         </Button>
       </div>
+      {rack.items.length > 0 && <InstallOffer />}
       {sharing && (
         <Suspense>
           <ShareDialog rack={rack} onClose={() => setSharing(false)} />

@@ -1,5 +1,6 @@
 import type { NotificationKind, Settings } from '~/api/contract/account';
 import { Checkbox } from '~/components/Field';
+import { PushSettings } from '../pwa/PushSettings';
 import { ProblemHint } from '../auth/ProblemHint';
 import { messages } from './messages';
 import { Section, Status } from './Section';
@@ -35,9 +36,9 @@ export function NotificationsSection({ settings }: { settings: Settings }) {
           onChange={(event) => set('weeklyRoundupEmail', event.target.checked)}
         />
       </div>
-      {/* The push switch (PushSettings from features/pwa) goes here. */}
       {save.failure && <ProblemHint error={save.failure} />}
       <Status>{save.isSuccess && !save.failure && messages.saved}</Status>
+      <PushSettings />
     </Section>
   );
 }
