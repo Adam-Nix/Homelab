@@ -90,6 +90,7 @@ Turn the network off, change your rack, then turn it on again.
 - [ ] **Browser zoom at 400%** on a laptop: no sideways scrolling, and nothing covers what you are using
 - [ ] **Largest text in the phone's own settings:** labels in the bottom bar still fit
 - [ ] **On a phone, one hand:** everything needed often is within reach of your thumb, and the keyboard never covers the field you are typing in
+- [ ] **On an iPhone, in the browser and as an installed app:** open an app in your rack, write a note with the keyboard open, scroll the sheet, and swipe back. Nothing jumps, and the notch and home bar cover nothing
 - [ ] **Bright sunlight**, outside: the rack and its labels can be read
 
 ## People first
