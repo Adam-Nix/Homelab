@@ -11,7 +11,7 @@ import { messages } from './messages';
 
 const text = messages.shareDialog;
 
-function CopyField({ label, value, action }: { label: string; value: string; action: string }) {
+export function CopyField({ label, value, action }: { label: string; value: string; action: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   return (
     <div className={styles.copy}>

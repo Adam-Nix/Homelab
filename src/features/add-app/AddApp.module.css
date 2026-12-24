@@ -1,0 +1,53 @@
+@layer components {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    max-inline-size: 40rem;
+  }
+
+  .head {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+    font-weight: var(--weight-strong);
+  }
+
+  .status:empty {
+    position: absolute;
+  }
+
+  .panel {
+    padding: var(--s4) var(--s5) var(--s5);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .confirm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .app {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+  }
+
+  .quiet {
+    color: var(--ink-quiet);
+  }
+}

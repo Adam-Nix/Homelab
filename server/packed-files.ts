@@ -11,6 +11,12 @@ const types: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+/** Best first. Browsers name gzip first, but Brotli is smaller. */
+const packings = [
+  { encoding: 'br', suffix: '.br' },
+  { encoding: 'gzip', suffix: '.gz' },
+];
+
 /** Points a request at the `.br` or `.gz` made at build time, when the browser can read it. */
 export function packedFiles(root: string): RequestHandler {
   // Listed once at start-up: the build does not change underneath a running server.
@@ -19,20 +25,19 @@ export function packedFiles(root: string): RequestHandler {
   );
   return (request, response, next) => {
     const type = types[path.extname(request.path)];
-    // Asked one at a time: browsers name gzip first, but Brotli is smaller.
-    const encoding = type && (request.acceptsEncodings('br') || request.acceptsEncodings('gzip'));
-    if (!type || !encoding) {
-      next();
-      return;
-    }
-    const suffix = encoding === 'br' ? '.br' : '.gz';
+    const name = path.normalize(request.path.slice(1));
     // Only names the build itself produced can match.
-    if (!packed.has(path.normalize(request.path.slice(1)) + suffix)) {
+    const found =
+      type &&
+      packings.find(
+        ({ encoding, suffix }) => packed.has(name + suffix) && request.acceptsEncodings(encoding),
+      );
+    if (!found) {
       next();
       return;
     }
-    request.url = request.path + suffix;
-    response.set({ 'Content-Encoding': encoding, 'Content-Type': type, Vary: 'Accept-Encoding' });
+    request.url = request.path + found.suffix;
+    response.set({ 'Content-Encoding': found.encoding, 'Content-Type': type, Vary: 'Accept-Encoding' });
     next();
   };
 }

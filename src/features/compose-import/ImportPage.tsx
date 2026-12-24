@@ -1,0 +1,63 @@
+import { Suspense, lazy, useState } from 'react';
+import { useNavigate } from 'react-router';
+import type { AppRef } from '~/api/contract/catalogue';
+import { ButtonLink } from '~/components/Button';
+import { Bone } from '~/components/Skeleton';
+import { useToasts } from '~/components/Toasts';
+import { addInputFor } from '~/features/add-app/custom-app';
+import { useEdit } from '~/features/my-rack/use-edit';
+import type { MyRackState } from '~/offline/rack-edit';
+import styles from './ImportPage.module.css';
+import { messages } from './messages';
+
+const ComposeImport = lazy(() => import('./ComposeImport'));
+
+interface ImportPageProps {
+  state: MyRackState;
+  /** `null` means the page was opened to receive shared text, and none came. */
+  sharedText?: string | null;
+}
+
+export function ImportPage({ state, sharedText }: ImportPageProps) {
+  const { run, busy } = useEdit(state);
+  const { say } = useToasts();
+  const navigate = useNavigate();
+  const [sending, setSending] = useState(false);
+
+  const add = async (apps: AppRef[]) => {
+    if (sending) return;
+    setSending(true);
+    // Typed-in apps were checked, and any warning accepted, when they were typed.
+    const items = apps.map((app) => ({ app, input: addInputFor(app, app.slug === null) }));
+    const outcome = await run({ kind: 'import', items }, messages.failed);
+    setSending(false);
+    if (!outcome) return;
+    say(outcome.status === 'waiting' ? messages.doneWaiting(apps.length) : messages.done(apps.length));
+    await navigate('/my-rack');
+  };
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.head}>
+        <h1>{messages.title}</h1>
+        <p>{messages.intro}</p>
+        <div>
+          <ButtonLink to="/my-rack" icon="back">
+            {messages.back}
+          </ButtonLink>
+        </div>
+      </header>
+      <div className={styles.panel}>
+        {sharedText === null && <p>{messages.nothingShared}</p>}
+        <Suspense fallback={<Bone size="unit" />}>
+          <ComposeImport
+            ownAppIds={state.rack.items.map((item) => item.app.id)}
+            busy={busy || sending}
+            initialText={sharedText ?? undefined}
+            onConfirm={(apps) => void add(apps)}
+          />
+        </Suspense>
+      </div>
+    </div>
+  );
+}

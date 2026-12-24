@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { packedFiles } from './packed-files.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'packed-'));
@@ -16,11 +16,11 @@ afterAll(() => rmSync(root, { recursive: true }));
 function ask(address: string, accepts: string[]) {
   const headers: Record<string, string> = {};
   const next = vi.fn();
-  const request = {
-    path: address,
+  // Express's own request, so that its rules for choosing between encodings apply.
+  const request = Object.assign(Object.create(express.request) as Request, {
     url: address,
-    acceptsEncodings: (offered: string[]) => offered.find((one) => accepts.includes(one)) ?? false,
-  } as unknown as Request;
+    headers: { 'accept-encoding': accepts.join(', ') || 'identity' },
+  });
   const response = { set: (values: Record<string, string>) => Object.assign(headers, values) };
   void handle(request, response as unknown as Response, next);
   expect(next).toHaveBeenCalledOnce();
@@ -28,7 +28,8 @@ function ask(address: string, accepts: string[]) {
 }
 
 it('serves the Brotli file with the type of the file underneath', () => {
-  expect(ask('/assets/a.js', ['br', 'gzip'])).toEqual({
+  // The order browsers send them in.
+  expect(ask('/assets/a.js', ['gzip', 'deflate', 'br'])).toEqual({
     url: '/assets/a.js.br',
     headers: {
       'Content-Encoding': 'br',
@@ -40,7 +41,8 @@ it('serves the Brotli file with the type of the file underneath', () => {
 
 it('falls back to gzip', () => {
   expect(ask('/assets/a.js', ['gzip']).url).toBe('/assets/a.js.gz');
-  expect(ask('/assets/b.css', ['gzip']).url).toBe('/assets/b.css.gz');
+  // Also when the browser would take Brotli, but only gzip was made.
+  expect(ask('/assets/b.css', ['gzip', 'br']).url).toBe('/assets/b.css.gz');
 });
 
 it.each([

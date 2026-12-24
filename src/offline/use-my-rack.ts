@@ -1,6 +1,46 @@
-import type { MyRackState } from './rack-edit';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { browserApi } from '~/api/browser-client';
+import { queries } from '~/api/queries';
+import type { MyRackState, RackEdit } from './rack-edit';
+import { applyQueued } from './resolve';
+import { accountStore, baseFor, serverSnapshot } from './store';
 
 /** Your rack, and the one way to change it. Suspends until the rack is here. */
 export function useMyRack(): MyRackState {
-  throw new Error('Not built yet');
+  const client = useQueryClient();
+  const { data: result } = useSuspenseQuery(queries.myRack(browserApi));
+  const handle = result.data.owner.handle;
+  // Nothing on this device is read while the server draws the page.
+  const [empty] = useState(() => serverSnapshot(handle));
+  const store = typeof document === 'undefined' ? null : accountStore(handle, client);
+  const snapshot = useSyncExternalStore(
+    store?.subscribe ?? (() => () => undefined),
+    store?.snapshot ?? (() => empty),
+    () => empty,
+  );
+  useEffect(() => store?.observe(result), [store, result]);
+
+  const { record, conflict } = snapshot;
+  const rack = useMemo(() => applyQueued(baseFor(result, record).rack, record.edits), [result, record]);
+  const actions = useMemo(
+    () => ({
+      edit: (edit: RackEdit) => accountStore(handle, client).submit(edit, result),
+      resolveConflict: (keep: 'mine' | 'theirs') => accountStore(handle, client).resolve(keep),
+      dismissRefusal: (key: string) => accountStore(handle, client).dismiss(key),
+    }),
+    [handle, client, result],
+  );
+
+  return {
+    ...actions,
+    rack,
+    savedAt: result.savedAt,
+    waiting: record.edits.length,
+    syncing: snapshot.syncing,
+    conflict: conflict && { mine: rack, theirs: conflict.rack },
+    refused: record.refused,
+    signInNeeded: snapshot.signInNeeded,
+    keptAfterReload: snapshot.durable,
+  };
 }

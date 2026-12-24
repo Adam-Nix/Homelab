@@ -1,3 +1,33 @@
-export default function Page() {
-  return <h1>my-rack-import</h1>;
+import { Suspense } from 'react';
+import { type GetApi, queries } from '~/api/queries';
+import { RouteError } from '~/app/RouteError';
+import { loadInBrowser } from '~/app/route-data';
+import { loadOnServer } from '~/app/route-data.server';
+import { appConfig } from '~/app.config';
+import { ImportPage } from '~/features/compose-import/ImportPage';
+import { messages } from '~/features/compose-import/messages';
+import { EditorSkeleton } from '~/features/my-rack/EditorSkeleton';
+import { useMyRack } from '~/offline/use-my-rack';
+import type { Route } from './+types/my-rack-import';
+
+const build = (api: GetApi) => [queries.myRack(api)];
+
+export const loader = ({ request }: Route.LoaderArgs) => loadOnServer(request, build);
+export const clientLoader = () => loadInBrowser(build);
+export const meta = () => [{ title: `${messages.title} · ${appConfig.name}` }];
+
+function Screen() {
+  return <ImportPage state={useMyRack()} />;
+}
+
+export default function MyRackImportRoute() {
+  return (
+    <Suspense fallback={<EditorSkeleton />}>
+      <Screen />
+    </Suspense>
+  );
+}
+
+export function ErrorBoundary() {
+  return <RouteError />;
 }

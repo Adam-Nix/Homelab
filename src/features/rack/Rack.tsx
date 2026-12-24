@@ -122,7 +122,7 @@ function Unit({ item, index, total, open, isNew: fresh, detailsId, onToggle }: U
   );
 }
 
-function Hosts({ hardware }: { hardware: Hardware[] }) {
+export function Hosts({ hardware }: { hardware: Hardware[] }) {
   if (hardware.length === 0) return null;
   return (
     <ul role="list" aria-label={messages.hardware} className={styles.hosts}>

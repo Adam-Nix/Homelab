@@ -1,0 +1,79 @@
+@layer components {
+  .form {
+    display: grid;
+    gap: var(--s3);
+    align-content: start;
+  }
+
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: flex-end;
+  }
+
+  .search > :first-child {
+    flex: 1 1 12rem;
+  }
+
+  .filters {
+    border: 2px solid var(--ink);
+    border-radius: var(--corner);
+    background: var(--panel);
+  }
+
+  .filters summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target);
+    padding-inline: var(--s3);
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+  }
+
+  .filters summary::before {
+    content: '+';
+    inline-size: 1.25rem;
+  }
+
+  .filters[open] summary::before {
+    content: '−';
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s3);
+    padding: var(--s2) var(--s3) var(--s4);
+  }
+
+  /* In the side column the filters are always showing, with or without script. */
+  @container main (inline-size >= 56rem) {
+    .filters {
+      border: 0;
+    }
+
+    .filters summary {
+      display: none;
+    }
+
+    .filters::details-content {
+      display: block;
+      content-visibility: visible;
+    }
+
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--s4);
+    }
+
+    .search {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .search > :first-child {
+      flex: none;
+    }
+  }
+}
