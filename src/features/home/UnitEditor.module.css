@@ -1,0 +1,37 @@
+@layer components {
+  .editor,
+  .note {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .purpose {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .moves > span {
+    flex-basis: 100%;
+    font-weight: var(--weight-strong);
+  }
+
+  .status {
+    min-block-size: 1lh;
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+  }
+
+  .remove {
+    padding-block-start: var(--s3);
+    border-block-start: 1px solid var(--line);
+  }
+}

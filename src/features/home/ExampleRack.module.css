@@ -1,0 +1,92 @@
+@layer components {
+  .example {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .bio {
+    max-inline-size: var(--measure);
+    font-size: var(--text-l);
+    line-height: 1.45;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 3px;
+    padding: var(--s3);
+    border: 2px solid var(--rack-outline);
+    border-radius: var(--corner);
+    background: var(--rack-chassis);
+    color: var(--unit-ink);
+  }
+
+  .panel li {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    justify-items: start;
+    gap: var(--s2);
+    padding: var(--s2) var(--s3) var(--s3);
+    border-radius: var(--corner-metal);
+    background: var(--unit-face);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .cable {
+    justify-self: stretch;
+    block-size: 0.5rem;
+    border: 1px solid var(--tab-edge);
+    background: var(--cable-grey);
+  }
+
+  .cable[data-cable='red'] {
+    background: var(--cable-red);
+  }
+
+  .cable[data-cable='orange'] {
+    background: var(--cable-orange);
+  }
+
+  .cable[data-cable='green'] {
+    background: var(--cable-green);
+  }
+
+  .cable[data-cable='teal'] {
+    background: var(--cable-teal);
+  }
+
+  .cable[data-cable='blue'] {
+    background: var(--cable-blue);
+  }
+
+  .cable[data-cable='pink'] {
+    background: var(--cable-pink);
+  }
+
+  .cable[data-cable='brown'] {
+    background: var(--cable-brown);
+  }
+
+  .cable[data-cable='white'] {
+    background: var(--cable-white);
+  }
+
+  .cable[data-cable='lime'] {
+    background: var(--cable-lime);
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  @media (forced-colors: active) {
+    .panel,
+    .panel li {
+      border: 1px solid CanvasText;
+    }
+  }
+}
