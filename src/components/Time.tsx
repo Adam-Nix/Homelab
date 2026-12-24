@@ -22,5 +22,10 @@ export function Time({ iso, format = 'date' }: { iso: string; format?: keyof typ
     ...formats[format],
     ...(hydrated ? {} : { timeZone: 'UTC' }),
   }).format(new Date(iso));
-  return <time dateTime={iso}>{text}</time>;
+  return (
+    // Browsers word some dates a little differently from the server ("at 9:00" or ", 9:00").
+    <time dateTime={iso} suppressHydrationWarning>
+      {text}
+    </time>
+  );
 }

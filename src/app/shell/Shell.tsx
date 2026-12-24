@@ -110,11 +110,28 @@ function useFocusOnNavigate() {
   }, [pathname]);
 }
 
+/**
+ * Firefox takes what lies under the bottom bar to be in view, and does not
+ * scroll to it when someone tabs there. Other browsers have already done so.
+ */
+function useTabbedToInView() {
+  useEffect(() => {
+    const show = ({ key }: KeyboardEvent) => {
+      const focused = document.activeElement;
+      if (key !== 'Tab' || !focused?.matches('main *, footer *') || focused.closest('dialog')) return;
+      if ('scrollIntoView' in focused) focused.scrollIntoView({ block: 'nearest' });
+    };
+    document.addEventListener('keyup', show);
+    return () => document.removeEventListener('keyup', show);
+  }, []);
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const session = useSession();
   const site = useSite();
   const signedIn = session.role !== 'visitor';
   useFocusOnNavigate();
+  useTabbedToInView();
 
   return (
     <div className={styles.shell}>

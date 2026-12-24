@@ -1,9 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from 'react-router';
+import { browserApi } from '~/api/browser-client';
 import { ApiError, OfflineError } from '~/api/errors';
 import { Button, ButtonLink } from '~/components/Button';
 import type { IconName } from '~/components/Icon';
 import { State } from '~/components/Notice';
+import { reloadPage } from '~/offline/reload';
 import { messages } from './messages';
 import type { RouteFailure } from './route-data';
 import { signInPath } from './session';
@@ -37,6 +40,23 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
   const location = useLocation();
   const revalidator = useRevalidator();
   const client = useQueryClient();
+  const [checking, setChecking] = useState(false);
+
+  async function retry() {
+    setChecking(true);
+    try {
+      await browserApi();
+    } catch {
+      // Safari never asks again for code it failed to load, so only a new page will do.
+      if (navigator.onLine) {
+        reloadPage();
+        return;
+      }
+    }
+    setChecking(false);
+    void client.resetQueries({ predicate: (query) => query.state.status === 'error' });
+    void revalidator.revalidate();
+  }
 
   const kind: keyof typeof messages.errors = offline
     ? 'offline'
@@ -72,11 +92,8 @@ export function RouteError({ copy = {} }: { copy?: Copy }) {
             {canRetry && (
               <Button
                 look="main"
-                busy={revalidator.state === 'loading'}
-                onClick={() => {
-                  void client.resetQueries({ predicate: (query) => query.state.status === 'error' });
-                  void revalidator.revalidate();
-                }}
+                busy={checking || revalidator.state === 'loading'}
+                onClick={() => void retry()}
               >
                 {messages.tryAgain}
               </Button>

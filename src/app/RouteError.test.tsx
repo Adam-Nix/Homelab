@@ -2,10 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRoutesStub, data } from 'react-router';
+import { browserApi } from '~/api/browser-client';
 import { ApiError, OfflineError } from '~/api/errors';
+import { reloadPage } from '~/offline/reload';
 import { RouteError } from './RouteError';
 
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn() }));
+vi.mock('~/offline/reload', () => ({ reloadPage: vi.fn() }));
+
+afterEach(() => vi.restoreAllMocks());
 
 function show(thrown: () => unknown, copy?: Parameters<typeof RouteError>[0]['copy']) {
   const loader = vi.fn(() => {
@@ -92,4 +97,28 @@ it('loads the page again when asked', async () => {
   await title('This page didn’t load');
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
+});
+
+describe('when the app’s own code did not arrive', () => {
+  beforeEach(() => {
+    vi.mocked(browserApi).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.mocked(reloadPage).mockClear();
+  });
+  afterEach(() => vi.mocked(browserApi).mockReset());
+
+  it('starts the page afresh, because the browser may not ask for it again', async () => {
+    show(failure(500));
+    await title('This page didn’t load');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(reloadPage).toHaveBeenCalled());
+  });
+
+  it('stays put while there is no connection', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const loader = show(failure(503, 'offline'));
+    await title('You’re offline');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
 });
