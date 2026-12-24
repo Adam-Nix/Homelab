@@ -92,7 +92,8 @@ export const links: Route.LinksFunction = () => [
   },
   { rel: 'icon', href: '/icons/icon.svg', type: 'image/svg+xml' },
   { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
-  { rel: 'manifest', href: '/manifest.webmanifest' },
+  // With cookies, so that installing also works behind a sign-in page such as Cloudflare Access.
+  { rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' },
 ];
 
 export const meta: Route.MetaFunction = () => [

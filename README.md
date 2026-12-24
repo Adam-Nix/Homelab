@@ -40,6 +40,8 @@ docker compose up --build
 
 It listens on <http://localhost:3000>, only from the same machine. To share it, put a reverse proxy with HTTPS in front, and set `SITE_ORIGIN` and `TRUST_PROXY` as described in `.env.example`.
 
+To run it on a home server behind a Cloudflare tunnel, see [Running it on TrueNAS](docs/deploy-truenas.md).
+
 ## Check it
 
 | Command                     | What it does                                                        |

@@ -1,0 +1,36 @@
+# Runs a released image behind a Cloudflare tunnel. See docs/deploy-truenas.md.
+name: homelab
+
+services:
+  web:
+    image: ghcr.io/adam-nix/homelab:latest
+    restart: unless-stopped
+    environment:
+      # Practice mode: sample data, kept in memory, gone after a restart.
+      API_MODE: mock
+      SITE_ORIGIN: ${SITE_ORIGIN:?Set it in .env, for example https://homelab.example.com}
+      # The tunnel is the one proxy in front.
+      TRUST_PROXY: '1'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    networks: [inside]
+    # No ports: only the tunnel can reach it.
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set it in .env}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [inside]
+
+networks:
+  inside:
