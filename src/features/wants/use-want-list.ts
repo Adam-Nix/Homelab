@@ -6,6 +6,7 @@ import type { ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
 import { keys } from '~/api/queries';
 import { useToasts } from '~/components/Toasts';
+import { rackChangedElsewhere } from '~/offline/rack-changed';
 import { messages } from './messages';
 
 /** What happened after "Installed it", as the page says it. */
@@ -37,6 +38,7 @@ function useInFlight() {
       publish();
       return true;
     },
+    has: (id: string) => current.current.has(id),
     end: (id: string) => {
       current.current.delete(id);
       publish();
@@ -83,8 +85,9 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
 
   const remove = useMutation({
     mutationFn: async (want: Want) => (await browserApi()).removeWant({ params: { id: want.id } }),
-    onSuccess: async (result, want) => {
-      client.setQueryData(keys.wants, result);
+    onSuccess: async (_, want) => {
+      // Only this one: replies can arrive out of order, and an older list would bring others back.
+      forget(want.id);
       onGone(want, null);
       say(messages.removed(want.app.name), { undo: () => restore.mutate(want) });
       await refreshOthers();
@@ -96,7 +99,7 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
   const install = useMutation({
     mutationFn: async (want: Want) => (await browserApi()).installWant({ params: { id: want.id } }),
     onSuccess: async (result, want) => {
-      client.setQueryData(keys.myRack, result);
+      rackChangedElsewhere(client, result);
       forget(want.id);
       onGone(want, describe(want, result.data));
       await refreshOthers();
@@ -109,10 +112,11 @@ export function useWantList({ onGone, onRestored }: Outcomes) {
     installing: installing.ids,
     removing: removing.ids,
     install: (want: Want) => {
-      if (installing.start(want.id)) install.mutate(want);
+      // One thing at a time for each app: both at once would report contradicting outcomes.
+      if (!removing.has(want.id) && installing.start(want.id)) install.mutate(want);
     },
     remove: (want: Want) => {
-      if (removing.start(want.id)) remove.mutate(want);
+      if (!installing.has(want.id) && removing.start(want.id)) remove.mutate(want);
     },
   };
 }

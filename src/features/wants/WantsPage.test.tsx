@@ -22,7 +22,12 @@ const immich = want('Immich', 'Mara');
 const jellyfin = want('Jellyfin', null);
 
 const rackWith = (credit: string | null) =>
-  answer({ items: [{ app: appRef('Immich'), creditedTo: credit ? someone(credit) : null }] });
+  answer({
+    owner: someone('Ada'),
+    updatedAt: '2026-12-02T10:00:00Z',
+    stopped: [],
+    items: [{ app: appRef('Immich'), creditedTo: credit ? someone(credit) : null }],
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -58,23 +63,38 @@ describe('want to try', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Immich' })).toHaveFocus());
   });
 
-  it('shows every request under way as busy and ignores a second press', async () => {
+  it('shows a request under way as busy, and blocks both actions on that row', async () => {
     api.installWant.mockReturnValue(new Promise(() => undefined));
     api.removeWant.mockReturnValue(new Promise(() => undefined));
     renderScreen(<WantsPage />);
+    const install = (name: string) => screen.getByRole('button', { name: `Installed it: ${name}` });
+    const remove = (name: string) => screen.getByRole('button', { name: `Remove ${name} from your list` });
+    await screen.findByRole('button', { name: 'Installed it: Immich' });
+    await userEvent.click(install('Immich'));
+    await userEvent.click(remove('Jellyfin'));
     for (const name of ['Immich', 'Jellyfin']) {
-      const install = await screen.findByRole('button', { name: `Installed it: ${name}` });
-      await userEvent.click(install);
-      await userEvent.click(screen.getByRole('button', { name: `Remove ${name} from your list` }));
+      await userEvent.click(install(name));
+      await userEvent.click(remove(name));
     }
-    for (const name of ['Immich', 'Jellyfin']) {
-      const install = screen.getByRole('button', { name: `Installed it: ${name}` });
-      expect(install).toHaveAttribute('aria-busy', 'true');
-      await userEvent.click(install);
-      await userEvent.click(screen.getByRole('button', { name: `Remove ${name} from your list` }));
-    }
-    expect(api.installWant).toHaveBeenCalledTimes(2);
-    expect(api.removeWant).toHaveBeenCalledTimes(2);
+    expect(install('Immich')).toHaveAttribute('aria-busy', 'true');
+    expect(remove('Immich')).toHaveAttribute('aria-disabled', 'true');
+    expect(install('Jellyfin')).toHaveAttribute('aria-disabled', 'true');
+    expect(api.installWant).toHaveBeenCalledTimes(1);
+    expect(api.removeWant).toHaveBeenCalledTimes(1);
+  });
+
+  it('brings nothing back when two removals are answered out of order', async () => {
+    const replies: ((value: unknown) => void)[] = [];
+    api.removeWant.mockImplementation(() => new Promise((resolve) => replies.push(resolve)));
+    renderScreen(<WantsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Immich from your list' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Jellyfin from your list' }));
+    // The second was handled second, so its list has neither; the first still had Jellyfin.
+    replies[1]?.(answer({ items: [] }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull());
+    replies[0]?.(answer({ items: [jellyfin] }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
+    expect(screen.queryByRole('heading', { name: 'Jellyfin' })).toBeNull();
   });
 
   it('keeps the app on the list and says so when installing fails', async () => {

@@ -12,12 +12,13 @@ async function withLease<T>(queue: EditQueue, handle: string, work: () => Promis
       return free ? { ...record, lease: { by: tab, until: Date.now() + lease } } : record;
     });
   if ((await claim()).lease?.by !== tab) return null;
-  const renew = setInterval(() => void claim(), lease / 3);
+  const renew = setInterval(() => void claim().catch(() => undefined), lease / 3);
   try {
     return await work();
   } finally {
     clearInterval(renew);
-    await queue.update(handle, (record) => ({ ...record, lease: null }));
+    // The database may have been deleted meanwhile; a lease left behind runs out by itself.
+    await queue.update(handle, (record) => ({ ...record, lease: null })).catch(() => undefined);
   }
 }
 

@@ -10,17 +10,21 @@ import { answerFromMock } from '~/mock/service.server';
 import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
 import { clearPrivateData, countWaiting, guardAccount } from './private-data';
-import { dropQueue, openQueue } from './queue';
+import { type QueuedEdit, dropQueue, openQueue } from './queue';
+import { rackChangedElsewhere } from './rack-changed';
 import type { RackEdit } from './rack-edit';
 import { reloadPage } from './reload';
 import { accountStore, baseFor, forgetStores } from './store';
 import { useAccountGuard } from './use-account-guard';
+import { flush } from './sync';
 
 vi.mock('./reload', () => ({ reloadPage: vi.fn() }));
 
 const jar = new Map<string, string>();
 let before: ((request: Request) => Promise<Response | null>) | null = null;
 let down = false;
+/** Runs once a reply exists, before the app is given it. */
+let after: ((request: Request) => Promise<void>) | null = null;
 
 async function send(request: Request) {
   if (down) throw new TypeError('down');
@@ -33,6 +37,7 @@ async function send(request: Request) {
     if (value) jar.set(name, value);
     else jar.delete(name);
   }
+  if (after) await after(request);
   return response;
 }
 
@@ -76,6 +81,7 @@ beforeEach(async () => {
   client.clear();
   jar.clear();
   before = null;
+  after = null;
   down = false;
   alice = browser();
   await alice.join('alice');
@@ -142,6 +148,22 @@ describe('A: another person signs in while edits are being sent', () => {
     expect((await bob.api.getMyRack()).data.items).toEqual([]);
     expect((await record()).edits).toHaveLength(1);
     expect(store.snapshot().signInNeeded).toBe(true);
+  });
+
+  it('sends nothing with their token, even where the versions match', async () => {
+    // Alice's rack is one edit on when the second add goes: make Bob's match it.
+    await bob.add('gitea');
+    await bob.add('uptime-kuma');
+    await bob.add('vaultwarden');
+    const { store } = await queued(add('immich'), add('bazarr'));
+    after = async (request) => {
+      if (request.method !== 'POST' || !request.url.endsWith('/me/rack/items')) return;
+      after = null;
+      await becomes('bobby@new.test');
+      await refocus();
+    };
+    await store.sync();
+    expect(names((await bob.api.getMyRack()).data)).not.toContain('bazarr');
   });
 
   it('does not take another person’s rack as the reply to a clash', async () => {
@@ -420,4 +442,120 @@ it('K: waits as long as it was told to, whatever prompts it', async () => {
   window.dispatchEvent(new Event('online'));
   await store.sync();
   expect(tries).toBe(1);
+});
+
+/** Waiting edits, and a way to make one more arrive just before the next write to them. */
+async function flushWhileAnotherIsQueued() {
+  const queue = await openQueue();
+  let armed = false;
+  const late: QueuedEdit = {
+    handle: 'alice',
+    key: 'late',
+    edit: { kind: 'note', itemId: idOf(await theirs(), 'nextcloud'), note: 'Late' },
+    etag: '',
+    createdAt: new Date().toISOString(),
+  };
+  after = (request) => {
+    if (request.method === 'GET' && request.url.endsWith('/me/rack')) armed = true;
+    return Promise.resolve();
+  };
+  await flush({
+    handle: 'alice',
+    api: await browserApi(),
+    cancelled: () => false,
+    confirmed: () => undefined,
+    queue: {
+      ...queue,
+      update: async (handle, change) => {
+        if (armed) {
+          armed = false;
+          await queue.update(handle, (kept) => ({ ...kept, edits: [...kept.edits, late] }));
+        }
+        return queue.update(handle, change);
+      },
+    },
+  });
+}
+
+describe('an edit queued while a clash is being worked out', () => {
+  it('survives when the first edit was already made elsewhere', async () => {
+    const loaded = await mine();
+    await queued({ kind: 'remove', itemId: idOf(loaded.data, 'jellyfin') });
+    forgetStores();
+    await takeOut('jellyfin');
+    await flushWhileAnotherIsQueued();
+    expect((await theirs()).items[0]?.note).toBe('Late');
+  });
+
+  it('survives when a note moves onto an app added elsewhere', async () => {
+    await queued(add('immich', 'Mine'));
+    forgetStores();
+    await alice.add('immich');
+    await flushWhileAnotherIsQueued();
+    expect((await theirs()).items.map((item) => item.note)).toContain('Late');
+  });
+});
+
+it('keeps only the stripped copy when a stale tab edits after the session ran out', async () => {
+  await write('jellyfin', 'private words');
+  const { loaded, store } = await open();
+  await guardAccount('alice');
+  jar.clear();
+  await guardAccount(null);
+  await accountStore('alice', client).submit(note(loaded.data, 'nextcloud', 'Later'), loaded);
+  expect(store).toBeDefined();
+  expect(await countWaiting()).toBe(1);
+  expect(JSON.stringify(await record())).not.toContain('private words');
+});
+
+it('leaves the cache empty when this device is cleared while choosing', async () => {
+  const { store } = await queued(add('immich'));
+  after = async (request) => {
+    if (request.method !== 'GET' || !request.url.endsWith('/me/rack')) return;
+    after = null;
+    await clearPrivateData();
+  };
+  await store.resolve('theirs');
+  expect(client.getQueryData(keys.myRack)).toBeUndefined();
+  expect(await (await openQueue()).all()).toEqual([]);
+});
+
+describe('being told to wait', () => {
+  it.each(['/session', '/me/rack'])('is remembered when reading %s', async (path) => {
+    const { store } = await queued(add('immich'));
+    await write('jellyfin', 'moved on');
+    let reads = 0;
+    before = (request) => {
+      if (request.method !== 'GET' || !request.url.endsWith(path)) return Promise.resolve(null);
+      reads += 1;
+      const body = { type: 'x', title: 'Slow down', status: 429, retryAfterSeconds: 600 };
+      return Promise.resolve(Response.json(body, { status: 429 }));
+    };
+    await store.sync();
+    await store.sync();
+    expect(reads).toBe(1);
+    expect((await record()).notBefore).toBeGreaterThan(Date.now() + 500_000);
+  });
+});
+
+it('ends quietly when cleared while sending', async () => {
+  const { store } = await queued(add('immich'));
+  before = async (request) => {
+    if (request.method === 'POST') {
+      before = null;
+      await clearPrivateData();
+    }
+    return null;
+  };
+  await expect(store.sync()).resolves.toBeUndefined();
+});
+
+it('builds the next edit on a change made elsewhere in the app', async () => {
+  const { loaded, store } = await open();
+  await store.submit(note(loaded.data, 'jellyfin', 'First'), loaded);
+  const { etag } = await mine();
+  const reply = await (await browserApi()).addItem({ body: { appId: 'app_immich' }, ifMatch: etag ?? '' });
+  rackChangedElsewhere(client, reply);
+  expect(client.getQueryData(keys.myRack)).toEqual(reply);
+  await vi.waitFor(async () => expect((await record()).server?.etag).toBe(reply.etag));
 });
