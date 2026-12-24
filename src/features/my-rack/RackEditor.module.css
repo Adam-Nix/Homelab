@@ -15,6 +15,7 @@
     align-items: center;
     border-block: 2px solid transparent;
     border-radius: var(--corner-metal);
+
     /* What covers the bottom of the screen, for scrolling and for dragging past it. */
     scroll-margin-block-end: var(--bar-block-end);
   }
