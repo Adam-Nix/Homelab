@@ -22,5 +22,5 @@ Four new agents: changing a rack on two devices, the screens looked at least so 
 
 - After the connection came back, a waiting change could take many seconds to be sent, because the pause between tries had grown while offline.
 - The search box on "Add an app" was shown for a moment without its styles, in every browser, because they came with a script that was loaded later. Safari's engine caught it. Every page is now tested for this.
-- Safari's engine could leave the heading of a group of choices at the width it had before the window was resized. Headings are now laid out like everything else.
+- Safari's engine never works out a percentage width again inside a group of choices when the window gets narrower, so headings stuck out. They no longer have a width of their own.
 - One fix was turned down in part: keeping shared text on the device for an hour, so that it survives signing in. The brief says such text is never stored, so the page asks people to share it again instead.

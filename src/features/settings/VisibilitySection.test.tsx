@@ -65,3 +65,16 @@ it('shows the way to sign in when the change waits for that', () => {
   renderScreen(<VisibilitySection />);
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
+
+it('asks for a choice, and does not say it will be sent, when another device changed the rack too', () => {
+  waitingFor(false);
+  const state = vi.mocked(useMyRack)();
+  vi.mocked(useMyRack).mockReturnValue({ ...state, conflict: { mine: state.rack, theirs: state.rack } });
+  renderScreen(<VisibilitySection />);
+  expect(screen.getByRole('alert')).toHaveTextContent('Not sent');
+  expect(screen.getByRole('link', { name: 'Choose which version to keep' })).toHaveAttribute(
+    'href',
+    '/my-rack',
+  );
+  expect(screen.queryByText(/others still see the old setting/)).toBeNull();
+});

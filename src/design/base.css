@@ -66,13 +66,11 @@
   }
 
   /*
-   * Floating turns off the special layout of a group's heading, which Safari can leave at
-   * an earlier width. Every group here is a grid, where it then is an item like the rest.
+   * Only its words, with no box of its own: every group here is a grid, and Safari never
+   * works out a heading's width again there when the page gets narrower.
    */
   legend {
-    float: inline-start;
-    inline-size: 100%;
-    padding: 0;
+    display: contents;
   }
 
   button,

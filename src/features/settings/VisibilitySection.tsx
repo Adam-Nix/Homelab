@@ -6,6 +6,7 @@ import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
+import { ChooseVersion } from '../privacy-check/ChooseVersion';
 import { PublicCaution } from '../privacy-check/PublicCaution';
 import { SignInToSend } from '../privacy-check/SignInToSend';
 import { useUnsentVisibility } from '../privacy-check/use-unsent-visibility';
@@ -19,7 +20,7 @@ import styles from './settings.module.css';
 const text = messages.visibility;
 
 export function VisibilitySection() {
-  const { rack, edit, keptAfterReload, signInNeeded } = useMyRack();
+  const { rack, edit, keptAfterReload, signInNeeded, conflict } = useMyRack();
   // The screen already shows a waiting change as made. Others do not see it yet.
   const unsent = useUnsentVisibility();
   const hydrated = useHydrated();
@@ -92,9 +93,10 @@ export function VisibilitySection() {
         </Button>
         <Status>
           {unsent
-            ? unsent.told && (keptAfterReload ? text.waiting : text.unkept)
+            ? !conflict && unsent.told && (keptAfterReload ? text.waiting : text.unkept)
             : state.saved && messages.saved}
         </Status>
+        {unsent && conflict && <ChooseVersion />}
         {signInNeeded && (
           <div role="alert">
             <Hint tone="warning">

@@ -10,6 +10,7 @@
 
   /* The heading above already says what the choice is. */
   .panel > fieldset > legend {
+    display: block;
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

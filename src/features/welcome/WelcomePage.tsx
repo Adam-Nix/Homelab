@@ -9,6 +9,7 @@ import { appKey } from '~/offline/identity';
 import type { RackEdit } from '~/offline/rack-edit';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
+import { ChooseVersion } from '~/features/privacy-check/ChooseVersion';
 import { PublicCaution } from '../privacy-check/PublicCaution';
 import { AppsStep, type Unsaved } from './AppsStep';
 import { DoneStep } from './DoneStep';
@@ -94,7 +95,10 @@ export function WelcomePage() {
         <h2 id={`${formId}-step`} ref={heading} tabIndex={-1}>
           {messages.steps[step - 1]}
         </h2>
-        {waiting && <Hint>{mine.keptAfterReload ? messages.waiting : messages.unkept}</Hint>}
+        {mine.conflict && <ChooseVersion />}
+        {waiting && mine.waiting > 0 && !mine.conflict && (
+          <Hint>{mine.keptAfterReload ? messages.waiting : messages.unkept}</Hint>
+        )}
         {step < 3 && mine.rack.visibility === 'public' && <Hint>{messages.publicForNow}</Hint>}
         {step === 1 && <AppsStep mine={mine} before={before} onUnsaved={setUnsaved} />}
         {step === 2 && (
