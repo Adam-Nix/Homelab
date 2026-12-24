@@ -4,7 +4,10 @@ import type { ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
 import { ApiError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
+import { channel, tellOtherTabs, type TabMessage } from './channel';
 import { renamed } from './ids';
+import { marks } from './marks';
+import { messages } from './messages';
 import { onlyOneTab } from './lock';
 import { type AccountRecord, type QueuedEdit, type ServerCopy, emptyRecord, openQueue } from './queue';
 import type { EditOutcome, RackEdit } from './rack-edit';
@@ -29,13 +32,19 @@ export function newest(result: ApiResult<MyRack>, kept: ServerCopy | null): Serv
 }
 
 /** The copy the screen builds on: fixed while edits wait, so a clash can be seen. */
-export const baseFor = (result: ApiResult<MyRack>, record: AccountRecord): ServerCopy =>
-  record.edits.length > 0 && record.server ? record.server : newest(result, record.server);
+export function baseFor(result: ApiResult<MyRack>, record: AccountRecord): ServerCopy {
+  const { server, edits } = record;
+  // A copy with words taken out only stands in until the whole one is here again.
+  const whole = server?.stripped && server.etag === result.etag;
+  if (edits.length > 0 && server && !whole) return server;
+  return newest(result, server?.stripped ? null : server);
+}
+
+const signedOut = () =>
+  new ApiError({ type: '/problems/sign-in-required', title: messages.signIn, status: 401 });
 
 /** Raised when everything on this device is cleared, so that work under way stops. */
 let generation = 0;
-
-const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('homelab-offline');
 
 export const serverSnapshot = (handle: string): Snapshot => ({
   record: emptyRecord(handle),
@@ -75,8 +84,10 @@ function createStore(handle: string, client: QueryClient) {
     const next = writes.then(async () => {
       const queue = await openQueue();
       if (started !== generation) return emptyRecord(handle);
-      const record = change ? await queue.update(handle, change) : await queue.read(handle);
-      if (change) channel?.postMessage({ handle });
+      // Nothing is written back to a device that has been cleared, from this tab or any other.
+      const write = change && marks.mayKeep(handle) ? change : undefined;
+      const record = write ? await queue.update(handle, write) : await queue.read(handle);
+      if (write) tellOtherTabs({ handle });
       publish({ durable: queue.durable });
       show(record);
       return record;
@@ -86,7 +97,9 @@ function createStore(handle: string, client: QueryClient) {
   };
 
   const confirmed = (result: ApiResult<MyRack>, retried: boolean) => {
-    client.setQueryData(keys.myRack, result);
+    const shown = client.getQueryData<ApiResult<MyRack>>(keys.myRack);
+    // Never put one person's rack where another's is showing.
+    if (!shown || shown.data.owner.handle === handle) client.setQueryData(keys.myRack, result);
     const stale: QueryKey[] = [keys.rack(handle), keys.roundup, ['explore'], ['compare']];
     // A repeated request can be answered with the reply from the first try, which may be old.
     if (retried) stale.push(keys.myRack);
@@ -108,10 +121,17 @@ function createStore(handle: string, client: QueryClient) {
     const started = generation;
     if ((await inTurn()).edits.length === 0) return;
     const queue = await openQueue();
-    const api = await browserApi();
+    let api;
+    try {
+      api = await browserApi();
+    } catch {
+      // Its code has not been downloaded yet, and there is no connection to do it with.
+      schedule({ state: 'waiting' });
+      return;
+    }
     publish({ syncing: true });
     try {
-      const cancelled = () => started !== generation;
+      const cancelled = () => started !== generation || !marks.mayKeep(handle);
       const end = await onlyOneTab(queue, handle, () => flush({ handle, queue, api, cancelled, confirmed }));
       if (!end || cancelled()) return;
       // A choice still to be made is not forgotten because the connection dropped.
@@ -122,7 +142,7 @@ function createStore(handle: string, client: QueryClient) {
     } finally {
       publish({ syncing: false });
       await inTurn();
-      channel?.postMessage({ handle });
+      tellOtherTabs({ handle });
     }
   };
 
@@ -133,6 +153,7 @@ function createStore(handle: string, client: QueryClient) {
   };
 
   async function submit(edit: RackEdit, base: ApiResult<MyRack>): Promise<EditOutcome> {
+    if (!marks.mayKeep(handle)) throw signedOut();
     const key = crypto.randomUUID();
     const add = (record: AccountRecord): AccountRecord => {
       const server = baseFor(base, record);
@@ -152,8 +173,11 @@ function createStore(handle: string, client: QueryClient) {
       await inTurn(add);
       await sync();
       const record = await inTurn();
-      const refusal = record.refused.find((one) => one.key === key);
+      const refusal = record.refused.find(
+        (one) => one.key === key || one.alsoDropped?.some((other) => other.key === key),
+      );
       if (refusal) {
+        // One that was dropped along with another stays listed, under the edit that caused it.
         await inTurn((now) => ({ ...now, refused: now.refused.filter((one) => one.key !== key) }));
         throw new ApiError(refusal.problem);
       }
@@ -168,6 +192,10 @@ function createStore(handle: string, client: QueryClient) {
   async function resolve(keep: 'mine' | 'theirs') {
     const reply = await (await browserApi()).getMyRack();
     if (reply.savedAt) throw new OfflineError('Choosing needs a connection.');
+    if (reply.data.owner.handle !== handle) {
+      publish({ signInNeeded: true });
+      return;
+    }
     const queue = await openQueue();
     await onlyOneTab(queue, handle, () =>
       inTurn((record) => {
@@ -229,7 +257,7 @@ function listen() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') syncAll();
   });
-  channel?.addEventListener('message', ({ data }: MessageEvent<{ handle?: string; cleared?: boolean }>) => {
+  channel?.addEventListener('message', ({ data }: MessageEvent<TabMessage>) => {
     if (data.cleared) forgetStores();
     else if (data.handle) stores.get(data.handle)?.refresh();
   });
@@ -251,8 +279,4 @@ export function forgetStores() {
   generation += 1;
   for (const store of stores.values()) store.stop();
   stores.clear();
-}
-
-export function announceCleared() {
-  channel?.postMessage({ cleared: true });
 }

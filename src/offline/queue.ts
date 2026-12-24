@@ -1,6 +1,7 @@
 import { type DBSchema, type IDBPDatabase, deleteDB, openDB } from 'idb';
 import type { MyRack } from '~/api/contract/racks';
 import type { RackEdit, Refusal } from './rack-edit';
+import { readRecord } from './schema';
 
 export interface QueuedEdit {
   handle: string;
@@ -17,6 +18,8 @@ export interface QueuedEdit {
 export interface ServerCopy {
   rack: MyRack;
   etag: string;
+  /** Words the waiting edits do not need were taken out after the session ended. */
+  stripped?: boolean;
 }
 
 /** Everything kept on this device for one account. One record, so each change is atomic. */
@@ -31,6 +34,8 @@ export interface AccountRecord {
   refused: Refusal[];
   /** Which tab is sending, where the browser has no locks. */
   lease: { by: string; until: number } | null;
+  /** The service asked for nothing more until then. */
+  notBefore: number;
 }
 
 export interface EditQueue {
@@ -39,6 +44,7 @@ export interface EditQueue {
   read: (handle: string) => Promise<AccountRecord>;
   update: (handle: string, change: (record: AccountRecord) => AccountRecord) => Promise<AccountRecord>;
   all: () => Promise<AccountRecord[]>;
+  remove: (handle: string) => Promise<void>;
 }
 
 export const emptyRecord = (handle: string): AccountRecord => ({
@@ -48,6 +54,7 @@ export const emptyRecord = (handle: string): AccountRecord => ({
   aliases: {},
   refused: [],
   lease: null,
+  notBefore: 0,
 });
 
 const name = 'homelab-offline';
@@ -58,28 +65,32 @@ interface Schema extends DBSchema {
 
 const memory = new Map<string, AccountRecord>();
 
+const read = (handle: string, stored: unknown) => readRecord(handle, stored) ?? emptyRecord(handle);
+
 const inMemory: EditQueue = {
   durable: false,
-  read: (handle) => Promise.resolve(memory.get(handle) ?? emptyRecord(handle)),
+  read: (handle) => Promise.resolve(read(handle, memory.get(handle))),
   update: (handle, change) => {
-    const next = change(memory.get(handle) ?? emptyRecord(handle));
+    const next = change(read(handle, memory.get(handle)));
     memory.set(handle, next);
     return Promise.resolve(next);
   },
-  all: () => Promise.resolve([...memory.values()]),
+  all: () => Promise.resolve([...memory].map(([handle, stored]) => read(handle, stored))),
+  remove: (handle) => Promise.resolve(void memory.delete(handle)),
 };
 
 const onDisk = (db: IDBPDatabase<Schema>): EditQueue => ({
   durable: true,
-  read: async (handle) => (await db.get('accounts', handle)) ?? emptyRecord(handle),
+  read: async (handle) => read(handle, await db.get('accounts', handle)),
   update: async (handle, change) => {
     const transaction = db.transaction('accounts', 'readwrite');
-    const next = change((await transaction.store.get(handle)) ?? emptyRecord(handle));
+    const next = change(read(handle, await transaction.store.get(handle)));
     await transaction.store.put(next);
     await transaction.done;
     return next;
   },
-  all: () => db.getAll('accounts'),
+  all: async () => (await db.getAll('accounts')).map((stored) => read(stored.handle, stored)),
+  remove: (handle) => db.delete('accounts', handle),
 });
 
 let open: Promise<IDBPDatabase<Schema> | null> | null = null;
@@ -118,6 +129,14 @@ export async function dropQueue(): Promise<void> {
   memory.clear();
   await close();
   if (typeof indexedDB === 'undefined') return;
-  // A tab that never lets go must not leave signing out hanging.
-  await Promise.race([deleteDB(name), new Promise((resolve) => setTimeout(resolve, 2000))]);
+  // A tab that never lets go must not leave signing out hanging, nor pass for done.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('The database is still open elsewhere.')), 2000);
+  });
+  try {
+    await Promise.race([deleteDB(name), tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -52,3 +52,35 @@ export function keepPlaces(known: MyRack, reply: MyRack, aliases: Record<string,
     }),
   };
 }
+
+/** A copy worked out here, with the service's ids put in where they are known. */
+export const withRealIds = (rack: MyRack, aliases: Record<string, string>): MyRack => ({
+  ...rack,
+  items: rack.items.map((one) => ({ ...one, id: aliases[one.id] ?? one.id })),
+  stopped: rack.stopped.map((one) => ({ ...one, id: aliases[one.id] ?? one.id })),
+});
+
+/** The id an edit acts on, if it acts on one thing. */
+function target(edit: RackEdit): string | null {
+  if (edit.kind === 'note' || edit.kind === 'remove') return edit.itemId;
+  if (edit.kind === 'restore' || edit.kind === 'reason' || edit.kind === 'forget') return edit.stoppedId;
+  return null;
+}
+
+/**
+ * The later edits that only make sense after this one: they act on something it
+ * would have made, or on something one of them would have made in turn.
+ */
+export function dependents<T extends { key: string; edit: RackEdit }>(
+  head: { key: string },
+  later: T[],
+): T[] {
+  const lost = [head.key];
+  return later.filter(({ key, edit }) => {
+    const id = target(edit);
+    const depends =
+      id !== null && lost.some((one) => id === `local-${one}` || id.startsWith(`local-${one}-`));
+    if (depends) lost.push(key);
+    return depends;
+  });
+}

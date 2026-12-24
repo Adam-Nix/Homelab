@@ -14,6 +14,8 @@ import { type AccountStore, accountStore, forgetStores } from './store';
 const net = vi.hoisted(() => ({
   api: null as ApiClient | null,
   down: false,
+  /** The client's own code cannot be downloaded. */
+  unloadable: false,
   /** The next call to this is carried out, then its reply goes missing. */
   lose: '',
   calls: [] as string[],
@@ -21,28 +23,33 @@ const net = vi.hoisted(() => ({
 
 vi.mock('~/api/browser-client', () => ({
   setRequestSession: () => undefined,
-  browserApi: () =>
-    Promise.resolve(
-      new Proxy({} as ApiClient, {
-        get: (_, name: keyof ApiClient) =>
-          name === ('then' as string)
-            ? undefined
-            : async (...args: unknown[]) => {
-                if (net.down) throw new OfflineError('down');
-                if (!net.api) throw new Error('Not signed in yet.');
-                net.calls.push(name);
-                // Every operation takes an input and options; the proxy only passes them on.
-                const call = net.api[name] as (...all: unknown[]) => Promise<unknown>;
-                const reply = await call(...args);
-                if (net.lose === name) {
-                  net.lose = '';
-                  throw new OfflineError('The reply was lost.');
-                }
-                return reply;
-              },
-      }),
-    ),
+  pinnedApi: () => mocked(),
+  browserApi: () => mocked(),
 }));
+
+function mocked() {
+  if (net.unloadable) return Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
+  return Promise.resolve(
+    new Proxy({} as ApiClient, {
+      get: (_, name: keyof ApiClient) =>
+        name === ('then' as string)
+          ? undefined
+          : async (...args: unknown[]) => {
+              if (net.down) throw new OfflineError('down');
+              if (!net.api) throw new Error('Not signed in yet.');
+              net.calls.push(name);
+              // Every operation takes an input and options; the proxy only passes them on.
+              const call = net.api[name] as (...all: unknown[]) => Promise<unknown>;
+              const reply = await call(...args);
+              if (net.lose === name) {
+                net.lose = '';
+                throw new OfflineError('The reply was lost.');
+              }
+              return reply;
+            },
+    }),
+  );
+}
 
 type Browser = ReturnType<typeof browser>;
 let me: Browser;
@@ -56,7 +63,7 @@ beforeEach(async () => {
   forgetStores();
   await dropQueue();
   localStorage.clear();
-  Object.assign(net, { down: false, lose: '', calls: [] });
+  Object.assign(net, { down: false, unloadable: false, lose: '', calls: [] });
   client = new QueryClient();
   me = browser();
   await me.join('tester');
@@ -113,6 +120,15 @@ describe('sending edits', () => {
     expect(names(outcome.rack)).toEqual(['Immich', 'Nextcloud', 'Jellyfin']);
     expect(client.getQueryData<ApiResult<MyRack>>(keys.myRack)?.data.items).toHaveLength(3);
     expect((await record()).edits).toEqual([]);
+  });
+
+  it('keeps an edit made offline before the client has ever loaded', async () => {
+    const { store, loaded } = await open();
+    net.unloadable = true;
+    expect((await store.submit(add('immich'), loaded)).status).toBe('waiting');
+    net.unloadable = false;
+    await store.sync();
+    expect(names(await server())).toContain('Immich');
   });
 
   it('sends edits made in quick succession one after another', async () => {

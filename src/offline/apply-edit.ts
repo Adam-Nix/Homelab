@@ -167,6 +167,9 @@ function change(step: Step, edit: RackEdit): MyRack {
       return reorder(rack, edit.itemIds);
     case 'rack':
       return editRack(step, edit.input);
+    // A kind from some other version of the app changes nothing.
+    default:
+      return rack;
   }
 }
 

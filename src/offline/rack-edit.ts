@@ -46,6 +46,9 @@ export interface Refusal {
   key: string;
   /** Ready to show. */
   message: string;
-  edit: RackEdit;
+  /** Missing when what was stored could not be read. */
+  edit?: RackEdit;
+  /** Later edits that only made sense after this one, so that their words are not lost. */
+  alsoDropped?: { key: string; edit: RackEdit }[];
   problem: Problem;
 }

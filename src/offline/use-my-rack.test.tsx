@@ -15,6 +15,7 @@ const net = vi.hoisted(() => ({ api: null as ApiClient | null, down: false }));
 
 vi.mock('~/api/browser-client', () => ({
   setRequestSession: () => undefined,
+  pinnedApi: () => Promise.resolve(net.api),
   browserApi: () => {
     const { api, down } = net;
     const offline = () => Promise.reject(new OfflineError('down'));

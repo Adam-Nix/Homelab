@@ -1,4 +1,5 @@
 import type { MyRack } from '~/api/contract/racks';
+import { plural } from '~/messages/plural';
 import type { RackEdit } from './rack-edit';
 
 const appName = (rack: MyRack, id: string) =>
@@ -29,5 +30,12 @@ function what(edit: RackEdit, rack: MyRack): string {
 
 export const messages = {
   /** `why` is the service's own sentence. */
-  notSaved: (edit: RackEdit, rack: MyRack, why: string) => `Not saved: ${what(edit, rack)}. ${why}`,
+  notSaved: (edit: RackEdit, rack: MyRack, why: string, others: number) =>
+    `Not saved: ${what(edit, rack)}. ${why}${
+      others > 0
+        ? ` ${plural(others, { one: 'later change to it was', other: 'later changes to it were' })} not sent either.`
+        : ''
+    }`,
+  unreadable: 'A change saved on this device could not be read, so it was not sent.',
+  signIn: 'Sign in to carry on.',
 };

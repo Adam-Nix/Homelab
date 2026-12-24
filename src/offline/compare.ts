@@ -1,6 +1,7 @@
-import type { MyRack, RackItem, StoppedItem } from '~/api/contract/racks';
-import { describeHardware, isRunning } from './apply-edit';
-import { appKey } from './identity';
+import type { AppRef } from '~/api/contract/catalogue';
+import type { AddItem, MyRack, RackItem, StoppedItem } from '~/api/contract/racks';
+import { describeHardware } from './apply-edit';
+import { appKey, fold } from './identity';
 import type { RackEdit } from './rack-edit';
 
 const byId = <T extends { id: string }>(list: T[]) => new Map(list.map((one) => [one.id, one]));
@@ -63,6 +64,21 @@ export function collides(base: MyRack, theirs: MyRack, edits: RackEdit[]): boole
   return edits.some((edit) => touchedBy(edit).some((one) => changed.has(one)));
 }
 
+/** The running app an add or an import entry names. */
+export const runningAs = (rack: MyRack, { input, app }: { input: AddItem; app: AppRef }) => {
+  const name = input.custom?.name.trim();
+  return rack.items.find((item) =>
+    name === undefined ? item.app.id === app.id : fold(item.app.name) === fold(name),
+  );
+};
+
+/** Running is not enough: a note written with it must be there too. */
+function alreadyThere(rack: MyRack, entry: { input: AddItem; app: AppRef }) {
+  const item = runningAs(rack, entry);
+  const note = entry.input.note?.trim() ?? '';
+  return item !== undefined && (note === '' || item.note === note);
+}
+
 /**
  * Whether the service's copy already shows what this edit asked for. `base` is
  * the copy the edit was made on, which names what a stopped entry was.
@@ -70,9 +86,9 @@ export function collides(base: MyRack, theirs: MyRack, edits: RackEdit[]): boole
 export function alreadyDone(rack: MyRack, edit: RackEdit, base: MyRack = rack): boolean {
   switch (edit.kind) {
     case 'add':
-      return isRunning(rack, edit);
+      return alreadyThere(rack, edit);
     case 'import':
-      return edit.items.every((one) => isRunning(rack, one));
+      return edit.items.every((one) => alreadyThere(rack, one));
     case 'note':
       return rack.items.some((item) => item.id === edit.itemId && item.note === edit.note.trim());
     case 'remove':
