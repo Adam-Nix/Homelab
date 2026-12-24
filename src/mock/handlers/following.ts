@@ -9,7 +9,7 @@ import { catalogueApp } from './catalogue';
 const member = { access: 'member' } as const;
 
 export const followingView = (me: PersonRecord) => ({
-  people: refsFor(me.followsPeople),
+  people: refsFor(me, me.followsPeople),
   apps: me.followsApps.map(appById),
 });
 

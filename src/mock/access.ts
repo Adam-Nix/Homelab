@@ -10,6 +10,12 @@ export const isListed = (owner: PersonRecord) =>
 
 export const listedPeople = () => [...store().people.values()].filter(isListed);
 
+/**
+ * Whether the viewer may open this rack. Called without a key, it is also the rule
+ * for naming people: nobody is told who someone is unless they could open that
+ * person's public rack. Lists keep what they stored, so a name comes back when
+ * the rack does.
+ */
 export function canSee(viewer: PersonRecord | null, owner: PersonRecord, key?: string): boolean {
   if (viewer?.handle === owner.handle) return true;
   if (viewer && owner.blocked.includes(viewer.handle)) return false;

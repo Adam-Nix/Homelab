@@ -1,3 +1,4 @@
+import { canSee } from '../access';
 import { notFound, invalidField } from '../problems';
 import { notificationsFor } from '../notify';
 import type { PersonRecord } from '../records';
@@ -6,7 +7,7 @@ import { on } from '../router';
 import { screen } from '../screen';
 import { endSession } from '../session';
 import { store } from '../store';
-import { myRackView, refsFor } from '../views';
+import { myRackView, personRef } from '../views';
 import { followingView } from './following';
 import { wantsView } from './wants';
 
@@ -21,7 +22,18 @@ const settingsView = (me: PersonRecord) => ({
   notifications: { ...me.settings },
 });
 
-const hiddenView = (me: PersonRecord) => ({ blocked: refsFor(me.blocked), muted: refsFor(me.muted) });
+/**
+ * Everyone stays listed, so a block or mute can always be undone. Someone whose
+ * rack cannot be opened goes by the handle alone, which the caller already had.
+ */
+function hiddenView(me: PersonRecord) {
+  const listed = (handle: string) => {
+    const person = store().people.get(handle);
+    if (!person) return [];
+    return [canSee(me, person) ? personRef(person) : { handle, displayName: handle, sample: false }];
+  };
+  return { blocked: me.blocked.flatMap(listed), muted: me.muted.flatMap(listed) };
+}
 
 const without = (list: string[], value: string) => list.filter((one) => one !== value);
 

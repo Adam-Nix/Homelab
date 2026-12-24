@@ -1,5 +1,5 @@
 import type { Notification, NotificationKind } from '~/api/contract/account';
-import { DAY } from './build-seed';
+import { addToNotifications } from './group-notification';
 import { token } from './prng';
 import type { PersonRecord } from './records';
 import { store } from './store';
@@ -17,31 +17,20 @@ export function notify(
 ): void {
   if (recipient.handle === from.handle || unwanted(recipient, from.handle) || !recipient.settings[kind])
     return;
-  const now = Date.now();
-  const group = recipient.notifications.find(
-    (one) => one.kind === kind && one.appId === appId && now - Date.parse(one.at) < 7 * DAY,
-  );
-  if (group) {
-    group.fromHandles = [from.handle, ...group.fromHandles.filter((handle) => handle !== from.handle)];
-    group.at = new Date(now).toISOString();
-    group.read = false;
-  } else {
-    recipient.notifications.push({
-      id: token(12),
-      kind,
-      fromHandles: [from.handle],
-      appId,
-      at: new Date(now).toISOString(),
-      read: false,
-    });
-  }
+  addToNotifications(recipient.notifications, { kind, from: from.handle, appId, at: Date.now() }, token(12));
 }
 
-/** What the person is shown: nothing from anyone they have since blocked or muted. */
+/**
+ * What the person is shown: nothing from anyone they have since blocked or muted,
+ * or whose rack they can no longer open. Those are left out of the count too.
+ */
 export function notificationsFor(person: PersonRecord): Notification[] {
   return person.notifications
     .flatMap((one) => {
-      const people = refsFor(one.fromHandles.filter((handle) => !unwanted(person, handle)));
+      const people = refsFor(
+        person,
+        one.fromHandles.filter((handle) => !unwanted(person, handle)),
+      );
       if (people.length === 0) return [];
       return [
         {

@@ -11,9 +11,11 @@ export const inviteRoutes = [
     finishesUnlocked: finishesUnlocked(me),
   })),
 
-  on('previewInvite', { access: 'visitor' }, ({ params }) => {
+  on('previewInvite', { access: 'visitor' }, ({ me, params }) => {
     const from = [...store().people.values()].find((person) => person.invite.code === params.code);
-    if (!from) throw notFound();
+    // The sender handed the code out, so it names them even if their rack is not
+    // public. Never to someone they have blocked.
+    if (!from || (me && from.blocked.includes(me.handle))) throw notFound();
     return { code: params.code, from: personRef(from) };
   }),
 ];

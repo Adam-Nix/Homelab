@@ -1,5 +1,6 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import { catalogue } from './catalogue';
+import { addToNotifications } from './group-notification';
 import { neighbours } from './neighbours';
 import { people } from './people';
 import { code, createRandom } from './prng';
@@ -126,15 +127,26 @@ export function buildSeed(now: number): State {
 
   // Recent history, so that a sample account has something to read.
   for (const person of records.values()) {
-    const notify = (kind: 'copied' | 'followed', from: string, appId: string | null, days: number) => {
-      const at = ago(days);
-      person.notifications.push({ id: id('ntf'), kind, fromHandles: [from], appId, at, read: days > 3 });
-    };
+    const events: {
+      kind: 'copied' | 'followed';
+      from: string;
+      appId: string | null;
+      days: number;
+      id: string;
+    }[] = [];
+    const happened = (kind: 'copied' | 'followed', from: string, appId: string | null, days: number) =>
+      events.push({ kind, from, appId, days, id: id('ntf') });
     for (const other of records.values()) {
       if (other === person) continue;
-      if (other.followsPeople.includes(person.handle)) notify('followed', other.handle, null, between(1, 30));
+      if (other.followsPeople.includes(person.handle))
+        happened('followed', other.handle, null, between(1, 30));
       const copied = other.rack.items.find((item) => item.creditedTo === person.handle);
-      if (copied) notify('copied', other.handle, copied.app.id, between(1, 14));
+      if (copied) happened('copied', other.handle, copied.app.id, between(1, 14));
+    }
+    // Oldest first, grouped as they would have been had they happened live.
+    for (const { days, id: eventId, ...event } of events.sort((a, b) => b.days - a.days)) {
+      const group = addToNotifications(person.notifications, { ...event, at: now - days * DAY }, eventId);
+      group.read = days > 3;
     }
   }
 
