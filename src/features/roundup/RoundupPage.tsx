@@ -45,9 +45,11 @@ export function RoundupPage() {
               <p className={styles.how}>{messages.similar.how}</p>
             </section>
           )}
-          <NotCounted roundup={roundup} apps={mine.size} />
+          {similarSetups.status !== 'ok' && <NotCounted roundup={roundup} apps={mine.size} />}
           {added.status === 'ok' && <Trend words={messages.added} trend={added} mine={mine} />}
           {leaving.status === 'ok' && <Trend words={messages.leaving} trend={leaving} mine={mine} />}
+          {/* With figures to read, what is missing can wait until after them. */}
+          {similarSetups.status === 'ok' && <NotCounted roundup={roundup} apps={mine.size} />}
         </div>
         <div className={styles.column}>
           <People changed={roundup.people} followed={following.data.people} />
