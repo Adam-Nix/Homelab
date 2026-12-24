@@ -5,7 +5,13 @@ import type { AppRef } from '~/api/contract/catalogue';
 import type { MyRack } from '~/api/contract/racks';
 import { appKey } from '~/offline/identity';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
-import { type DraftRack, clearDraft, readDraft, saveDraft } from '../draft/draft-rack';
+import {
+  type DraftRack,
+  claimDraft,
+  clearHeldDraft,
+  readHeldDraft,
+  saveHeldDraft,
+} from '../draft/draft-rack';
 
 /** The visitor's draft as the edits that put it in the rack. */
 export function draftEdits(draft: DraftRack, withNotes: boolean, accept: boolean): RackEdit[] {
@@ -28,26 +34,40 @@ export interface Unwritten {
   kept: string;
 }
 
+/** The item in the rack for an app picked before signing up. */
+const inRack = (rack: MyRack, app: AppRef) => rack.items.find((item) => appKey(item.app) === appKey(app));
+
 /** Puts the draft in the rack. Says how many of its apps are there, and which notes are not. */
-async function importAll(edit: MyRackState['edit'], withNotes: boolean, accept: boolean) {
-  const draft = readDraft();
+async function importAll(
+  { edit, rack: before }: Pick<MyRackState, 'edit' | 'rack'>,
+  handle: string,
+  withNotes: boolean,
+  accept: boolean,
+) {
+  const draft = readHeldDraft(handle);
   if (!draft || draft.items.length === 0) return { there: 0, unwritten: [] };
-  let rack: MyRack | undefined;
-  for (const change of draftEdits(draft, withNotes, accept)) ({ rack } = await edit(change));
+  // What is there already is not sent again, nor is its note: that is settled below.
+  const missing = draft.items.filter((item) => !inRack(before, item.app));
+  let rack = before;
+  for (const change of draftEdits({ ...draft, items: missing }, withNotes, accept)) {
+    ({ rack } = await edit(change));
+  }
   let there = 0;
   const unwritten: Unwritten[] = [];
   for (const { app, note } of draft.items) {
-    const held = rack?.items.find((item) => appKey(item.app) === appKey(app));
+    const held = inRack(rack, app);
     if (!held) continue;
     there += 1;
-    const wanted = withNotes ? note.trim() : '';
+    const wanted = note.trim();
     if (!wanted || held.note === wanted) continue;
-    // The app was already there, picked while the draft was held, so the import passed it by.
+    // Added while the draft was held, and written on since.
     if (held.note) unwritten.push({ app, itemId: held.id, note: wanted, kept: held.note });
-    else await edit({ kind: 'note', itemId: held.id, note: wanted, acceptPrivacyWarning: accept });
+    else if (withNotes) {
+      await edit({ kind: 'note', itemId: held.id, note: wanted, acceptPrivacyWarning: accept });
+    }
   }
   // Kept while anything typed is only here.
-  if (there === draft.items.length && unwritten.length === 0) clearDraft();
+  if (there === draft.items.length && unwritten.length === 0) clearHeldDraft();
   return { there, unwritten };
 }
 
@@ -57,35 +77,24 @@ async function importAll(edit: MyRackState['edit'], withNotes: boolean, accept: 
  */
 let running: ReturnType<typeof importAll> | null = null;
 
-function importDraft(edit: MyRackState['edit'], withNotes: boolean, accept: boolean) {
-  running ??= importAll(edit, withNotes, accept).finally(() => {
+function importDraft(...args: Parameters<typeof importAll>) {
+  running ??= importAll(...args).finally(() => {
     running = null;
   });
   return running;
 }
 
 /** Takes a note out of the draft once it has been used or let go, and the draft with the last one. */
-function settled(app: AppRef, noneLeft: boolean) {
-  const draft = readDraft();
+function settled(handle: string, app: AppRef, noneLeft: boolean) {
+  const draft = readHeldDraft(handle);
   if (!draft) return;
-  if (noneLeft) clearDraft();
+  if (noneLeft) clearHeldDraft();
   else
-    saveDraft({
+    saveHeldDraft({
       ...draft,
+      owner: handle,
       items: draft.items.map((item) => (appKey(item.app) === appKey(app) ? { ...item, note: '' } : item)),
     });
-}
-
-/**
- * The draft, if it is this person's to have. Looking at it makes it theirs, so
- * that whoever signs in here next is not offered it.
- */
-function claimDraft(handle: string) {
-  const draft = readDraft();
-  if (!draft || (draft.owner && draft.owner !== handle)) return null;
-  const mine = { ...draft, owner: handle };
-  saveDraft(mine);
-  return mine;
 }
 
 /**
@@ -93,10 +102,16 @@ function claimDraft(handle: string) {
  * without being asked for twice. It stays on the device until it is in. A note
  * that looks private is only sent when they say so.
  */
-export function useDraftImport(edit: MyRackState['edit'], handle: string) {
+export function useDraftImport(mine: Pick<MyRackState, 'edit' | 'rack'>) {
+  const { edit, rack } = mine;
+  const { handle } = rack.owner;
   const [draft, setDraft] = useState(() => claimDraft(handle));
   const items = draft?.items ?? [];
-  const privacy = usePrivacyCheck(...items.map((item) => item.note));
+  // Only notes that would go on by themselves are checked. One whose app has a note waits to be asked for.
+  const pending = items
+    .map((item, index) => ({ ...item, index }))
+    .filter((item) => !inRack(rack, item.app)?.note);
+  const privacy = usePrivacyCheck(...pending.map((item) => item.note));
   const [added, setAdded] = useState(0);
   const [unwritten, setUnwritten] = useState<Unwritten[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -118,7 +133,7 @@ export function useDraftImport(edit: MyRackState['edit'], handle: string) {
   }
 
   const send = async (withNotes: boolean, accept: boolean) => {
-    const done = await importDraft(edit, withNotes, accept);
+    const done = await importDraft(mine, handle, withNotes, accept);
     setAdded(done.there);
     setUnwritten(done.unwritten);
   };
@@ -130,7 +145,7 @@ export function useDraftImport(edit: MyRackState['edit'], handle: string) {
       // The person has seen this note and asked for it, which is what accepting a warning means.
       if (use) await edit({ kind: 'note', itemId: one.itemId, note: one.note, acceptPrivacyWarning: true });
       const left = unwritten.filter((other) => other !== one);
-      settled(one.app, left.length === 0);
+      settled(handle, one.app, left.length === 0);
       setUnwritten(left);
     } catch (problem) {
       setError(problem);
@@ -149,13 +164,19 @@ export function useDraftImport(edit: MyRackState['edit'], handle: string) {
 
   function setNote(index: number, note: string) {
     if (!draft) return;
-    const next = { ...draft, items: draft.items.map((item, i) => (i === index ? { ...item, note } : item)) };
-    saveDraft(next);
+    const next = {
+      ...draft,
+      owner: handle,
+      items: draft.items.map((item, i) => (i === index ? { ...item, note } : item)),
+    };
+    saveHeldDraft(next);
     setDraft(next);
   }
 
   return {
-    items,
+    pending,
+    /** True when every app is in the rack and only notes are still out. */
+    allIn: items.every((item) => inRack(rack, item.app)),
     added,
     unwritten,
     settle,

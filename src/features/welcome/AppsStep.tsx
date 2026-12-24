@@ -5,6 +5,7 @@ import type { AppRef, CatalogueApp } from '~/api/contract/catalogue';
 import type { AddItem, MyRack } from '~/api/contract/racks';
 import { queries } from '~/api/queries';
 import { Button } from '~/components/Button';
+import { useHydrated } from '~/components/hydration';
 import { Icon } from '~/components/Icon';
 import { Hint } from '~/components/Notice';
 import { Bone, Skeleton } from '~/components/Skeleton';
@@ -63,7 +64,8 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
   const [said, setSaid] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
-  const draft = useDraftImport(mine.edit, mine.rack.owner.handle);
+  const draft = useDraftImport(mine);
+  const hydrated = useHydrated();
   const addedNote = useRef<HTMLDivElement>(null);
   const { added, stuck } = draft;
   const wasStuck = useRef(false);
@@ -147,6 +149,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
               <button
                 type="button"
                 className={styles.pick}
+                disabled={!hydrated}
                 aria-pressed={picked}
                 aria-busy={busy === app.id || undefined}
                 aria-disabled={kept || undefined}
@@ -173,6 +176,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
         <div className={styles.actions}>
           <Button
             icon="explore"
+            disabled={!hydrated}
             aria-expanded={open === 'search'}
             onClick={() => setOpen(open === 'search' ? null : 'search')}
           >
@@ -180,6 +184,7 @@ export function AppsStep({ mine, before }: { mine: MyRackState; before: Readonly
           </Button>
           <Button
             icon="documents"
+            disabled={!hydrated}
             aria-expanded={open === 'compose'}
             onClick={() => setOpen(open === 'compose' ? null : 'compose')}
           >

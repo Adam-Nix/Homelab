@@ -91,26 +91,38 @@ export function SignUpPage() {
     setAttempt((count) => count + 1);
   };
 
-  function withEmail(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = fieldValue(event.currentTarget, 'email');
+  /** What is in the form now, or null once its problems have been pointed out. */
+  function readEmail() {
+    const value = form.current ? fieldValue(form.current, 'email') : '';
     setEmail(value);
-    setWay('email');
-    setNote(null);
     const problems = who.problems();
     if (!isEmail(value)) problems.push({ name: 'email', message: text.errors.email });
     fail(problems);
-    if (problems.length > 0) return;
+    return problems.length > 0 ? null : value;
+  }
+
+  function withEmail(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWay('email');
+    setNote(null);
+    const value = readEmail();
+    if (value === null) return;
     who.privacy.save(emailSend(value)).then((sent) => {
       if (!sent) held();
     }, refused);
   }
 
-  // "Save anyway" goes the way that was held back.
-  const anyway =
-    way === 'passkey'
-      ? (accept: true | undefined) => passkeySend(accept).catch(notMade)
-      : (accept: true | undefined) => emailSend(email)(accept).catch(refused);
+  // "Save anyway" goes the way that was held back, with what the fields say when it is pressed.
+  async function anyway(accept: true | undefined) {
+    if (way === 'passkey') {
+      const problems = who.problems();
+      fail(problems);
+      if (problems.length === 0) await passkeySend(accept).catch(notMade);
+    } else {
+      const value = readEmail();
+      if (value !== null) await emailSend(value)(accept).catch(refused);
+    }
+  }
   const nameError = who.privacy.error;
   const summary = nameError ? [...errors, { name: 'displayName', message: nameError }] : errors;
 

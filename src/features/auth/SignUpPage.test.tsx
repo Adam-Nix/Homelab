@@ -117,4 +117,27 @@ describe('signing up', () => {
     const taken = await screen.findByText('Someone already has that handle. Choose another.');
     expect(taken.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
   });
+
+  it('saves anyway to the address in the field now, once it is a good one', async () => {
+    const user = open();
+    await user.type(name(), 'box 192.168.1.10');
+    await user.clear(handle());
+    await user.type(handle(), 'jo');
+    await user.type(email(), 'jo@example.com');
+    await user.click(submit());
+    await user.clear(email());
+    await user.type(email(), 'nonsense');
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an email address');
+    await user.clear(email());
+    await user.type(email(), 'other@example.com');
+    await user.click(submit());
+    await user.clear(email());
+    await user.type(email(), 'last@example.com');
+    await user.click(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(sendEmailLink).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ email: 'last@example.com' }) as unknown }),
+    );
+  });
 });

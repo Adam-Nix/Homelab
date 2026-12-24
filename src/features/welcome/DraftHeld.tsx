@@ -13,7 +13,7 @@ const text = messages.apps;
 /** The apps picked before signing up are not in yet: why, the notes to change, and the ways on. */
 export function DraftHeld({ draft }: { draft: ReturnType<typeof useDraftImport> }) {
   const { privacy, busy } = draft;
-  const all = draft.items.map((item, index) => ({ ...item, index }));
+  const { pending: all, allIn } = draft;
   const flagged = all.filter((item) => checkText(item.note).length > 0);
   // Held from the start, so that a field does not vanish while its note is being changed.
   const [first] = useState(() => {
@@ -27,7 +27,7 @@ export function DraftHeld({ draft }: { draft: ReturnType<typeof useDraftImport> 
     <div className={styles.panelFields}>
       <div role="alert">
         <Hint tone="error">
-          {text.draftFailed} {privacy.error}
+          {allIn ? text.draftNotesHeld : text.draftFailed} {privacy.error}
         </Hint>
         {draft.error !== null && <ProblemHint error={draft.error} />}
       </div>
@@ -42,7 +42,7 @@ export function DraftHeld({ draft }: { draft: ReturnType<typeof useDraftImport> 
       ))}
       <div className={styles.actions}>
         <Button busy={busy} onClick={() => void draft.retry()}>
-          {text.draftRetry}
+          {allIn ? text.draftNotesRetry : text.draftRetry}
         </Button>
         {privacy.canSaveAnyway && (
           <Button busy={busy} onClick={() => void draft.saveAsTheyAre()}>
@@ -50,7 +50,7 @@ export function DraftHeld({ draft }: { draft: ReturnType<typeof useDraftImport> 
           </Button>
         )}
         <Button busy={busy} onClick={() => void draft.withoutNotes()}>
-          {text.draftWithoutNotes}
+          {allIn ? text.draftLeaveNotes : text.draftWithoutNotes}
         </Button>
       </div>
     </div>

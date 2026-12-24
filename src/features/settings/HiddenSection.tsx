@@ -5,6 +5,7 @@ import { browserApi } from '~/api/browser-client';
 import type { PersonRef } from '~/api/contract/racks';
 import { keys, queries } from '~/api/queries';
 import { Button } from '~/components/Button';
+import { useHydrated } from '~/components/hydration';
 import { useToasts } from '~/components/Toasts';
 import { ProblemHint } from '../auth/ProblemHint';
 import { messages } from './messages';
@@ -19,6 +20,7 @@ export function HiddenSection() {
   const client = useQueryClient();
   const { say } = useToasts();
   const heading = useRef<HTMLHeadingElement>(null);
+  const hydrated = useHydrated();
 
   const change = useMutation({
     mutationFn: async ({ action, person }: { action: Action; person: PersonRef }) => {
@@ -56,6 +58,7 @@ export function HiddenSection() {
             <li key={person.handle}>
               <Link to={`/@${person.handle}`}>{person.displayName}</Link>
               <Button
+                disabled={!hydrated}
                 busy={change.isPending && change.variables.person.handle === person.handle}
                 onClick={() => change.mutate({ action, person })}
               >

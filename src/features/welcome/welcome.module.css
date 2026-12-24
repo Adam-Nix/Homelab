@@ -29,6 +29,13 @@
     max-inline-size: 36rem;
   }
 
+  .fields {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -107,7 +114,12 @@
     inline-size: 100%;
   }
 
+  /* A fieldset only so that its units can be switched off until the page is live. */
   .rack {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     inline-size: 100%;
     max-inline-size: 30rem;
   }
