@@ -469,7 +469,10 @@ test.describe('when the service fails', () => {
     test.use({ serviceWorkers: 'block' });
 
     test('code lost on the way is asked for again', async ({ page, context }) => {
-      allow(context, /ERR_FAILED|Loading failed for the module|Load failed|internal error|blocked by Playwright/);
+      allow(
+        context,
+        /ERR_FAILED|Loading failed for the module|Load failed|internal error|blocked by Playwright/,
+      );
       let lost = 0;
       await page.route('**/assets/http-client*.js', (route) => {
         lost += 1;
