@@ -1,0 +1,326 @@
+import { QueryClient } from '@tanstack/react-query';
+import type { ApiClient, ApiResult } from '~/api/client';
+import type { MyRack } from '~/api/contract/racks';
+import { ApiError, OfflineError } from '~/api/errors';
+import { keys } from '~/api/queries';
+import { resetMock } from '~/mock/store';
+import { browser } from '~/mock/test-browser';
+import { clearPrivateData, countWaiting, guardAccount } from './private-data';
+import { dropQueue, openQueue } from './queue';
+import type { RackEdit } from './rack-edit';
+import { type AccountStore, accountStore, forgetStores } from './store';
+
+/** The network between the app and the mock, which the tests can cut. */
+const net = vi.hoisted(() => ({
+  api: null as ApiClient | null,
+  down: false,
+  /** The next call to this is carried out, then its reply goes missing. */
+  lose: '',
+  calls: [] as string[],
+}));
+
+vi.mock('~/api/browser-client', () => ({
+  setRequestSession: () => undefined,
+  browserApi: () =>
+    Promise.resolve(
+      new Proxy({} as ApiClient, {
+        get: (_, name: keyof ApiClient) =>
+          name === ('then' as string)
+            ? undefined
+            : async (...args: unknown[]) => {
+                if (net.down) throw new OfflineError('down');
+                if (!net.api) throw new Error('Not signed in yet.');
+                net.calls.push(name);
+                // Every operation takes an input and options; the proxy only passes them on.
+                const call = net.api[name] as (...all: unknown[]) => Promise<unknown>;
+                const reply = await call(...args);
+                if (net.lose === name) {
+                  net.lose = '';
+                  throw new OfflineError('The reply was lost.');
+                }
+                return reply;
+              },
+      }),
+    ),
+}));
+
+type Browser = ReturnType<typeof browser>;
+let me: Browser;
+/** The same account on another device. */
+let elsewhere: Browser;
+let client: QueryClient;
+
+beforeEach(async () => {
+  vi.stubEnv('MOCK_DELAY', '0');
+  resetMock();
+  forgetStores();
+  await dropQueue();
+  localStorage.clear();
+  Object.assign(net, { down: false, lose: '', calls: [] });
+  client = new QueryClient();
+  me = browser();
+  await me.join('tester');
+  await me.add('jellyfin');
+  await me.add('nextcloud');
+  elsewhere = browser();
+  await elsewhere.signIn('tester@new.test');
+  net.api = me.api;
+});
+afterEach(() => {
+  forgetStores();
+  vi.unstubAllEnvs();
+});
+
+const server = async () => (await elsewhere.api.getMyRack()).data;
+const names = (rack: MyRack) => rack.items.map((item) => item.app.name);
+const idOf = (rack: MyRack, name: string) => rack.items.find((item) => item.app.name === name)?.id ?? '';
+const add = (slug: string): RackEdit => ({
+  kind: 'add',
+  input: { appId: `app_${slug}` },
+  app: {
+    id: `app_${slug}`,
+    slug,
+    name: slug === 'immich' ? 'Immich' : 'Gitea',
+    summary: '',
+    category: 'media',
+    cable: 'grey',
+    caution: null,
+  },
+});
+const note = (itemId: string, text: string): RackEdit => ({ kind: 'note', itemId, note: text });
+
+async function open(): Promise<{ store: AccountStore; loaded: ApiResult<MyRack> }> {
+  const loaded = await me.api.getMyRack();
+  return { store: accountStore('tester', client), loaded };
+}
+const record = async () => (await openQueue()).read('tester');
+
+/** Changes the note on one app from the other device. */
+async function theyWrite(name: string, text: string) {
+  const { data, etag } = await elsewhere.api.getMyRack();
+  await elsewhere.api.editItem({
+    params: { id: idOf(data, name) },
+    body: { note: text },
+    ifMatch: etag ?? '',
+  });
+}
+
+describe('sending edits', () => {
+  it('saves at once when online, and updates the cache', async () => {
+    const { store, loaded } = await open();
+    const outcome = await store.submit(add('immich'), loaded);
+    expect(outcome.status).toBe('saved');
+    expect(names(outcome.rack)).toEqual(['Immich', 'Nextcloud', 'Jellyfin']);
+    expect(client.getQueryData<ApiResult<MyRack>>(keys.myRack)?.data.items).toHaveLength(3);
+    expect((await record()).edits).toEqual([]);
+  });
+
+  it('sends edits made in quick succession one after another', async () => {
+    const { store, loaded } = await open();
+    const id = idOf(loaded.data, 'Jellyfin');
+    const outcomes = await Promise.all([
+      store.submit(note(id, 'one'), loaded),
+      store.submit(note(id, 'two'), loaded),
+      store.submit(add('immich'), loaded),
+    ]);
+    expect(outcomes.map((one) => one.status)).toEqual(['saved', 'saved', 'saved']);
+    expect((await server()).items.map((item) => item.note)).toEqual(['', '', 'two']);
+  });
+
+  it('keeps edits in order across a reload, and maps local ids when it sends them', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    const first = await store.submit(add('immich'), loaded);
+    expect(first.status).toBe('waiting');
+    const local = idOf(first.rack, 'Immich');
+    expect(local).toMatch(/^local-/);
+    await store.submit(note(local, 'Photos'), loaded);
+    const removed = await store.submit({ kind: 'remove', itemId: local }, loaded);
+    await store.submit({ kind: 'restore', stoppedId: removed.rack.stopped[0]?.id ?? '' }, loaded);
+
+    forgetStores();
+    expect((await record()).edits.map((one) => one.edit.kind)).toEqual(['add', 'note', 'remove', 'restore']);
+    expect(await countWaiting()).toBe(4);
+
+    net.down = false;
+    const again = accountStore('tester', client);
+    await again.sync();
+    expect((await record()).edits).toEqual([]);
+    const now = await server();
+    expect(names(now)).toEqual(['Immich', 'Nextcloud', 'Jellyfin']);
+    expect(now.items[0]?.note).toBe('Photos');
+
+    // A screen still holding the local id keeps working.
+    await again.submit(note(local, 'Later'), loaded);
+    expect((await server()).items[0]?.note).toBe('Later');
+  });
+
+  it('does not add twice when the reply is lost', async () => {
+    const { store, loaded } = await open();
+    net.lose = 'addItem';
+    expect((await store.submit(add('immich'), loaded)).status).toBe('waiting');
+    await store.sync();
+    expect(names(await server())).toEqual(['Immich', 'Nextcloud', 'Jellyfin']);
+    expect((await record()).edits).toEqual([]);
+    expect((await record()).refused).toEqual([]);
+  });
+
+  it('recognises a removal whose reply was lost', async () => {
+    const { store, loaded } = await open();
+    net.lose = 'removeItem';
+    await store.submit({ kind: 'remove', itemId: idOf(loaded.data, 'Jellyfin') }, loaded);
+    await store.sync();
+    expect((await record()).edits).toEqual([]);
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await server()).stopped).toHaveLength(1);
+  });
+
+  it('rejects a refused edit to its caller and rolls it back', async () => {
+    const { store, loaded } = await open();
+    const secret = note(idOf(loaded.data, 'Jellyfin'), 'server at 192.168.1.20');
+    await expect(store.submit(secret, loaded)).rejects.toBeInstanceOf(ApiError);
+    expect(await record()).toMatchObject({ edits: [], refused: [] });
+  });
+
+  it('drops only the refused edit when replaying, and says which in words', async () => {
+    const { store, loaded } = await open();
+    const id = idOf(loaded.data, 'Jellyfin');
+    net.down = true;
+    await store.submit(note(id, 'server at 192.168.1.20'), loaded);
+    await store.submit(add('immich'), loaded);
+    net.down = false;
+    await store.sync();
+    expect(names(await server())).toContain('Immich');
+    const [refused] = store.snapshot().record.refused;
+    expect(refused?.message).toMatch(/^Not saved: your note on Jellyfin\./);
+    store.dismiss(refused?.key ?? '');
+    await vi.waitFor(() => expect(store.snapshot().record.refused).toEqual([]));
+  });
+
+  it('keeps the queue when signed out, and sends it after the same person signs in', async () => {
+    const { store, loaded } = await open();
+    await me.api.signOut();
+    const outcome = await store.submit(add('immich'), loaded);
+    expect(outcome.status).toBe('waiting');
+    expect(store.snapshot().signInNeeded).toBe(true);
+    expect((await record()).edits).toHaveLength(1);
+
+    await me.signIn('tester@new.test');
+    await store.sync();
+    expect(names(await server())).toContain('Immich');
+  });
+
+  it('never sends one account’s edits as another', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(add('immich'), loaded);
+    const other = browser();
+    await other.join('someone-else');
+    net.api = other.api;
+    net.down = false;
+    net.calls = [];
+    await store.sync();
+    expect(net.calls).toEqual(['getSession']);
+    expect((await record()).edits).toHaveLength(1);
+    expect((await other.api.getMyRack()).data.items).toEqual([]);
+    expect((await (await openQueue()).read('someone-else')).edits).toEqual([]);
+  });
+});
+
+describe('when the rack changed somewhere else', () => {
+  it('carries on silently when the changes do not touch each other', async () => {
+    const { store, loaded } = await open();
+    await theyWrite('Nextcloud', 'Theirs');
+    const outcome = await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    expect(outcome.status).toBe('saved');
+    expect((await server()).items.map((item) => item.note)).toEqual(['Theirs', 'Mine']);
+  });
+
+  async function clash() {
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    await theyWrite('Jellyfin', 'Theirs');
+    await elsewhere.add('gitea');
+    net.down = false;
+    await store.sync();
+    return { store, loaded };
+  }
+
+  it('offers both versions and sends nothing until one is chosen', async () => {
+    const { store } = await clash();
+    expect(store.snapshot().conflict?.rack.items.map((item) => item.note)).toEqual(['', '', 'Theirs']);
+    expect((await server()).items[2]?.note).toBe('Theirs');
+    expect((await record()).edits).toHaveLength(1);
+  });
+
+  it('keeps mine, without losing what was added elsewhere', async () => {
+    const { store } = await clash();
+    await store.resolve('mine');
+    const now = await server();
+    expect(names(now)).toEqual(['Gitea', 'Nextcloud', 'Jellyfin']);
+    expect(now.items[2]?.note).toBe('Mine');
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await record()).edits).toEqual([]);
+  });
+
+  it('keeps theirs by dropping the queue', async () => {
+    const { store } = await clash();
+    await store.resolve('theirs');
+    expect((await server()).items[2]?.note).toBe('Theirs');
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await record()).edits).toEqual([]);
+  });
+
+  it('keeps my order, and brings back an app I wrote on that was taken out', async () => {
+    const { store, loaded } = await open();
+    const ids = loaded.data.items.map((item) => item.id);
+    net.down = true;
+    await store.submit({ kind: 'reorder', itemIds: [...ids].reverse() }, loaded);
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Keep this'), loaded);
+    const { etag } = await elsewhere.api.getMyRack();
+    await elsewhere.api.removeItem({ params: { id: idOf(loaded.data, 'Jellyfin') }, ifMatch: etag ?? '' });
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict).not.toBeNull();
+    await store.resolve('mine');
+    const now = await server();
+    expect(names(now)).toEqual(['Jellyfin', 'Nextcloud']);
+    expect(now.items[0]?.note).toBe('Keep this');
+    expect(now.stopped).toEqual([]);
+  });
+});
+
+describe('clearing this device', () => {
+  it('removes waiting edits, private caches and the query cache, twice over', async () => {
+    const names = new Set(['private-pages', 'shell-v1']);
+    vi.stubGlobal('caches', {
+      keys: () => Promise.resolve([...names]),
+      delete: (name: string) => Promise.resolve(names.delete(name)),
+    });
+    const { store, loaded } = await open();
+    net.down = true;
+    await store.submit(add('immich'), loaded);
+    const { browserQueryClient } = await import('~/app/query-client');
+    browserQueryClient().setQueryData(keys.myRack, loaded);
+
+    await clearPrivateData();
+    await clearPrivateData();
+    expect([...names]).toEqual(['shell-v1']);
+    expect(await countWaiting()).toBe(0);
+    expect(browserQueryClient().getQueryData(keys.myRack)).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('clears when a different person appears, but not when a session runs out', async () => {
+    const { store, loaded } = await open();
+    await guardAccount('tester');
+    net.down = true;
+    await store.submit(add('immich'), loaded);
+    await guardAccount(null);
+    await guardAccount('tester');
+    expect(await countWaiting()).toBe(1);
+    await guardAccount('someone-else');
+    expect(await countWaiting()).toBe(0);
+  });
+});

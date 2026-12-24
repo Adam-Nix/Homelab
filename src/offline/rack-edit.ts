@@ -1,4 +1,5 @@
 import type { AppRef } from '~/api/contract/catalogue';
+import type { Problem } from '~/api/contract/primitives';
 import type { AddItem, EditRack, EditStopped, MyRack } from '~/api/contract/racks';
 
 /** Every change someone can make to their own rack. Each can be sent now or wait for a connection. */
@@ -8,7 +9,8 @@ export type RackEdit =
   | { kind: 'note'; itemId: string; note: string; acceptPrivacyWarning?: boolean }
   | { kind: 'remove'; itemId: string }
   | { kind: 'restore'; stoppedId: string }
-  | { kind: 'reason'; stoppedId: string; input: EditStopped }
+  // `movedTo` names the app behind `input.movedToAppId`, so it can be shown before it is sent.
+  | { kind: 'reason'; stoppedId: string; input: EditStopped; movedTo?: AppRef | null }
   | { kind: 'forget'; stoppedId: string }
   | { kind: 'reorder'; itemIds: string[] }
   | { kind: 'rack'; input: EditRack };
@@ -31,4 +33,19 @@ export interface MyRackState {
   /** Rejects with `ApiError` when the service refuses, for example for private-looking text. */
   edit: (edit: RackEdit) => Promise<EditOutcome>;
   resolveConflict: (keep: 'mine' | 'theirs') => Promise<void>;
+  /** Waiting edits the service later refused. They are no longer in `rack`. */
+  refused: Refusal[];
+  dismissRefusal: (key: string) => void;
+  /** Waiting edits are kept until this person signs in again. */
+  signInNeeded: boolean;
+  /** False when this browser cannot store edits, so closing the page loses them. */
+  keptAfterReload: boolean;
+}
+
+export interface Refusal {
+  key: string;
+  /** Ready to show. */
+  message: string;
+  edit: RackEdit;
+  problem: Problem;
 }
