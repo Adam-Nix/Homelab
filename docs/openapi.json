@@ -7536,27 +7536,23 @@
           "about": {
             "$ref": "#/components/schemas/PersonRef"
           },
-          "item": {
+          "appName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
             "anyOf": [
               {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "$ref": "#/components/schemas/Id"
-                  },
-                  "appName": {
-                    "type": "string"
-                  },
-                  "note": {
+                "anyOf": [
+                  {
                     "$ref": "#/components/schemas/Note"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Bio"
                   }
-                },
-                "required": [
-                  "id",
-                  "appName",
-                  "note"
-                ],
-                "additionalProperties": false
+                ]
               },
               {
                 "type": "null"
@@ -7584,7 +7580,8 @@
         "required": [
           "id",
           "about",
-          "item",
+          "appName",
+          "text",
           "reason",
           "detail",
           "reportedAt",

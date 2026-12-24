@@ -1,5 +1,6 @@
-/** Writes docs/openapi.json from the Zod contract. Run with `npm run openapi`. */
-import { writeFile } from 'node:fs/promises';
+/** Writes docs/openapi.json and the hand-off's access table from the Zod contract. Run with `npm run openapi`. */
+import { readFile, writeFile } from 'node:fs/promises';
+import { format } from 'prettier';
 import { createServer } from 'vite';
 import type { Endpoint, OperationId } from '../src/api/contract/endpoints.ts';
 import { appConfig } from '../src/app.config.ts';
@@ -168,5 +169,18 @@ const document = {
 };
 
 await writeFile('docs/openapi.json', `${JSON.stringify(document, null, 2)}\n`);
+
+/** The same notes as a table, for whoever builds the service. */
+const rows = Object.entries(endpointNotes).map(([operation, { who, scope }]) => {
+  const { method, path } = endpoints[operation as OperationId];
+  return `| \`${method} ${path}\` | ${who} | ${scope} |`;
+});
+const table = ['| Endpoint | Who | What they may see or change |', '| --- | --- | --- |', ...rows].join('\n');
+const handoff = 'docs/backend-handoff.md';
+const [start, end] = ['<!-- access:start -->', '<!-- access:end -->'];
+const [before = '', rest = ''] = (await readFile(handoff, 'utf8')).split(start);
+const written = `${before}${start}\n\n${table}\n\n${end}${rest.split(end)[1] ?? ''}`;
+await writeFile(handoff, await format(written, { parser: 'markdown' }));
+
 await vite.close();
 console.log(`docs/openapi.json: ${Object.keys(endpoints).length} operations`);

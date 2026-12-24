@@ -19,7 +19,8 @@ export function packedFiles(root: string): RequestHandler {
   );
   return (request, response, next) => {
     const type = types[path.extname(request.path)];
-    const encoding = type && request.acceptsEncodings(['br', 'gzip']);
+    // Asked one at a time: browsers name gzip first, but Brotli is smaller.
+    const encoding = type && (request.acceptsEncodings('br') || request.acceptsEncodings('gzip'));
     if (!type || !encoding) {
       next();
       return;

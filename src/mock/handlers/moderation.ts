@@ -14,11 +14,12 @@ function reportView(report: ReportRecord): Report | null {
   const person = store().people.get(report.aboutHandle);
   if (!person) return null;
   const item = person.rack.items.find((one) => one.id === report.itemId);
-  const { id, reason, detail, reportedAt, status } = report;
+  const { id, appName, reason, detail, reportedAt, status } = report;
   return {
     id,
     about: personRef(person),
-    item: item ? { id: item.id, appName: item.app.name, note: item.note } : null,
+    appName,
+    text: report.itemId === null ? person.bio : (item?.note ?? null),
     reason,
     detail,
     reportedAt,
@@ -31,7 +32,8 @@ const moderator = { access: 'moderator' } as const;
 export const moderationRoutes = [
   on('createReport', { access: 'member' }, ({ me, body }) => {
     const about = visiblePerson(me, body.handle, body.key);
-    if (body.itemId && !about.rack.items.some((item) => item.id === body.itemId)) throw notFound();
+    const item = about.rack.items.find((one) => one.id === body.itemId);
+    if (body.itemId && !item) throw notFound();
     // The contract gives no way to accept a warning here, and a report may well
     // quote the address it is about, so only likely secrets are refused.
     screen([['detail', body.detail]], true);
@@ -39,7 +41,8 @@ export const moderationRoutes = [
     store().reports.push({
       id: `rep_${token(12)}`,
       aboutHandle: about.handle,
-      itemId: body.itemId ?? null,
+      itemId: item?.id ?? null,
+      appName: item?.app.name ?? null,
       reason: body.reason,
       detail: body.detail ?? '',
       reportedAt: new Date().toISOString(),
@@ -69,6 +72,7 @@ export const moderationRoutes = [
       const item = person.rack.items.find((one) => one.id === report.itemId);
       if (item) item.note = '';
       else if (report.itemId === null) person.bio = '';
+      else throw taken('The app has left the rack, and its note went with it.');
       touch(person);
     }
     if (body.action === 'hide-rack') person.rack.hiddenByModerator = true;

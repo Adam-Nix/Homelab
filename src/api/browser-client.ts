@@ -1,5 +1,6 @@
 import type { ApiClient } from './client';
 import type { Session } from './contract/account';
+import { OfflineError } from './errors';
 
 let session: Pick<Session, 'csrfToken' | 'person'> | null = null;
 let client: Promise<ApiClient> | undefined;
@@ -26,13 +27,19 @@ async function renewCsrfToken() {
  * that arrives as finished HTML does not need them to become interactive.
  */
 export function browserApi(): Promise<ApiClient> {
-  client ??= import('./http-client').then(({ createHttpClient }) =>
-    createHttpClient({
-      baseUrl: `${location.origin}/v1`,
-      fetch: (request) => fetch(request),
-      csrfToken: () => session?.csrfToken ?? null,
-      renewCsrfToken,
-    }),
+  client ??= import('./http-client').then(
+    ({ createHttpClient }) =>
+      createHttpClient({
+        baseUrl: `${location.origin}/v1`,
+        fetch: (request) => fetch(request),
+        csrfToken: () => session?.csrfToken ?? null,
+        renewCsrfToken,
+      }),
+    (cause: unknown) => {
+      // Forgotten, so that trying again asks for the file again.
+      client = undefined;
+      throw navigator.onLine ? cause : new OfflineError('No connection.', { cause });
+    },
   );
   return client;
 }
