@@ -1,0 +1,7 @@
+@layer components {
+  .caution {
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+  }
+}
