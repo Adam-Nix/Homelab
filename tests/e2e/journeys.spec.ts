@@ -200,9 +200,16 @@ async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
   // Tab passes over a button that is not ready, and not every browser comes round again.
   await expect(target).toBeEnabled();
+  // Firefox leaves the page after its last control, so what comes earlier is reached backwards.
+  const earlier = await target.evaluate(
+    (node) =>
+      document.activeElement !== null &&
+      document.activeElement !== document.body &&
+      Boolean(node.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING),
+  );
   for (let presses = 0; presses < 120; presses += 1) {
     if (await target.evaluate((node) => node === document.activeElement)) return;
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(earlier ? 'Shift+Tab' : 'Tab');
   }
   throw new Error(`Tab never reached ${target.toString()}`);
 }
@@ -372,6 +379,9 @@ for (const [sizeName, size] of Object.entries(sizes)) {
         /Failed to load resource/,
         /ERR_(INTERNET_DISCONNECTED|EMPTY_RESPONSE|FAILED)/,
         /A ServiceWorker passed a promise to FetchEvent\.respondWith\(\) that rejected/,
+        // Safari names the search that found no connection, twice.
+        /^no-response: no-response :: .*\/v1\/apps\?q=/,
+        /^\/localhost:\d+\/v1\/apps\?q=\S+$/,
       );
 
       const person = await newAccount(page, 4);

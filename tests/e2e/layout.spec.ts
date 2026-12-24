@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import {
+  allow,
   allowStatus,
   expect,
   expectNoAxeViolations,
@@ -8,6 +9,7 @@ import {
   test,
 } from '../support/fixtures';
 import type { Handle } from '../support/people';
+import { hydrated } from '../support/hydrated';
 import { layoutProblems, obscuredWhenTabbedTo } from '../support/layout';
 
 /** Every route here gets every check. Add new screens to this list. */
@@ -271,6 +273,8 @@ test.describe('what the accessibility review found', () => {
     ['desktop', [1280, 800]],
   ] as const) {
     test(`forced colours still show the current page on a ${name}`, async ({ page, context }) => {
+      // Safari’s screenshots add a style of their own, which our content policy refuses.
+      allow(context, /Refused to apply a stylesheet/, /CSP violation: style-src-elem inline/);
       await page.emulateMedia({ forcedColors: 'active' });
       await resize(page, size);
       await signIn(context, 'ada');
@@ -345,6 +349,8 @@ test.describe('what the review of the whole site found', () => {
     test(`a long word in an app’s name stays whole on ${path}`, async ({ page, context }) => {
       await signIn(context, 'ada');
       await arrive(page, context, path);
+      // React would put back text that changed before it had started.
+      await hydrated(page, '[data-unit]');
       // Syncthing is new, so its unit has the least room. The words are longer than any of Ada's.
       // Held on to, because its name changes under the test.
       const unit = await page.getByRole('button', { name: /^Syncthing/ }).elementHandle();
