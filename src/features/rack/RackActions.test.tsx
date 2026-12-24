@@ -118,10 +118,11 @@ it('says so in words when a change does not go through', async () => {
 it('sends the private link’s key with a report', async () => {
   show(rack('ada', { visibility: 'link' }), { linkKey: 'secret-key' });
   await userEvent.click(button('Report'));
-  await userEvent.click(await screen.findByRole('button', { name: 'Send report' }));
+  await userEvent.click(await screen.findByRole('radio', { name: 'It’s spam' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
   await waitFor(() =>
     expect(api.createReport).toHaveBeenCalledWith({
-      body: { handle: 'ada', key: 'secret-key', reason: 'private-information', detail: '' },
+      body: { handle: 'ada', key: 'secret-key', reason: 'spam', detail: '' },
     }),
   );
 });
@@ -133,6 +134,7 @@ it('says why a report with a password in it is refused, beside the field', async
   show(rack('ada'));
   await userEvent.click(button('Report'));
   const detail = await screen.findByRole('textbox', { name: /Anything that would help/ }, { timeout: 5000 });
+  await userEvent.click(screen.getByRole('radio', { name: 'It’s spam' }));
   await userEvent.type(detail, 'password=hunter22');
   await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
   expect(await screen.findByText(/has a key or a password in it/)).toBeInTheDocument();
@@ -141,6 +143,21 @@ it('says why a report with a password in it is refused, beside the field', async
   expect(detail).toHaveAttribute('aria-invalid', 'true');
   await userEvent.type(detail, 'x');
   expect(screen.queryByText(/has a key or a password in it/)).not.toBeInTheDocument();
+});
+
+it('sends no report until a reason is chosen', async () => {
+  show(rack('ada'));
+  await userEvent.click(button('Report'));
+  const send = await screen.findByRole('button', { name: 'Send report' });
+  for (const one of screen.getAllByRole('radio')) expect(one).not.toBeChecked();
+  await userEvent.click(send);
+  expect(api.createReport).not.toHaveBeenCalled();
+  expect(screen.getByRole('group', { name: 'What’s wrong?' })).toHaveAccessibleDescription(
+    'Choose a reason.',
+  );
+  expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+  await userEvent.click(screen.getByRole('radio', { name: 'Something else' }));
+  expect(screen.queryByText('Choose a reason.')).not.toBeInTheDocument();
 });
 
 describe('undoing a block', () => {
@@ -199,7 +216,8 @@ describe('after the session has ended', () => {
     api.createReport?.mockRejectedValueOnce(ended);
     show(rack('ada'));
     await userEvent.click(button('Report'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Send report' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'It’s spam' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
     await wayBack();
   });
 });

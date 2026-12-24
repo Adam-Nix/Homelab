@@ -10,7 +10,9 @@ export const messages = {
   },
   /** Put before the warning, to say which apps it is about. */
   named: (apps: string[]) => `${list.format(apps)}:`,
-  linkOnly: 'Make my rack link-only',
+  makeRack: 'Make my rack',
+  /** Kept on one line, so that it does not break at its hyphen. */
+  linkOnly: 'link-only',
   nowLinkOnly: 'Your rack is now only for people with your private link.',
   /** Until the service has the change. */
   stillPublic: 'Not sent yet. Your rack stays public until it is.',

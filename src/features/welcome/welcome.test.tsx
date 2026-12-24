@@ -6,6 +6,7 @@ import type { MyRack } from '~/api/contract/racks';
 import { ApiError, problemTypes } from '~/api/errors';
 import type { RackEdit } from '~/offline/rack-edit';
 import { useMyRack } from '~/offline/use-my-rack';
+import { parseImages } from '../compose-import/parse-images';
 import { meta } from '../../routes/welcome';
 import { answer, renderScreen } from '../../../tests/support/screen';
 import { readDraft, readHeldDraft, saveDraft, saveHeldDraft } from '../draft/draft-rack';
@@ -89,8 +90,8 @@ function open(
       Promise.resolve({
         data: {
           items: [
-            { ...jellyfin, images: [] },
-            { ...immich, images: [] },
+            { ...jellyfin, images: ['jellyfin/jellyfin'] },
+            { ...immich, images: ['immich-app/immich-server'] },
             { ...vaultwarden, images: [] },
           ],
           nextCursor: null,
@@ -108,6 +109,26 @@ const sentNotes = () =>
   edit.mock.calls.flatMap(([change]) =>
     change.kind === 'import' ? change.items.map((one) => one.input) : [],
   );
+
+/** jsdom has no workers, so this one runs the same parser in place. */
+class InlineWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  terminate = vi.fn();
+  postMessage(text: string) {
+    queueMicrotask(() => this.onmessage?.({ data: parseImages(text) }));
+  }
+}
+
+async function paste(user: ReturnType<typeof userEvent.setup>) {
+  vi.stubGlobal('Worker', InlineWorker);
+  await user.click(await screen.findByRole('button', { name: 'Paste a compose file' }));
+  await user.click(await screen.findByRole('textbox', { name: 'Your Compose file' }));
+  await user.paste(
+    'services:\n  a:\n    image: jellyfin/jellyfin\n  b:\n    image: ghcr.io/immich-app/immich-server',
+  );
+  await user.click(screen.getByRole('button', { name: 'Find my apps' }));
+  await user.click(await screen.findByRole('button', { name: 'Tick all' }));
+}
 
 describe('first run', () => {
   beforeEach(() => {
@@ -131,6 +152,31 @@ describe('first run', () => {
     expect(said()).toContain('Immich taken out. 0 apps in your rack.');
     // The count on screen is in no live region, so it cannot be read with the last action.
     expect(screen.getByText('0 apps in your rack.')).not.toHaveAttribute('role');
+  });
+
+  it('closes the compose box once its apps are in, and says how many', async () => {
+    const { user } = open();
+    await paste(user);
+    await user.click(screen.getByRole('button', { name: 'Add 2 apps' }));
+    const said = await screen.findByText('2 apps added to your rack.');
+    expect(said.closest('[tabindex]')).toHaveFocus();
+    expect(screen.queryByRole('heading', { name: 'Nothing new to add' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Paste a compose file' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  it('keeps the ticks when the apps are refused', async () => {
+    const { user } = open([], '/welcome', () =>
+      Promise.reject(new ApiError({ type: 'about:blank', title: 'x', status: 500 })),
+    );
+    await paste(user);
+    await user.click(screen.getByRole('button', { name: 'Add 2 apps' }));
+    expect(await screen.findByText(/That didn’t work on our side/)).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: /Immich/ })).toBeChecked();
+    expect(screen.queryByText(/added to your rack/)).not.toBeInTheDocument();
   });
 
   it('takes every press while an earlier one is still being saved', async () => {

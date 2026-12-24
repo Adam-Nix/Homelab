@@ -20,6 +20,7 @@ export const messages = {
   reportDialog: {
     title: (name: string) => `Report ${name}`,
     reason: 'What’s wrong?',
+    chooseReason: 'Choose a reason.',
     detail: 'Anything that would help us understand (optional)',
     send: 'Send report',
     done: 'Thanks. A person will look at this.',

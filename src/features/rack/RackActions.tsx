@@ -120,7 +120,7 @@ function More({ rack: { owner, viewer }, linkKey }: RackActionsProps) {
         <Button look="plain" onClick={action(viewer.isBlocked ? 'unblock' : 'block')}>
           {viewer.isBlocked ? text.unblock : text.block}
         </Button>
-        <Button look="plain" icon="flag" onClick={choose(() => setReporting(true))}>
+        <Button look="plain" onClick={choose(() => setReporting(true))}>
           {text.report}
         </Button>
       </div>

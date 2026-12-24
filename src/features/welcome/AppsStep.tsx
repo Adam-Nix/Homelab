@@ -78,6 +78,12 @@ export function AppsStep({ mine, before, onUnsaved }: Props) {
   const [pending, setPending] = useState<string[]>([]);
   const [said, setSaid] = useState('');
   const [open, setOpen] = useState<'search' | 'compose' | null>(null);
+  /** What became of the last compose file, said where its panel was. */
+  const [imported, setImported] = useState<string | null>(null);
+  const importedNote = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (imported) importedNote.current?.focus();
+  }, [imported]);
   const draft = useDraftImport(mine);
   const hydrated = useHydrated();
   const addedNote = useRef<HTMLDivElement>(null);
@@ -138,17 +144,20 @@ export function AppsStep({ mine, before, onUnsaved }: Props) {
   const pick = (input: AddItem, app: AppRef) =>
     void change(app.id, app.name, () => mine.edit({ kind: 'add', input, app }), text.added(app.name));
 
-  const confirm = (chosen: AppRef[]) =>
-    void change(
-      'compose',
-      null,
-      () =>
-        mine.edit({
-          kind: 'import',
-          items: chosen.map((app) => ({ app, input: addInputFor(app, app.slug === null) })),
-        }),
-      '',
-    );
+  const confirm = (chosen: AppRef[]) => {
+    setImported(null);
+    const items = chosen.map((app) => ({ app, input: addInputFor(app, app.slug === null) }));
+    const send = async () => {
+      const { rack, status } = await mine.edit({ kind: 'import', items });
+      const added = chosen.filter((app) =>
+        rack.items.some((item) => item.app.id === app.id || item.app.name === app.name),
+      ).length;
+      setOpen((now) => (now === 'compose' ? null : now));
+      setImported(text.imported(added, chosen.length, status === 'waiting'));
+      return { rack };
+    };
+    void change('compose', null, send, '');
+  };
 
   return (
     <>
@@ -202,6 +211,11 @@ export function AppsStep({ mine, before, onUnsaved }: Props) {
       </p>
       <PublicCaution apps={listed} visibility={mine.rack.visibility} onLinkOnly={linkOnly} />
       <div className={styles.more}>
+        {imported && (
+          <div ref={importedNote} tabIndex={-1}>
+            <Hint>{imported}</Hint>
+          </div>
+        )}
         <div className={styles.actions}>
           <Button
             icon="explore"
@@ -215,7 +229,10 @@ export function AppsStep({ mine, before, onUnsaved }: Props) {
             icon="documents"
             disabled={!hydrated}
             aria-expanded={open === 'compose'}
-            onClick={() => setOpen(open === 'compose' ? null : 'compose')}
+            onClick={() => {
+              setImported(null);
+              setOpen(open === 'compose' ? null : 'compose');
+            }}
           >
             {text.compose}
           </Button>
