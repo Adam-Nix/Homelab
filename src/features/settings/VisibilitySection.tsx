@@ -45,7 +45,7 @@ export function VisibilitySection() {
     setState({});
     try {
       await edit({ kind: 'rack', input: { visibility: 'link' } });
-      setPicked('link');
+      setPicked(null);
     } catch (error) {
       setState({ error });
     }
