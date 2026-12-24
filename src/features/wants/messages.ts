@@ -27,6 +27,7 @@ export const messages = {
     notInstalled: (name: string) =>
       `${name} wasn’t added to your rack. It’s still on your list. Try again in a moment.`,
     seeRack: 'See your rack',
+    linkFailed: 'Your rack is still public. Try again in a moment.',
     emptyTitle: 'Nothing saved yet',
     emptyBody:
       'When you see an app in someone’s rack that you’d like to run, press “Want to try”. It waits here.',

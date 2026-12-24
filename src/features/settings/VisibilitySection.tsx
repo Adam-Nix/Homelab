@@ -5,6 +5,7 @@ import { Choice } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
+import { PublicCaution } from '../privacy-check/PublicCaution';
 import { CopyField } from '../rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
 import { messages } from './messages';
@@ -30,6 +31,17 @@ export function VisibilitySection() {
     }
   }
 
+  /** Saved at once, as the button says. */
+  async function linkOnly() {
+    setState({});
+    try {
+      await edit({ kind: 'rack', input: { visibility: 'link' } });
+      setChosen('link');
+    } catch (error) {
+      setState({ error });
+    }
+  }
+
   return (
     <Section id="visibility" title={text.title}>
       <form
@@ -49,6 +61,11 @@ export function VisibilitySection() {
               setChosen(value);
               setState({});
             }}
+          />
+          <PublicCaution
+            apps={rack.items.map((item) => item.app)}
+            visibility={chosen}
+            onLinkOnly={() => void linkOnly()}
           />
           {rack.visibility === 'link' && (
             <CopyField

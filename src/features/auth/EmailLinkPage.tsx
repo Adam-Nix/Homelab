@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
 import { ApiError } from '~/api/errors';
@@ -11,24 +11,10 @@ import styles from './auth.module.css';
 import { describeError } from './describe-error';
 import { messages } from './messages';
 import { useEnter } from './session-change';
+import { useWaiting } from './use-waiting';
+import { linkMessages } from './link-messages';
 
-const text = messages.link;
-
-/** How many changes only this device has, kept up to date. Null until it has been counted. */
-function useWaiting() {
-  const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    const read = async () => {
-      const { countWaiting } = await import('~/offline/private-data');
-      setCount(await countWaiting());
-    };
-    void read();
-    // Another tab, or the sending in this one, can change it while the page is open.
-    const again = setInterval(() => void read(), 1000);
-    return () => clearInterval(again);
-  }, []);
-  return count;
-}
+const text = linkMessages;
 
 /**
  * Opening the address does nothing on its own, because mail scanners open every

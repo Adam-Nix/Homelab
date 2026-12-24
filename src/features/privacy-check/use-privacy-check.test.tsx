@@ -87,7 +87,10 @@ describe('usePrivacyCheck', () => {
 });
 
 describe('PublicCaution', () => {
-  const apps = [{ caution: 'password-manager' } as const, { caution: null }];
+  const apps = [
+    { name: 'Vaultwarden', caution: 'password-manager' } as const,
+    { name: 'Jellyfin', caution: null },
+  ];
 
   it('speaks up only for a caution app in a public rack', () => {
     const { rerender } = render(<PublicCaution apps={apps} visibility="link" onLinkOnly={vi.fn()} />);
@@ -104,5 +107,17 @@ describe('PublicCaution', () => {
     expect(onLinkOnly).toHaveBeenCalled();
     rerender(<PublicCaution apps={apps} visibility="link" onLinkOnly={onLinkOnly} />);
     expect(screen.getByText(/now only for people with your private link/)).toHaveFocus();
+  });
+
+  it('names the apps it means, in a region that was there before the words', () => {
+    const { container, rerender } = render(
+      <PublicCaution apps={apps} visibility="private" onLinkOnly={vi.fn()} />,
+    );
+    const region = container.querySelector('[aria-live="polite"]');
+    expect(region).toBeEmptyDOMElement();
+    rerender(<PublicCaution apps={apps} visibility="public" onLinkOnly={vi.fn()} />);
+    expect(container.querySelector('[aria-live="polite"]')).toBe(region);
+    expect(region).toHaveTextContent(/^Vaultwarden: Your rack is public/);
+    expect(region).not.toHaveTextContent('Jellyfin');
   });
 });
