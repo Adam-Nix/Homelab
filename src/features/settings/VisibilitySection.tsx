@@ -8,6 +8,7 @@ import { useMyRack } from '~/offline/use-my-rack';
 import { ProblemHint } from '../auth/ProblemHint';
 import { PublicCaution } from '../privacy-check/PublicCaution';
 import { SignInToSend } from '../privacy-check/SignInToSend';
+import { HiddenNotice } from '../rack/HiddenNotice';
 import { CopyField } from '../rack/ShareDialog';
 import { visibilityOptions } from '~/messages/vocabulary';
 import { messages } from './messages';
@@ -48,6 +49,7 @@ export function VisibilitySection() {
 
   return (
     <Section id="visibility" title={text.title}>
+      <HiddenNotice hidden={rack.hidden} />
       <form
         method="post"
         onSubmit={(event) => {
@@ -72,7 +74,7 @@ export function VisibilitySection() {
             visibility={chosen}
             onLinkOnly={() => void linkOnly()}
           />
-          {rack.visibility === 'link' && !unsent && (
+          {rack.visibility === 'link' && !unsent && !rack.hidden && (
             <CopyField
               label={text.linkLabel}
               value={`${origin}/@${rack.owner.handle}?key=${rack.linkKey}`}
