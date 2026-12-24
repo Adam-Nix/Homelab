@@ -40,7 +40,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     padding-block: var(--s4) max(var(--s5), env(safe-area-inset-bottom));
-    padding-inline: max(var(--s5), env(safe-area-inset-left)) max(var(--s5), env(safe-area-inset-right));
+
+    /* Gives way on a narrow screen with large text, where the words need the room. */
+    padding-inline: max(min(var(--s5), 7.5vw), env(safe-area-inset-left))
+      max(min(var(--s5), 7.5vw), env(safe-area-inset-right));
   }
 
   .body > form {
