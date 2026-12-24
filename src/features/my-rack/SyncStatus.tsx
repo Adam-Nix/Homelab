@@ -42,7 +42,7 @@ function remember(told: Told, now: { held: boolean; unsendable: boolean; waiting
 
 /** Whether what you see has reached the service, and what to do when it can't. */
 export function SyncStatus({ state }: { state: MyRackState }) {
-  const { waiting, syncing, conflict, savedAt, refused } = state;
+  const { waiting, syncing, conflict, savedAt, refused, stuck } = state;
   const { pathname } = useLocation();
   const online = useOnline();
   const slow = useLasting(waiting > 0 || syncing, 1000);
@@ -65,7 +65,7 @@ export function SyncStatus({ state }: { state: MyRackState }) {
    */
   const [told, setTold] = useState<Told>('nothing');
   const held = waiting > 0 && (told === 'waiting' || (news && !syncing));
-  const unsendable = refused.length > 0 || Boolean(conflict);
+  const unsendable = refused.length > 0 || Boolean(conflict) || Boolean(stuck);
   const next = remember(told, { held, unsendable, waiting });
   if (next !== told) setTold(next);
   const status = held
@@ -92,6 +92,16 @@ export function SyncStatus({ state }: { state: MyRackState }) {
             }}
           />
         ))}
+        {stuck && (
+          <Refused
+            refusal={stuck.change}
+            action={text.discard}
+            onDismiss={() => {
+              line.current?.focus();
+              stuck.discard();
+            }}
+          />
+        )}
       </div>
       {state.signInNeeded && (
         <div className={styles.panel}>

@@ -149,4 +149,26 @@ describe('SyncStatus', () => {
     await user.click(screen.getByRole('button', { name: 'newer' }));
     expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
   });
+
+  it('offers to discard a change the service keeps failing on, and calls nothing sent', async () => {
+    const discard = vi.fn();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    function Stuck({ state }: { state: MyRackState }) {
+      const [given, setGiven] = useState(false);
+      const stuck = {
+        change: refusal,
+        discard: () => {
+          discard();
+          setGiven(true);
+        },
+      };
+      return <SyncStatus state={{ ...state, waiting: given ? 0 : 1, stuck: given ? null : stuck }} />;
+    }
+    const { user } = show((state) => <Stuck state={state} />);
+    expect(screen.getByText('words I typed')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Discard this change' }));
+    expect(discard).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
 });

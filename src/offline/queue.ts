@@ -13,6 +13,8 @@ export interface QueuedEdit {
   createdAt: string;
   /** Set before the first try: from then on the service may already have it. */
   attempted?: boolean;
+  /** How often the service has failed on this edit, as opposed to not being reached. */
+  failures?: number;
 }
 
 export interface ServerCopy {
@@ -79,18 +81,41 @@ const inMemory: EditQueue = {
   remove: (handle) => Promise.resolve(void memory.delete(handle)),
 };
 
+/** Records the disk would not take, for example because it is full. Newer than what is on it. */
+const unsaved = new Map<string, AccountRecord>();
+
 const onDisk = (db: IDBPDatabase<Schema>): EditQueue => ({
-  durable: true,
-  read: async (handle) => read(handle, await db.get('accounts', handle)),
+  get durable() {
+    return unsaved.size === 0;
+  },
+  read: async (handle) => read(handle, unsaved.get(handle) ?? (await db.get('accounts', handle))),
   update: async (handle, change) => {
     const transaction = db.transaction('accounts', 'readwrite');
-    const next = change(read(handle, await transaction.store.get(handle)));
-    await transaction.store.put(next);
-    await transaction.done;
+    // A write that fails ends the transaction too. It is heard of below.
+    const done = transaction.done;
+    done.catch(() => undefined);
+    const stored = await transaction.store.get(handle);
+    const next = change(read(handle, unsaved.get(handle) ?? stored));
+    try {
+      await transaction.store.put(next);
+      await done;
+      unsaved.delete(handle);
+    } catch (error) {
+      // The work carries on in memory and is still sent. `durable` says it would not outlive the page.
+      console.warn(error);
+      unsaved.set(handle, next);
+    }
     return next;
   },
-  all: async () => (await db.getAll('accounts')).map((stored) => read(stored.handle, stored)),
-  remove: (handle) => db.delete('accounts', handle),
+  all: async () => {
+    const stored = new Map((await db.getAll('accounts')).map((one) => [one.handle, one]));
+    for (const [handle, record] of unsaved) stored.set(handle, record);
+    return [...stored].map(([handle, one]) => read(handle, one));
+  },
+  remove: async (handle) => {
+    unsaved.delete(handle);
+    await db.delete('accounts', handle);
+  },
 });
 
 let open: Promise<IDBPDatabase<Schema> | null> | null = null;
@@ -125,17 +150,29 @@ export async function openQueue(): Promise<EditQueue> {
   return db ? onDisk(db) : inMemory;
 }
 
+/** Whether this browser will open the database at all. */
+async function opens() {
+  const db = await connect();
+  db?.close();
+  return db !== null;
+}
+
 export async function dropQueue(): Promise<void> {
   memory.clear();
+  unsaved.clear();
   await close();
   if (typeof indexedDB === 'undefined') return;
   // A tab that never lets go must not leave signing out hanging, nor pass for done.
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const stillOpen = new Error('The database is still open elsewhere.');
   const tooLong = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('The database is still open elsewhere.')), 2000);
+    timer = setTimeout(() => reject(stillOpen), 2000);
   });
   try {
     await Promise.race([deleteDB(name), tooLong]);
+  } catch (error) {
+    // A browser that refuses storage altogether holds nothing to clear.
+    if (error === stillOpen || (await opens())) throw error;
   } finally {
     clearTimeout(timer);
   }

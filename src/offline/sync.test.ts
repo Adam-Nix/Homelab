@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { ApiClient, ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
-import { ApiError, OfflineError } from '~/api/errors';
+import { ApiError, MalformedResponseError, OfflineError } from '~/api/errors';
 import { keys } from '~/api/queries';
 import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
@@ -9,6 +9,7 @@ import { clearPrivateData, countWaiting, guardAccount } from './private-data';
 import { dropQueue, openQueue } from './queue';
 import type { RackEdit } from './rack-edit';
 import { type AccountStore, accountStore, forgetStores } from './store';
+import { stuckChange } from './stuck';
 
 /** The network between the app and the mock, which the tests can cut. */
 const net = vi.hoisted(() => ({
@@ -338,5 +339,94 @@ describe('clearing this device', () => {
     expect(await countWaiting()).toBe(1);
     await guardAccount('someone-else');
     expect(await countWaiting()).toBe(0);
+  });
+});
+
+/** A browser that refuses storage altogether, as some private windows do. */
+function refuseStorage() {
+  const refuse = () => {
+    throw new DOMException('Not here.', 'SecurityError');
+  };
+  vi.spyOn(indexedDB, 'open').mockImplementation(refuse);
+  vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation(refuse);
+}
+
+describe('a device that cannot store', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('can still be cleared, and edited again after signing out, where storage is refused', async () => {
+    await dropQueue();
+    refuseStorage();
+    await guardAccount('tester');
+    expect(await clearPrivateData()).toBe(true);
+    await guardAccount('tester');
+    const { store, loaded } = await open();
+    const outcome = await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'after'), loaded);
+    expect(outcome.status).toBe('saved');
+    vi.restoreAllMocks();
+    await dropQueue();
+  });
+
+  const fillTheDisk = () =>
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('Full.', 'QuotaExceededError');
+    });
+
+  it('still sends edits while the disk is full, and keeps those it cannot send', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, loaded } = await open();
+    const id = idOf(loaded.data, 'Jellyfin');
+    fillTheDisk();
+    expect((await store.submit(note(id, 'online'), loaded)).status).toBe('saved');
+    expect((await server()).items.find((item) => item.id === id)?.note).toBe('online');
+
+    net.down = true;
+    const outcome = await store.submit(note(id, 'offline'), await me.api.getMyRack());
+    expect(outcome.status).toBe('waiting');
+    expect(store.snapshot().durable).toBe(false);
+    expect(await countWaiting()).toBe(1);
+
+    net.down = false;
+    await store.sync();
+    expect((await server()).items.find((item) => item.id === id)?.note).toBe('offline');
+    expect(await countWaiting()).toBe(0);
+  });
+});
+
+describe('a change the service keeps failing on', () => {
+  /** The next saves of a note fail as the service would fail them. */
+  function choke(error: Error) {
+    const real = me.api;
+    net.api = { ...real, editItem: () => Promise.reject(error) };
+    return () => void (net.api = real);
+  }
+  const fault = new ApiError({ type: 'about:blank', title: 'Broken', status: 500 });
+
+  it.each([
+    ['a 500', fault],
+    ['an unreadable reply', new MalformedResponseError('editItem', 'nonsense')],
+  ])('counts %s, and lets the change be discarded', async (_, error) => {
+    const { store, loaded } = await open();
+    const id = idOf(loaded.data, 'Jellyfin');
+    choke(error);
+    await store.submit(note(id, 'doomed'), loaded);
+    expect(stuckChange(await record())).toBeNull();
+    await store.sync();
+    await store.sync();
+    const stuck = stuckChange(await record());
+    expect(stuck?.message).toMatch(/your note on Jellyfin.*discard/);
+    await store.discard(stuck?.key ?? '');
+    expect((await record()).edits).toEqual([]);
+  });
+
+  it('does not count a service that could not be reached', async () => {
+    const { store, loaded } = await open();
+    choke(new ApiError({ type: '/problems/unavailable', title: 'Away', status: 503 }));
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'kept'), loaded);
+    await store.sync();
+    await store.sync();
+    await store.sync();
+    expect(stuckChange(await record())).toBeNull();
+    expect(await countWaiting()).toBe(1);
   });
 });
