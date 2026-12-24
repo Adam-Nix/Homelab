@@ -60,6 +60,15 @@
     color: var(--ground);
   }
 
+  /* Forced colours would drop the fill, which is all that marks the current page. */
+  @media (forced-colors: active) {
+    .account a[aria-current='page'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   .main {
     container: main / inline-size;
     padding: var(--s4) var(--gutter) var(--s7);
@@ -128,6 +137,14 @@
   .nav a[aria-current='page'] {
     background: var(--ink);
     color: var(--ground);
+  }
+
+  @media (forced-colors: active) {
+    .nav a[aria-current='page'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   .navLabel[data-has-short] {
@@ -217,8 +234,29 @@
     }
   }
 
-  /* Little height is left with the keyboard open, zoomed far in or turned on its side. */
+  /* Turned on its side, a phone has little height: the bar slims to one line. */
   @media (width < 48rem) and (height < 26rem) {
+    .nav a {
+      display: flex;
+      gap: var(--s2);
+      align-items: center;
+      justify-content: center;
+      block-size: var(--target);
+    }
+
+    .badge {
+      position: static;
+    }
+  }
+
+  @media (width < 30rem) and (height < 26rem) {
+    .nav a svg {
+      display: none;
+    }
+  }
+
+  /* Zoomed far in or with the keyboard open there is too little even for that. */
+  @media (width < 48rem) and (height < 17rem) {
     .nav {
       position: static;
       order: 1;

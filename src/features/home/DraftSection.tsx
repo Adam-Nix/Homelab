@@ -77,6 +77,7 @@ export function DraftSection() {
   return (
     <div className={styles.try} ref={section}>
       <div className={styles.rack}>
+        {session.person && <p className={styles.quiet}>{messages.yours.practice}</p>}
         <Rack
           label={messages.rack.label(items.length)}
           items={items}
@@ -123,9 +124,7 @@ export function DraftSection() {
           ownIds={draft.items.map((item) => item.app.id)}
           onAdd={add}
         />
-        {session.person ? (
-          <p className={styles.keep}>{messages.yours.practice}</p>
-        ) : (
+        {!session.person && (
           <section className={styles.keep} aria-labelledby="keep-title">
             <h2 id="keep-title">{messages.keep.title}</h2>
             <p>{messages.keep.adds}</p>

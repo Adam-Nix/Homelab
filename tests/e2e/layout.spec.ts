@@ -264,3 +264,51 @@ test.describe('what the first review found', () => {
     expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
   });
 });
+
+test.describe('what the accessibility review found', () => {
+  for (const [name, size] of [
+    ['phone', [390, 844]],
+    ['desktop', [1280, 800]],
+  ] as const) {
+    test(`forced colours still show the current page on a ${name}`, async ({ page, context }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await resize(page, size);
+      await signIn(context, 'ada');
+      await arrive(page, context, '/explore');
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      const fill = (label: string) =>
+        nav.getByRole('link', { name: label }).evaluate((node) => getComputedStyle(node).backgroundColor);
+      expect(await fill('Explore')).not.toBe(await fill('My rack'));
+    });
+  }
+
+  for (const size of [
+    [667, 375],
+    [844, 390],
+  ] as const) {
+    test(`a phone on its side (${size.join('×')}) has the navigation in view`, async ({ page, context }) => {
+      await resize(page, size);
+      await signIn(context, 'ada');
+      await arrive(page, context, '/@mara');
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      await expect(nav.getByRole('link', { name: 'Explore' })).toBeInViewport({ ratio: 1 });
+      await page.mouse.wheel(0, 600);
+      await expect(nav.getByRole('link', { name: 'Explore' })).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('with very little height the bar does not cover the page', async ({ page, context }) => {
+    await resize(page, [320, 200]);
+    await arrive(page, context, '/@mara');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    expect(await nav.evaluate((node) => getComputedStyle(node).position)).toBe('static');
+  });
+
+  test('the home rack keeps the width to itself on an upright tablet', async ({ page, context }) => {
+    await resize(page, [820, 1180]);
+    await arrive(page, context, '/');
+    const rack = await page.getByRole('list', { name: /practice rack/ }).boundingBox();
+    const add = await page.getByRole('heading', { name: 'Add an app' }).boundingBox();
+    expect(add?.y ?? 0).toBeGreaterThan((rack?.y ?? 0) + (rack?.height ?? 0));
+  });
+});

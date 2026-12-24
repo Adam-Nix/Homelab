@@ -4,6 +4,7 @@ import { expect, expectNoSidewaysScroll, signIn, test } from '../support/fixture
 const screens = [
   { path: '/sign-in' },
   { path: '/sign-up' },
+  { path: '/offline' },
   { path: '/settings', as: 'ada' as const },
   { path: '/welcome', as: 'ada' as const },
 ];

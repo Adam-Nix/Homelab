@@ -45,14 +45,29 @@ export function SyncStatus({ state }: { state: MyRackState }) {
 
   // A change that goes straight through is not worth a mention.
   const news = !online || refused.length > 0 || slow;
-  const sending = news && (syncing ? text.sending : waiting > 0 && text.waiting(waiting));
+  /*
+   * Once told that changes are waiting, the person hears nothing more until the
+   * number changes or they are sent: retries would otherwise repeat it each time.
+   */
+  const [told, setTold] = useState<'nothing' | 'waiting' | 'sent'>('nothing');
+  const unsendable = refused.length > 0 || Boolean(conflict);
+  const held = waiting > 0 && (told === 'waiting' || (news && !syncing));
+  if (held && told !== 'waiting') setTold('waiting');
+  if (told === 'waiting' && unsendable) setTold('nothing');
+  else if (told === 'waiting' && waiting === 0) setTold('sent');
+  else if (told === 'sent' && unsendable) setTold('nothing');
+  const status = held
+    ? text.waiting(waiting)
+    : syncing
+      ? news && text.sending
+      : told === 'sent' && waiting === 0 && text.sent;
 
   return (
     <div className={styles.stack}>
       <SavedCopy savedAt={savedAt} />
       {/* Always on the page and a line high, so that nothing moves when it has something to say. */}
       <p role="status" className={styles.line} ref={line} tabIndex={-1}>
-        {sending || (chosen && !conflict ? text.sorted : '')}
+        {(chosen && !conflict && !status ? text.sorted : status) || ''}
       </p>
       <div aria-live="polite" className={styles.refused}>
         {refused.map((refusal) => (

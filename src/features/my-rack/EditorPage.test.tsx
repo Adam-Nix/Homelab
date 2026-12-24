@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RackItem } from '~/api/contract/racks';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
+import { ToastProvider } from '~/components/Toasts';
 import { EditorPage } from './EditorPage';
 import { apply, edits, item, rack, show } from './test-rack';
 
@@ -198,6 +199,20 @@ describe('the rack editor', () => {
     const start = apply(rack, { kind: 'remove', itemId: 'itm_Alpha' });
     open({ start });
     expect(button('Put it back: Alpha')).toHaveTextContent('Put it back');
+  });
+
+  it('says that an app was put back', async () => {
+    const start = apply(rack, { kind: 'remove', itemId: 'itm_Alpha' });
+    const { user } = show(
+      (state) => (
+        <ToastProvider>
+          <EditorPage state={state} />
+        </ToastProvider>
+      ),
+      { start },
+    );
+    await user.click(button('Put it back: Alpha'));
+    expect(await screen.findByText('Alpha is back in your rack.')).toBeInTheDocument();
   });
 
   it('follows the reason form and the forget question with focus, and back again', async () => {

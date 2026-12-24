@@ -15,6 +15,11 @@ export function dialogOpened(dialog: HTMLElement) {
   return () => set(open.filter((one) => one !== dialog));
 }
 
+const front = () => open.at(-1) ?? null;
+
+/** The dialog in front at this moment, outside of rendering. */
+export const topDialog = front;
+
 /** The dialog in front, if any. Everything outside it cannot be reached. */
 export function useTopDialog() {
   return useSyncExternalStore(
@@ -22,7 +27,7 @@ export function useTopDialog() {
       listeners.add(notify);
       return () => listeners.delete(notify);
     },
-    () => open.at(-1) ?? null,
+    front,
     () => null,
   );
 }
