@@ -29,6 +29,11 @@
     border-color: var(--ink);
   }
 
+  /* Takes no room, nor a gap, while there is nothing to say. */
+  .error:empty {
+    position: absolute;
+  }
+
   .control:focus-visible {
     outline-offset: 0;
   }

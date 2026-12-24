@@ -23,6 +23,15 @@ function Around({ id, label, hint, error, children }: Shared & { id: string; chi
       <label htmlFor={id}>{label}</label>
       {hint && <Hint id={`${id}-hint`}>{hint}</Hint>}
       {children}
+      <FieldError id={id} error={error} />
+    </div>
+  );
+}
+
+/** Always on the page, so that a problem is read out when it turns up. */
+function FieldError({ id, error }: { id: string; error?: string | null }) {
+  return (
+    <div className={styles.error} aria-live="polite">
       {error && (
         <Hint tone="error" id={`${id}-error`}>
           {error}
@@ -110,11 +119,7 @@ export function Choice<T extends string>({ legend, name, value, options, onChang
           </label>
         ))}
       </div>
-      {error && (
-        <Hint tone="error" id={`${id}-error`}>
-          {error}
-        </Hint>
-      )}
+      <FieldError id={id} error={error} />
     </fieldset>
   );
 }

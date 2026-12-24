@@ -10,12 +10,13 @@ export function useHomeApps() {
   const pick = (slugs: string[]): CatalogueApp[] =>
     slugs.flatMap((slug) => found.find((app) => app.slug === slug) ?? []);
   const pending = results.some((result) => result.isPending);
+  const error = results.find((result) => result.error)?.error ?? null;
   return {
-    // Nothing until all have answered, so the starter never shows up piece by piece.
-    starter: pending ? [] : pick(starterSlugs),
+    // All or nothing: half a starter would be stored as what the visitor chose.
+    starter: pending || error ? [] : pick(starterSlugs),
     common: pick(commonSlugs),
     pending,
-    error: results.find((result) => result.error)?.error ?? null,
+    error,
     busy: results.some((result) => result.isFetching),
     retry: () => results.forEach((result) => result.error && void result.refetch()),
   };

@@ -11,7 +11,12 @@ import { useDecide } from './use-decide';
 
 export function ModerationPage() {
   const query = useSuspenseInfiniteQuery(lists.reports(browserApi));
-  const all = query.data.pages.flatMap((page) => page.data.items);
+  // A report made meanwhile moves the others along, so one can arrive on two pages.
+  const all = [
+    ...new Map(
+      query.data.pages.flatMap((page) => page.data.items).map((report) => [report.id, report]),
+    ).values(),
+  ];
   const list = useRef<HTMLUListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const gone = useRef<{ id: string; index: number } | null>(null);
@@ -28,6 +33,8 @@ export function ModerationPage() {
     const left = gone.current;
     if (!left || open.some((report) => report.id === left.id)) return;
     gone.current = null;
+    // A slow answer must not pull focus away from another card.
+    if (document.activeElement !== document.body) return;
     const headings = list.current?.querySelectorAll<HTMLElement>('h2');
     const next = headings?.[Math.min(left.index, headings.length - 1)] ?? heading.current;
     next?.focus();
