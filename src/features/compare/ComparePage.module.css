@@ -162,7 +162,6 @@
 
   .cable > :last-child {
     order: 2;
-    display: none;
   }
 
   .cable[data-cable='red']::before,
@@ -228,10 +227,6 @@
     .cable::before {
       display: block;
       order: -1;
-    }
-
-    .cable > :last-child {
-      display: inline-block;
     }
   }
 

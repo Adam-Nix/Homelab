@@ -8,7 +8,7 @@ export const messages = {
       ? `${summary}. See what people who run it say about it.`
       : `${summary}. ${plural(count, { one: 'rack runs it', other: 'racks run it' })}.`,
   official: 'Official project',
-  findRacks: 'See racks that run it',
+  findRacks: 'Look for racks that run it',
   inRack: 'In your rack',
   follow: 'Follow this app',
   unfollow: 'Stop following',
@@ -60,6 +60,8 @@ export const messages = {
     keep: 'Why some keep it',
     stop: 'Why some stopped',
     none: 'Nobody has written a note about it yet.',
+    nobodyKeeps: 'Nobody who keeps it has written why.',
+    nobodyStopped: 'Nobody who stopped has written why.',
   },
   similar: 'Similar apps',
   missing: {

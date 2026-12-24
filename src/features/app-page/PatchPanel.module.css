@@ -122,20 +122,27 @@
   }
 
   /* Room to patch across: lists at the sides, this app in the middle. */
-  @container figure (inline-size >= 38rem) {
+  @container figure (inline-size >= 40rem) {
     .panel {
-      grid-auto-flow: column;
-      grid-auto-columns: auto;
       grid-template-rows: auto auto auto;
       column-gap: 0;
-      justify-content: start;
+      max-inline-size: 64rem;
+    }
+
+    /* The cables take whatever is left, so the panel is full with one side or both. */
+    .panel[data-sides='both'] {
+      grid-template-columns: 12rem minmax(3rem, 1fr) 9rem minmax(3rem, 1fr) 12rem;
+    }
+
+    .panel[data-sides='from'],
+    .panel[data-sides='to'] {
+      grid-template-columns: 12rem minmax(3rem, 1fr) 12rem;
     }
 
     /* Heading, ports and footnote share rows with the cables, so ports and ends line up. */
     .side {
       grid-row: 1 / -1;
       grid-template-rows: subgrid;
-      inline-size: 14rem;
     }
 
     /* The left column faces the other way, so its ports are where its cables start. */
@@ -149,15 +156,14 @@
 
     .this {
       grid-row: 2;
-      align-self: center;
-      inline-size: 10rem;
+      place-self: center stretch;
     }
 
     /* Sized by the rows around it, never by its own shape. */
     .cables {
       display: block;
       grid-row: 2;
-      inline-size: clamp(5rem, 18cqi, 16rem);
+      inline-size: 100%;
       block-size: 100%;
       contain: size;
     }
