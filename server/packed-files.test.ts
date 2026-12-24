@@ -27,7 +27,7 @@ function ask(address: string, accepts: string[]) {
   return { url: request.url, headers };
 }
 
-it('prefers Brotli, with the type of the file underneath', () => {
+it('serves the Brotli file with the type of the file underneath', () => {
   expect(ask('/assets/a.js', ['br', 'gzip'])).toEqual({
     url: '/assets/a.js.br',
     headers: {

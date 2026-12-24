@@ -15,12 +15,12 @@ test('a change from another site is refused even with forged forwarding headers'
   expect(ours.status()).toBe(202);
 });
 
-test('pages carry the security headers, and files under /assets are kept and packed', async ({ request }) => {
+test('pages carry the security headers, and browsers get the smaller Brotli files', async ({ request }) => {
   const page = await request.get('/@ada');
   expect(page.headers()['content-security-policy']).toContain("script-src 'self' 'nonce-");
   expect(page.headers()['x-frame-options']).toBe('DENY');
   const asset = /\/assets\/[^"']+\.js/.exec(await page.text())?.[0] ?? '';
-  const file = await request.get(asset, { headers: { 'accept-encoding': 'br' } });
+  const file = await request.get(asset, { headers: { 'accept-encoding': 'gzip, deflate, br, zstd' } });
   expect(file.headers()['content-encoding']).toBe('br');
   expect(file.headers()['cache-control']).toContain('immutable');
 });
