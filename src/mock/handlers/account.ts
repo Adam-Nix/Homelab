@@ -1,10 +1,10 @@
 import { canSee } from '../access';
-import { notFound, invalidField } from '../problems';
+import { notFound, invalidField } from '~/rules/problems';
 import { notificationsFor } from '../notify';
 import type { PersonRecord } from '../records';
 import { removeAccount } from '../remove-account';
 import { on } from '../router';
-import { screen } from '../screen';
+import { screen } from '~/rules/screen';
 import { endSession } from '../session';
 import { store } from '../store';
 import { myRackView, personRef } from '../views';

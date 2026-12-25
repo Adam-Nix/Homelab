@@ -31,42 +31,47 @@ export default function EmailSent({ send, sent, onChangeAddress }: EmailSentProp
     return () => clearTimeout(timer);
   }, [ready]);
 
+  const { title, to, lasts } = sent.mailed ? text : text.notMailed;
   return (
     <>
       <div className={styles.panel}>
         <h2 ref={heading} tabIndex={-1}>
-          {text.title}
+          {title}
         </h2>
         <p>
-          {text.to} <span className={styles.strong}>{sent.input.email}</span>.
+          {to} <span className={styles.strong}>{sent.input.email}</span>.
         </p>
         <p>
-          {text.lasts} <Time iso={sent.expiresAt} format="time" />.
+          {lasts} <Time iso={sent.expiresAt} format="time" />.
         </p>
         <div className={styles.row}>
-          <Button
-            busy={send.isPending}
-            aria-disabled={!ready || undefined}
-            onClick={() => {
-              if (!ready) return;
-              setResent(false);
-              send.mutate(sent.input, {
-                onSuccess: () => {
-                  setResent(true);
-                  setReady(false);
-                },
-              });
-            }}
-          >
-            {text.again}
-          </Button>
+          {sent.mailed && (
+            <Button
+              busy={send.isPending}
+              aria-disabled={!ready || undefined}
+              onClick={() => {
+                if (!ready) return;
+                setResent(false);
+                send.mutate(sent.input, {
+                  onSuccess: () => {
+                    setResent(true);
+                    setReady(false);
+                  },
+                });
+              }}
+            >
+              {text.again}
+            </Button>
+          )}
           <Button look="plain" onClick={onChangeAddress}>
             {text.change}
           </Button>
         </div>
-        <p role="status" className={styles.status}>
-          {resent ? text.resent : !ready && text.wait}
-        </p>
+        {sent.mailed && (
+          <p role="status" className={styles.status}>
+            {resent ? text.resent : !ready && text.wait}
+          </p>
+        )}
         {send.error && <Hint tone="error">{describeError(send.error)}</Hint>}
       </div>
       {sent.link !== undefined && <PracticeMode link={sent.link} />}

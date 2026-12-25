@@ -6,17 +6,66 @@ services:
     image: ghcr.io/adam-nix/homelab:latest
     restart: unless-stopped
     environment:
-      # Practice mode: sample data, kept in memory, gone after a restart.
-      API_MODE: mock
+      API_MODE: real
+      API_ORIGIN: http://service:4000
       SITE_ORIGIN: ${SITE_ORIGIN:?Set it in .env, for example https://homelab.example.com}
       # The tunnel is the one proxy in front.
       TRUST_PROXY: '1'
+    depends_on:
+      service:
+        condition: service_healthy
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     mem_limit: 512m
     networks: [inside]
     # No ports: only the tunnel can reach it.
+
+  # Accounts, racks and everything else that is saved. Only `web` talks to it.
+  service:
+    image: ghcr.io/adam-nix/homelab:latest
+    command: ['node', 'build/service/index.js']
+    restart: unless-stopped
+    environment:
+      PORT: '4000'
+      SITE_ORIGIN: ${SITE_ORIGIN:?Set it in .env, for example https://homelab.example.com}
+      PGHOST: db
+      PGUSER: homelab
+      PGDATABASE: homelab
+      PGPASSWORD: ${DB_PASSWORD:?Set it in .env}
+      # When the weekly e-mail goes out follows this clock.
+      TZ: Europe/Dublin
+      # Without these two in .env, sign-in links are made by hand. See the guide.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    networks: [inside, outside]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: homelab
+      POSTGRES_DB: homelab
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set it in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U homelab']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # PostgreSQL needs longer than most to finish writing.
+    stop_grace_period: 1m
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    networks: [inside]
 
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -30,7 +79,13 @@ services:
     depends_on:
       web:
         condition: service_healthy
-    networks: [inside]
+    networks: [inside, outside]
+
+volumes:
+  database:
 
 networks:
+  # Has no way out, so the database can reach nothing and nothing can reach it.
   inside:
+    internal: true
+  outside:

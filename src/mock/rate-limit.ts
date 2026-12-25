@@ -1,4 +1,4 @@
-import { tooMany } from './problems';
+import { tooMany } from '~/rules/problems';
 import { store } from './store';
 
 export const MINUTE = 60_000;

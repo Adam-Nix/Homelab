@@ -1,5 +1,5 @@
 import { listedPeople } from './access';
-import { tally } from './figures';
+import { tally } from '~/rules/figures';
 
 /** How many public racks run each app. */
 export function popularity(): Map<string, number> {

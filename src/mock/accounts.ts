@@ -1,7 +1,7 @@
 import { defaultNotifications } from './build-seed';
 import { notify } from './notify';
-import { taken } from './problems';
-import { code, secureRandom, token } from './prng';
+import { taken } from '~/rules/problems';
+import { code, secureRandom, token } from '~/rules/random';
 import type { PersonRecord } from './records';
 import { store } from './store';
 

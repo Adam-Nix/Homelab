@@ -1,7 +1,7 @@
 /** Makes the mock behave like a service across a network, including on a bad day. */
 import type { OperationId } from '~/api/contract/endpoints';
 import {
-  type MockProblem,
+  type ServiceProblem,
   invalid,
   matchRequired,
   notAllowed,
@@ -11,7 +11,7 @@ import {
   taken,
   tooMany,
   unavailable,
-} from './problems';
+} from '~/rules/problems';
 import { readCookie } from './session';
 import { store } from './store';
 
@@ -22,7 +22,7 @@ export async function networkDelay(): Promise<void> {
   if (process.env.MOCK_DELAY !== '0') await wait(80 + Math.floor(store().delayRandom() * 221));
 }
 
-const forcedProblems: Record<number, () => MockProblem> = {
+const forcedProblems: Record<number, () => ServiceProblem> = {
   401: signInRequired,
   403: notAllowed,
   404: notFound,

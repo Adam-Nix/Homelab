@@ -42,6 +42,11 @@ export const messages = {
     wait: 'You can send another after half a minute.',
     resent: 'Sent again. Only the newest link works.',
     change: 'Use a different address',
+    notMailed: {
+      title: 'Ask for your link',
+      to: 'This site can’t send email, so nothing was sent. Ask whoever runs it to make a link for',
+      lasts: 'They can do that until',
+    },
   },
   already: {
     title: (name: string) => `You’re signed in as ${name}`,

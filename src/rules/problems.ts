@@ -1,5 +1,5 @@
 import { problemTypes } from '~/api/errors';
-import { code, secureRandom } from './prng';
+import { code, secureRandom } from './random';
 
 interface ProblemExtras {
   detail?: string;
@@ -7,10 +7,12 @@ interface ProblemExtras {
   retryAfterSeconds?: number;
 }
 
-export class MockProblem extends Error {
+export class ServiceProblem extends Error {
   readonly status: number;
   readonly type: string;
   readonly extras: ProblemExtras;
+  /** Shown to the person and written in the log, so that one can be found from the other. */
+  readonly reference = code(secureRandom, 8);
 
   constructor(status: number, type: string, title: string, extras: ProblemExtras = {}) {
     super(title);
@@ -31,7 +33,7 @@ export class MockProblem extends Error {
       type: this.type,
       title: this.message,
       status: this.status,
-      reference: code(secureRandom, 8),
+      reference: this.reference,
       ...this.extras,
     };
     return new Response(JSON.stringify(body), { status: this.status, headers });
@@ -41,14 +43,14 @@ export class MockProblem extends Error {
 type FieldErrors = NonNullable<ProblemExtras['errors']>;
 
 export const badRequest = (field: string, message: string) =>
-  new MockProblem(400, problemTypes.validation, 'That request could not be read.', {
+  new ServiceProblem(400, problemTypes.validation, 'That request could not be read.', {
     errors: [{ field, message }],
   });
 export const invalid = (errors: FieldErrors) =>
-  new MockProblem(422, problemTypes.validation, 'Please check what you entered.', { errors });
+  new ServiceProblem(422, problemTypes.validation, 'Please check what you entered.', { errors });
 export const invalidField = (field: string, message: string) => invalid([{ field, message }]);
 export const looksSecret = (errors: FieldErrors) =>
-  new MockProblem(
+  new ServiceProblem(
     422,
     problemTypes.looksSecret,
     'This looks like a key or a password, so it was not saved.',
@@ -57,21 +59,26 @@ export const looksSecret = (errors: FieldErrors) =>
     },
   );
 export const looksPrivate = (errors: FieldErrors) =>
-  new MockProblem(422, problemTypes.looksPrivate, 'This may give away something private.', { errors });
+  new ServiceProblem(422, problemTypes.looksPrivate, 'This may give away something private.', { errors });
 export const signInRequired = () =>
-  new MockProblem(401, '/problems/sign-in-required', 'Please sign in to carry on.');
+  new ServiceProblem(401, '/problems/sign-in-required', 'Please sign in to carry on.');
 export const notAllowed = () =>
-  new MockProblem(403, '/problems/not-allowed', 'This is not available to you.');
-export const notFound = () => new MockProblem(404, '/problems/not-found', 'There is nothing here.');
-export const wrongMethod = () => new MockProblem(405, '/problems/not-allowed', 'That cannot be done here.');
-export const taken = (title: string) => new MockProblem(409, '/problems/taken', title);
+  new ServiceProblem(403, '/problems/not-allowed', 'This is not available to you.');
+export const notFound = () => new ServiceProblem(404, '/problems/not-found', 'There is nothing here.');
+export const wrongMethod = () =>
+  new ServiceProblem(405, '/problems/not-allowed', 'That cannot be done here.');
+export const taken = (title: string) => new ServiceProblem(409, '/problems/taken', title);
 export const rackChanged = () =>
-  new MockProblem(412, problemTypes.rackChanged, 'Your rack changed somewhere else. Here is a fresh start.');
+  new ServiceProblem(
+    412,
+    problemTypes.rackChanged,
+    'Your rack changed somewhere else. Here is a fresh start.',
+  );
 export const matchRequired = () =>
-  new MockProblem(428, '/problems/match-required', 'We need to know which version you were editing.');
+  new ServiceProblem(428, '/problems/match-required', 'We need to know which version you were editing.');
 export const tooMany = (retryAfterSeconds: number) =>
-  new MockProblem(429, '/problems/too-many-requests', 'That was a lot at once. Please wait a moment.', {
+  new ServiceProblem(429, '/problems/too-many-requests', 'That was a lot at once. Please wait a moment.', {
     retryAfterSeconds,
   });
 export const unavailable = (status = 500) =>
-  new MockProblem(status, '/problems/unavailable', 'Something went wrong on our side.');
+  new ServiceProblem(status, '/problems/unavailable', 'Something went wrong on our side.');

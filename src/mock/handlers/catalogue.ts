@@ -2,12 +2,13 @@ import { appConfig } from '~/app.config';
 import type { AppRef, StopReason } from '~/api/contract/catalogue';
 import { isSetApart, listedPeople } from '../access';
 import { appRef } from '../build-seed';
-import { figure, ranked, reasonBreakdown } from '../figures';
-import { notFound } from '../problems';
+import { figure, ranked, reasonBreakdown } from '~/rules/figures';
+import { notFound } from '~/rules/problems';
 import type { PersonRecord } from '../records';
 import { on } from '../router';
 import { store, type CatalogueEntry } from '../store';
-import { fold, paginate } from '../views';
+import { paginate } from '~/rules/paging';
+import { fold } from '~/rules/text';
 
 const minimum = appConfig.minimumRacksForFigures;
 const visitor = { access: 'visitor' } as const;

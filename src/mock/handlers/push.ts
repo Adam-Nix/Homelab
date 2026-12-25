@@ -1,5 +1,5 @@
-import { notFound } from '../problems';
-import { token } from '../prng';
+import { notFound } from '~/rules/problems';
+import { token } from '~/rules/random';
 import { on } from '../router';
 import { store } from '../store';
 

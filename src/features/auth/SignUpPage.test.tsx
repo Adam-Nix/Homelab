@@ -8,7 +8,9 @@ import { SignUpPage } from './SignUpPage';
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(), setRequestSession: vi.fn() }));
 
 const visitor = { person: null, role: 'visitor', csrfToken: '', unreadNotifications: 0 };
-const sendEmailLink = vi.fn(() => Promise.resolve({ data: { expiresAt: '2030-01-01T10:15:00Z' } }));
+const sendEmailLink = vi.fn(() =>
+  Promise.resolve({ data: { expiresAt: '2030-01-01T10:15:00Z', mailed: true } }),
+);
 const checkHandle = vi.fn(({ params }: { params: { handle: string } }) =>
   Promise.resolve({ data: { handle: params.handle, available: params.handle !== 'mara' } }),
 );

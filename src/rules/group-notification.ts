@@ -1,7 +1,16 @@
 import type { NotificationKind } from '~/api/contract/account';
-import type { PersonRecord } from './records';
 
 const WEEK = 7 * 86_400_000;
+
+export interface NotificationEntry {
+  id: string;
+  kind: NotificationKind;
+  /** Newest first. */
+  fromHandles: string[];
+  appId: string | null;
+  at: string;
+  read: boolean;
+}
 
 interface Event {
   kind: NotificationKind;
@@ -16,11 +25,7 @@ interface Event {
  * history: the same kind about the same app within a week is one entry, with the
  * newest person first. Events must arrive oldest first.
  */
-export function addToNotifications(
-  list: PersonRecord['notifications'],
-  { kind, from, appId, at }: Event,
-  id: string,
-) {
+export function addToNotifications(list: NotificationEntry[], { kind, from, appId, at }: Event, id: string) {
   const group = list.find(
     (one) => one.kind === kind && one.appId === appId && at - Date.parse(one.at) < WEEK,
   );

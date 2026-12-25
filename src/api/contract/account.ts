@@ -41,7 +41,11 @@ export const EmailLinkInput = z.object({
   next: z.optional(z.string().check(z.maxLength(200))),
 });
 export type EmailLinkInput = z.infer<typeof EmailLinkInput>;
-export const EmailLinkSent = z.object({ expiresAt: Timestamp });
+export const EmailLinkSent = z.object({
+  expiresAt: Timestamp,
+  /** False when the service has no mail server, so that whoever runs it has to hand out the link. */
+  mailed: z.boolean(),
+});
 export const EmailLinkAnswer = z.object({ token: z.string().check(z.minLength(10), z.maxLength(200)) });
 export const SignedIn = z.object({ session: Session, next: z.string(), isNew: z.boolean() });
 export const HandleCheck = z.object({ handle: Handle, available: z.boolean() });

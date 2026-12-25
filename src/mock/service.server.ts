@@ -9,7 +9,7 @@ import { getResponse } from 'msw';
 import { type Endpoint, type OperationId, endpoints } from '~/api/contract/endpoints';
 import { forcedResponse, networkDelay } from './behaviour';
 import { outboxLink } from './email-links';
-import { MockProblem, notAllowed, notFound, wrongMethod } from './problems';
+import { ServiceProblem, notAllowed, notFound, wrongMethod } from '~/rules/problems';
 import { routes } from './routes';
 import { checkSameOrigin, viewerOf } from './session';
 
@@ -56,7 +56,7 @@ export async function answerFromMock(request: Request): Promise<Response> {
     if (!response) throw notFound();
     return response;
   } catch (error) {
-    if (!(error instanceof MockProblem)) throw error;
+    if (!(error instanceof ServiceProblem)) throw error;
     const response = error.toResponse();
     if (error.status === 405) {
       const allowed = paths.filter((path) => path.pattern.test(url.pathname)).map((path) => path.method);

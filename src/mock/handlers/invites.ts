@@ -1,4 +1,4 @@
-import { notFound } from '../problems';
+import { notFound } from '~/rules/problems';
 import { on } from '../router';
 import { store } from '../store';
 import { personRef } from '../views';

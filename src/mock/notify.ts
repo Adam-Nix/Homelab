@@ -1,6 +1,6 @@
 import type { Notification, NotificationKind } from '~/api/contract/account';
-import { addToNotifications } from './group-notification';
-import { token } from './prng';
+import { addToNotifications } from '~/rules/group-notification';
+import { token } from '~/rules/random';
 import type { PersonRecord } from './records';
 import { store } from './store';
 import { refsFor } from './views';

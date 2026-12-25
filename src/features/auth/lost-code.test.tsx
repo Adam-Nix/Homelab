@@ -20,7 +20,7 @@ beforeEach(() => {
   localStorage.clear();
   answer({
     getSession: () => Promise.resolve({ data: visitor }),
-    sendEmailLink: () => Promise.resolve({ data: { expiresAt: '2026-01-01T00:15:00Z' } }),
+    sendEmailLink: () => Promise.resolve({ data: { expiresAt: '2026-01-01T00:15:00Z', mailed: true } }),
   });
 });
 afterEach(() => vi.unstubAllGlobals());

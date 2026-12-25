@@ -79,6 +79,6 @@ export default tseslint.config(
       ],
     },
   },
-  { files: ['scripts/**', 'server/**', 'tests/**'], rules: { 'no-console': 'off' } },
+  { files: ['scripts/**', 'server/**', 'service/**', 'tests/**'], rules: { 'no-console': 'off' } },
   { files: ['**/*.js'], extends: [tseslint.configs.disableTypeChecked] },
 );

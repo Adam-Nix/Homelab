@@ -1,16 +1,69 @@
 # For Apps > Discover > the three dots > Install via YAML. See docs/deploy-truenas.md.
+# Change every line marked CHANGE before you save it.
 services:
   web:
     image: ghcr.io/adam-nix/homelab:latest
     pull_policy: always
     restart: unless-stopped
     environment:
-      # Practice mode: sample data, kept in memory, gone after a restart.
-      API_MODE: mock
+      API_MODE: real
+      API_ORIGIN: http://service:4000
     ports:
       # Open http://<the TrueNAS address>:30300 from your home network.
       - '30300:3000'
+    depends_on:
+      service:
+        condition: service_healthy
     read_only: true
     cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+
+  # Accounts, racks and everything else that is saved. Only `web` talks to it.
+  service:
+    image: ghcr.io/adam-nix/homelab:latest
+    pull_policy: always
+    command: ['node', 'build/service/index.js']
+    restart: unless-stopped
+    environment:
+      PORT: '4000'
+      # CHANGE: exactly what you type to open the site. More than one address: put commas between.
+      SITE_ORIGIN: http://192.168.1.20:30300
+      PGHOST: db
+      PGUSER: homelab
+      PGDATABASE: homelab
+      # CHANGE: a long password of letters and digits. The same one goes under `db` below.
+      PGPASSWORD: CHANGE-ME
+      # When the weekly e-mail goes out follows this clock.
+      TZ: Europe/Dublin
+      # Without these two, sign-in links are made by hand. See the guide.
+      # SMTP_URL: smtps://user:password@smtp.example.com
+      # MAIL_FROM: Homelab <homelab@example.com>
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: homelab
+      POSTGRES_DB: homelab
+      # CHANGE: the same password as above. It is set when the app first starts, and stays.
+      POSTGRES_PASSWORD: CHANGE-ME
+    volumes:
+      # CHANGE the part before the colon: a dataset made for this, with nothing else in it.
+      - /mnt/tank/homelab-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U homelab']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # PostgreSQL needs longer than most to finish writing.
+    stop_grace_period: 1m
     security_opt: ['no-new-privileges:true']
     mem_limit: 512m

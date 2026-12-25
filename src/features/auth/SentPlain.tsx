@@ -15,13 +15,14 @@ interface SentPlainProps {
 export function SentPlain({ sent, onChangeAddress }: SentPlainProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
+  const { title, to } = sent.mailed ? text : text.notMailed;
   return (
     <div className={styles.panel}>
       <h2 ref={heading} tabIndex={-1}>
-        {text.title}
+        {title}
       </h2>
       <p>
-        {text.to} <span className={styles.strong}>{sent.input.email}</span>.
+        {to} <span className={styles.strong}>{sent.input.email}</span>.
       </p>
       <Button look="plain" onClick={onChangeAddress}>
         {text.change}

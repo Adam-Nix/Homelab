@@ -9,12 +9,17 @@ import { useSite } from '~/app/site';
 export function useEmailLink() {
   const { mock } = useSite();
   // The last link that went. A second try must not take away what the first one said.
-  const [sent, setSent] = useState<{ expiresAt: string; link?: string | null; input: EmailLinkInput }>();
+  const [sent, setSent] = useState<{
+    expiresAt: string;
+    mailed: boolean;
+    link?: string | null;
+    input: EmailLinkInput;
+  }>();
   const send = useMutation({
     mutationFn: async (input: EmailLinkInput) => {
       const { data } = await (await browserApi()).sendEmailLink({ body: input });
       const link = mock ? await readMockOutbox(input.email).catch(() => null) : undefined;
-      return { expiresAt: data.expiresAt, link, input };
+      return { ...data, link, input };
     },
     onSuccess: setSent,
   });

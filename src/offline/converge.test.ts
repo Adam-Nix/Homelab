@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { StopReason } from '~/api/contract/catalogue';
 import type { AddItem, MyRack } from '~/api/contract/racks';
-import { createRandom } from '~/mock/prng';
+import { createRandom } from '~/rules/random';
 import { resetMock } from '~/mock/store';
 import { browser } from '~/mock/test-browser';
 import { alreadyDone } from './compare';

@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { allow, expect, test } from '../support/fixtures';
+import { openSentLink } from '../support/sent-link';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
 
@@ -13,7 +14,7 @@ async function signUp(page: Page) {
   await page.getByRole('textbox', { name: 'Handle' }).fill(handle);
   await page.getByRole('textbox', { name: 'Email address' }).fill(`${handle}@example.test`);
   await page.getByRole('button', { name: 'Email me a link' }).click();
-  await page.getByRole('link', { name: 'Open the sign-in link' }).click();
+  await openSentLink(page, `${handle}@example.test`);
   await page.getByRole('button', { name: 'Finish signing in' }).click();
   await expect(heading(page, 'Set up your rack')).toBeVisible();
   return handle;

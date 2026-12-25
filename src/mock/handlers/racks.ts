@@ -1,9 +1,11 @@
 import { isSetApart, listedPeople, visiblePerson } from '../access';
-import { sizeOf } from '../figures';
+import { sizeOf } from '~/rules/figures';
 import { popularity } from '../popularity';
 import type { PersonRecord } from '../records';
 import { on } from '../router';
-import { appIds, fold, paginate, rackView, summaryView } from '../views';
+import { paginate } from '~/rules/paging';
+import { fold } from '~/rules/text';
+import { appIds, rackView, summaryView } from '../views';
 
 const visitor = { access: 'visitor' } as const;
 

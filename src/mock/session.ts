@@ -1,5 +1,5 @@
-import { notAllowed } from './problems';
-import { token } from './prng';
+import { notAllowed } from '~/rules/problems';
+import { token } from '~/rules/random';
 import type { PersonRecord } from './records';
 import { store } from './store';
 

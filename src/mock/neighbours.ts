@@ -1,4 +1,4 @@
-import { createRandom } from './prng';
+import { createRandom } from '~/rules/random';
 import type { PersonSeed } from './records';
 
 /**

@@ -1,4 +1,4 @@
-import { notFound } from './problems';
+import { notFound } from '~/rules/problems';
 import type { PersonRecord } from './records';
 import { store } from './store';
 

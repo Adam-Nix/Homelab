@@ -10,6 +10,7 @@ import type { BrowserContextOptions, Browser, Locator, Page } from '@playwright/
 import { baseURL } from '../support/base-url';
 import { allow, expect, expectNoAxeViolations, signIn, test, watchConsole } from '../support/fixtures';
 import { problemsIn } from '../support/console';
+import { openSentLink } from '../support/sent-link';
 import { savedPaths, setOffline } from './pwa-server';
 
 const sizes = {
@@ -88,7 +89,7 @@ async function fillSignUp(page: Page, person: Person) {
   await page.getByRole('textbox', { name: 'Handle' }).fill(person.handle);
   await page.getByRole('textbox', { name: 'Email address' }).fill(person.email);
   await page.getByRole('button', { name: 'Email me a link' }).click();
-  await page.getByRole('link', { name: 'Open the sign-in link' }).click();
+  await openSentLink(page, person.email);
   await page.getByRole('button', { name: 'Finish signing in' }).click();
   await expect(heading(page, 'Set up your rack')).toBeVisible();
 }
@@ -104,7 +105,7 @@ async function signInByEmail(page: Page, email: string) {
   await open(page, '/sign-in');
   await page.getByRole('textbox', { name: 'Email address' }).fill(email);
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-  await page.getByRole('link', { name: 'Open the sign-in link' }).click();
+  await openSentLink(page, email);
   await page.getByRole('button', { name: 'Finish signing in' }).click();
   await expect(page).not.toHaveURL(/\/auth\//);
 }
@@ -625,7 +626,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await tabTo(page, page.getByRole('textbox', { name: 'Email address' }));
       await page.keyboard.type(person.email);
       await page.keyboard.press('Enter');
-      await press(page, page.getByRole('link', { name: 'Open the sign-in link' }));
+      await openSentLink(page, person.email, (link) => press(page, link));
       await press(page, page.getByRole('button', { name: 'Finish signing in' }));
       await expect(page).not.toHaveURL(/\/auth\//);
       await page.waitForLoadState('networkidle');

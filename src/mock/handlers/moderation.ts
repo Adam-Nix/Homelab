@@ -1,14 +1,15 @@
 import type { Report } from '~/api/contract/account';
 import { visiblePerson } from '../access';
-import { notFound, taken } from '../problems';
-import { token } from '../prng';
+import { notFound, taken } from '~/rules/problems';
+import { token } from '~/rules/random';
 import { HOUR, attempt } from '../rate-limit';
 import type { ReportRecord } from '../records';
 import { on } from '../router';
 import { touch } from '../rack-edits';
-import { screen } from '../screen';
+import { screen } from '~/rules/screen';
 import { store } from '../store';
-import { paginate, personRef } from '../views';
+import { paginate } from '~/rules/paging';
+import { personRef } from '../views';
 
 function reportView(report: ReportRecord): Report | null {
   const person = store().people.get(report.aboutHandle);

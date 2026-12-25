@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 import { CatalogueApp, StopReason } from '~/api/contract/catalogue';
 import { Bio, DisplayName, Handle, HttpsUrl, Note, Slug } from '~/api/contract/primitives';
 import { Finish, HardwareInput, Visibility } from '~/api/contract/racks';
-import { catalogue } from './catalogue';
+import { catalogue } from '~/rules/catalogue';
 import { neighbours } from './neighbours';
 import { people } from './people';
 

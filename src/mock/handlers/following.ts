@@ -1,6 +1,6 @@
 import { visiblePerson } from '../access';
 import { notify } from '../notify';
-import { invalidField } from '../problems';
+import { invalidField } from '~/rules/problems';
 import type { PersonRecord } from '../records';
 import { on } from '../router';
 import { appById, refsFor } from '../views';

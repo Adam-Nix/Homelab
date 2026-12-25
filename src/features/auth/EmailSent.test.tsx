@@ -7,7 +7,7 @@ import { SignInPage } from './SignInPage';
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(), setRequestSession: vi.fn() }));
 
 const visitor = { person: null, role: 'visitor', csrfToken: '', unreadNotifications: 0 };
-const sent = { data: { expiresAt: '2030-01-01T10:15:00Z' } };
+const sent = { data: { expiresAt: '2030-01-01T10:15:00Z', mailed: true } };
 const sendEmailLink = vi.fn();
 
 async function sendOne() {
@@ -47,5 +47,18 @@ describe('the sent screen', () => {
     const user = await sendOne();
     await user.click(screen.getByRole('button', { name: 'Use a different address' }));
     expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveFocus();
+  });
+
+  it('says nothing was sent where the site has no mail server', async () => {
+    sendEmailLink.mockResolvedValue({ data: { ...sent.data, mailed: false } });
+    answer({ sendEmailLink, getSession: () => Promise.resolve({ data: visitor }) });
+    renderScreen(<SignInPage />);
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    await user.type(screen.getByRole('textbox', { name: 'Email address' }), 'jo@example.com');
+    await user.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
+    expect(await screen.findByRole('heading', { name: 'Ask for your link' })).toHaveFocus();
+    expect(screen.getByText(/nothing was sent/)).toHaveTextContent('jo@example.com');
+    expect(screen.queryByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/on its way/)).not.toBeInTheDocument();
   });
 });

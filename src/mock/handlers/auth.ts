@@ -1,12 +1,13 @@
 import type { Session } from '~/api/contract/account';
 import { appConfig } from '~/app.config';
 import { createAccount, handleInUse, handleTaken } from '../accounts';
-import { safeNext, sendLink, takeToken } from '../email-links';
+import { safeNext } from '~/rules/safe-next';
+import { sendLink, takeToken } from '../email-links';
 import { notificationsFor } from '../notify';
 import { checkCredential, newChallenge, rpId } from '../passkeys';
-import { invalidField, signInRequired } from '../problems';
-import { token } from '../prng';
-import { screen } from '../screen';
+import { invalidField, signInRequired } from '~/rules/problems';
+import { token } from '~/rules/random';
+import { screen } from '~/rules/screen';
 import { MINUTE, attempt } from '../rate-limit';
 import type { PersonRecord } from '../records';
 import { on } from '../router';
@@ -125,7 +126,7 @@ export const authRoutes = [
     const signUp = known ? null : (body.signUp ?? null);
     const expiresAt = sendLink(email, known || signUp ? { signUp, next: safeNext(body.next) } : null);
     status(202);
-    return { expiresAt: new Date(expiresAt).toISOString() };
+    return { expiresAt: new Date(expiresAt).toISOString(), mailed: true };
   }),
 
   on('openEmailLink', visitor, ({ request, body, header }) => {

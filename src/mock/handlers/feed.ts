@@ -1,7 +1,7 @@
 import { notificationsFor } from '../notify';
 import { roundupFor } from '../roundup';
 import { on } from '../router';
-import { paginate } from '../views';
+import { paginate } from '~/rules/paging';
 
 const member = { access: 'member' } as const;
 

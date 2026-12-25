@@ -8,12 +8,12 @@ import {
   badRequest,
   invalid,
   matchRequired,
-  MockProblem,
+  ServiceProblem,
   notAllowed,
   notFound,
   rackChanged,
   signInRequired,
-} from './problems';
+} from '~/rules/problems';
 import type { PersonRecord } from './records';
 import { viewerOf, type Viewer } from './session';
 import { store } from './store';
@@ -49,7 +49,11 @@ function checkAccess(access: Access, viewer: Viewer | null) {
   if (access === 'moderator' && !viewer.person.moderator) throw notAllowed();
 }
 
-function parse(schema: z.ZodMiniType, value: unknown, refuse: (errors: [string, string][]) => MockProblem) {
+function parse(
+  schema: z.ZodMiniType,
+  value: unknown,
+  refuse: (errors: [string, string][]) => ServiceProblem,
+) {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   throw refuse(
@@ -178,7 +182,7 @@ export function on<K extends OperationId, A extends Access>(
       }
       return new HttpResponse(body, { status, headers });
     } catch (error) {
-      if (error instanceof MockProblem) return error.toResponse();
+      if (error instanceof ServiceProblem) return error.toResponse();
       throw error;
     }
   });

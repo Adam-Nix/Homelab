@@ -3,8 +3,8 @@
  * `clientDataJSON` and nothing more: **it does not verify any signature or
  * attestation.** The real service must do both.
  */
-import { invalidField } from './problems';
-import { token } from './prng';
+import { invalidField } from '~/rules/problems';
+import { token } from '~/rules/random';
 import { publicOrigin } from './session';
 import { store, type Challenge } from './store';
 

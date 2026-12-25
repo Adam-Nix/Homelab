@@ -1,14 +1,7 @@
-import type { AppRef, CatalogueApp, StopReason } from '~/api/contract/catalogue';
-import type { NotificationKind, Report, Settings } from '~/api/contract/account';
+import type { AppRef, StopReason } from '~/api/contract/catalogue';
+import type { Report, Settings } from '~/api/contract/account';
 import type { Finish, HardwareInput, Hardware, Visibility } from '~/api/contract/racks';
-
-/** One catalogue entry as written in `catalogue.ts`. */
-export interface CatalogueSeed extends Omit<CatalogueApp, 'id'> {
-  description: string;
-  officialUrl: string;
-  /** Slugs of apps that do a similar job. */
-  similar: string[];
-}
+import type { NotificationEntry } from '~/rules/group-notification';
 
 /** One made-up person as written in `people.ts`. */
 export interface PersonSeed {
@@ -75,14 +68,7 @@ export interface PersonRecord {
   followsApps: string[];
   blocked: string[];
   muted: string[];
-  notifications: {
-    id: string;
-    kind: NotificationKind;
-    fromHandles: string[];
-    appId: string | null;
-    at: string;
-    read: boolean;
-  }[];
+  notifications: NotificationEntry[];
   invite: { code: string; joined: number };
   invitedBy: string | null;
 }

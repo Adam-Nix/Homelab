@@ -2,7 +2,7 @@ import type { Roundup } from '~/api/contract/account';
 import { appConfig } from '~/app.config';
 import { isListed, isSetApart, listedPeople } from './access';
 import { DAY } from './build-seed';
-import { figure, isSimilar, ranked } from './figures';
+import { figure, isSimilar, ranked } from '~/rules/figures';
 import type { PersonRecord } from './records';
 import { store } from './store';
 import { appById, appIds, changesOf, personRef } from './views';

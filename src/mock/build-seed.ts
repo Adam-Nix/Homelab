@@ -1,9 +1,9 @@
 import type { AppRef } from '~/api/contract/catalogue';
-import { catalogue } from './catalogue';
-import { addToNotifications } from './group-notification';
+import { catalogue } from '~/rules/catalogue';
+import { addToNotifications } from '~/rules/group-notification';
 import { neighbours } from './neighbours';
 import { people } from './people';
-import { code, createRandom } from './prng';
+import { code, createRandom } from '~/rules/random';
 import type { ItemRecord, PersonRecord, PersonSeed, ReportRecord } from './records';
 import type { CatalogueEntry, State } from './store';
 

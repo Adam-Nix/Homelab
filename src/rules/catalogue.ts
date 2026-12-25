@@ -1,6 +1,13 @@
-import type { CatalogueSeed } from './records';
+import type { CatalogueApp } from '~/api/contract/catalogue';
 
-/** Real self-hosted projects for the sample service. */
+export interface CatalogueSeed extends Omit<CatalogueApp, 'id'> {
+  description: string;
+  officialUrl: string;
+  /** Slugs of apps that do a similar job. */
+  similar: string[];
+}
+
+/** Real self-hosted projects. Both services start with these. */
 export const catalogue: CatalogueSeed[] = [
   {
     slug: 'jellyfin',

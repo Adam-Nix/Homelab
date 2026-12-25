@@ -1,11 +1,17 @@
-/** For tests: the real HTTP client talking to the mock, with a small cookie jar. */
+/** For tests: the real HTTP client talking to a service, with a small cookie jar. */
 import type { ApiClient } from '~/api/client';
 import { createHttpClient } from '~/api/http-client';
 import { answerFromMock } from './service.server';
 
 export const ORIGIN = 'http://rack.test';
 
-export function browser(extraHeaders: Record<string, string> = {}) {
+export interface ServiceUnderTest {
+  answer: (request: Request) => Promise<Response>;
+  /** The path of the last sign-in link sent to this address, if any. */
+  linkFor: (email: string) => Promise<string | null>;
+}
+
+export function browserFor({ answer, linkFor }: ServiceUnderTest, extraHeaders: Record<string, string> = {}) {
   const cookies = new Map<string, string>();
   let csrf = '';
   const replies: Response[] = [];
@@ -14,7 +20,7 @@ export function browser(extraHeaders: Record<string, string> = {}) {
     if (cookies.size > 0) {
       request.headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
     }
-    const response = await answerFromMock(request);
+    const response = await answer(request);
     for (const header of response.headers.getSetCookie()) {
       const [pair = ''] = header.split(';');
       const [name = '', value = ''] = pair.split('=');
@@ -41,8 +47,7 @@ export function browser(extraHeaders: Record<string, string> = {}) {
   }
 
   async function outbox(email: string) {
-    const response = await raw(`/v1/mock/outbox?email=${encodeURIComponent(email)}`);
-    const { link } = (await response.json()) as { link: string | null };
+    const link = await linkFor(email);
     return link === null ? null : new URL(link, ORIGIN).searchParams.get('token');
   }
 
@@ -84,3 +89,13 @@ export function browser(extraHeaders: Record<string, string> = {}) {
     setCsrf: (token: string) => (csrf = token),
   };
 }
+
+export const mock: ServiceUnderTest = {
+  answer: answerFromMock,
+  async linkFor(email) {
+    const address = `${ORIGIN}/v1/mock/outbox?email=${encodeURIComponent(email)}`;
+    return ((await (await answerFromMock(new Request(address))).json()) as { link: string | null }).link;
+  },
+};
+
+export const browser = (extraHeaders?: Record<string, string>) => browserFor(mock, extraHeaders);

@@ -1,14 +1,13 @@
 import type { AddItem } from '~/api/contract/racks';
-import { Cable } from '~/api/contract/catalogue';
 import type { AppRef } from '~/api/contract/catalogue';
 import { canSee } from './access';
 import { notify } from './notify';
-import { invalidField, taken } from './problems';
-import { token } from './prng';
+import { invalidField, taken } from '~/rules/problems';
+import { token } from '~/rules/random';
 import type { ItemRecord, PersonRecord } from './records';
-import { screen } from './screen';
+import { screen } from '~/rules/screen';
 import { store } from './store';
-import { fold } from './views';
+import { cableFor, fold } from '~/rules/text';
 
 /** Marks the rack as changed, which gives it a new ETag. */
 export function touch(person: PersonRecord): void {
@@ -26,12 +25,6 @@ export function screenItem(input: AddItem, prefix = ''): void {
     input.acceptPrivacyWarning,
   );
 }
-
-const cableFor = (name: string) => {
-  let hash = 0;
-  for (const char of fold(name)) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
-  return Cable.options[hash % Cable.options.length] ?? 'grey';
-};
 
 /**
  * The app with this id, if `me` may point at it: a catalogue app, or one they typed in. Another

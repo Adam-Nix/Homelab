@@ -1,0 +1,534 @@
+import { type Endpoint, endpoints } from '~/api/contract/endpoints';
+import { ORIGIN, browserFor } from '~/mock/test-browser';
+import { refusal } from '../tests/service/cases';
+import { admin } from './admin';
+import { direct } from './db';
+import { countRacks } from './figures';
+import { clean, runJobs } from './jobs';
+import { lastWeek } from './roundup';
+import { routes } from './routes';
+import { authenticator } from './testing/authenticator';
+import { startService } from './testing/database';
+
+const { service, services, pool, run, list, outbox, pushed, reset, stop } = await startService();
+const browser = (headers?: Record<string, string>) => browserFor(service, headers);
+type Browser = ReturnType<typeof browser>;
+
+beforeEach(() => reset(['signIns']));
+afterEach(() => vi.useRealTimers());
+afterAll(stop);
+
+const DAY = 86_400_000;
+
+describe('the table of operations', () => {
+  it('has exactly one handler for every operation', () => {
+    expect(routes.map((route) => route.operation).sort()).toEqual(Object.keys(endpoints).sort());
+  });
+
+  const all = Object.entries(endpoints) as [string, Endpoint][];
+  const personal = all.filter(([, one]) => /^\/(me|moderation|reports)\b/.test(one.path));
+  it.each(personal)('%s asks a visitor to sign in', async (_, { method, path }) => {
+    const address = `${ORIGIN}/v1${path.replace(/:\w+/g, 'some-thing')}`;
+    const request = new Request(address, { method, ...(method === 'GET' ? {} : { body: '{}' }) });
+    expect((await service.answer(request)).status).toBe(401);
+  });
+
+  it('keeps members out of moderation', async () => {
+    const me = browser();
+    await me.seeded('ada');
+    const [report = ''] = await list('select id from reports');
+    const decide = me.api.decideReport({ params: { id: report }, body: { action: 'hide-rack' } });
+    expect((await refusal(decide)).status).toBe(403);
+    expect(await list(`select id from reports where status <> 'open'`)).toEqual([]);
+  });
+});
+
+describe('somebody else’s things', () => {
+  it('cannot be changed by naming them', async () => {
+    const [owner, other] = [browser(), browser()];
+    await owner.join('owner');
+    await other.join('other');
+    await owner.add('jellyfin');
+    const rack = await owner.add('immich');
+    const [item, gone] = rack.data.items;
+    const id = item?.id ?? '';
+    const removed = await owner.api.removeItem({ params: { id: gone?.id ?? '' }, ifMatch: rack.etag ?? '' });
+    const stopped = removed.data.stopped[0]?.id ?? '';
+    await owner.api.addWant({ body: { appId: 'app_forgejo' } });
+    const want = (await owner.api.listWants()).data.items[0]?.id ?? '';
+    const before = (await owner.api.exportAccount()).data;
+
+    const ifMatch = await other.etag();
+    const tries = [
+      () => other.api.editItem({ params: { id }, body: { note: 'Not mine.' }, ifMatch }),
+      () => other.api.removeItem({ params: { id }, ifMatch }),
+      () => other.api.editStopped({ params: { id: stopped }, body: { reason: 'other' }, ifMatch }),
+      () => other.api.restoreStopped({ params: { id: stopped }, ifMatch }),
+      () => other.api.deleteStopped({ params: { id: stopped }, ifMatch }),
+      () => other.api.removeWant({ params: { id: want } }),
+      () => other.api.installWant({ params: { id: want } }),
+    ];
+    for (const attempt of tries) expect((await refusal(attempt())).status).toBe(404);
+    const order = other.api.reorderItems({ body: { itemIds: [id] }, ifMatch });
+    expect((await refusal(order)).status).toBe(422);
+    const after = (await owner.api.exportAccount()).data;
+    expect({ ...after, exportedAt: '' }).toEqual({ ...before, exportedAt: '' });
+  });
+});
+
+describe('two changes at once', () => {
+  it('lets only one of two edits of the same version through', async () => {
+    const me = browser();
+    await me.join('hasty');
+    const ifMatch = await me.etag();
+    const apps = ['app_jellyfin', 'app_immich', 'app_forgejo', 'app_kopia'];
+    const replies = await Promise.allSettled(
+      apps.map((appId) => me.api.addItem({ body: { appId }, ifMatch })),
+    );
+    expect(replies.filter((one) => one.status === 'fulfilled')).toHaveLength(1);
+    for (const one of replies) {
+      if (one.status === 'rejected') expect(one.reason).toMatchObject({ status: 412 });
+    }
+    expect((await me.api.getMyRack()).data.items).toHaveLength(1);
+  });
+
+  it('does a repeated request once, even when both arrive together', async () => {
+    const me = browser();
+    await me.join('doubled');
+    const ifMatch = await me.etag();
+    const add = () =>
+      me.api.addItem({ body: { appId: 'app_jellyfin' }, ifMatch }, { idempotencyKey: 'the-same' });
+    const [first, second] = await Promise.all([add(), add()]);
+    expect(second).toEqual(first);
+  });
+
+  it('gives a handle to one of two people', async () => {
+    const tokens: string[] = [];
+    const people = [browser(), browser()];
+    for (const [index, one] of people.entries()) {
+      const email = `rival${index}@new.test`;
+      const signUp = { handle: 'wanted', displayName: 'Wanted' };
+      await one.api.sendEmailLink({ body: { email, signUp } });
+      tokens.push((await one.outbox(email)) ?? '');
+    }
+    const replies = await Promise.allSettled(
+      people.map((one, index) => one.api.openEmailLink({ body: { token: tokens[index] ?? '' } })),
+    );
+    expect(replies.map((one) => one.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await list(`select email from people where handle = 'wanted'`)).toHaveLength(1);
+  });
+
+  it('survives people following and blocking each other all at once', async () => {
+    const [a, b] = [browser(), browser()];
+    await a.join('here');
+    await b.join('there');
+    const work = Array.from({ length: 6 }, () => [
+      a.api.followPerson({ params: { handle: 'there' } }),
+      b.api.followPerson({ params: { handle: 'here' } }),
+      a.api.blockPerson({ params: { handle: 'there' } }),
+      a.api.unblockPerson({ params: { handle: 'there' } }),
+    ]);
+    for (const reply of await Promise.allSettled(work.flat())) {
+      // Following somebody who has just blocked you is refused. Nothing breaks.
+      if (reply.status === 'rejected') expect((reply.reason as { status: number }).status).toBeLessThan(500);
+    }
+  });
+});
+
+describe('passkeys', () => {
+  async function register(me: Browser, handle: string, device = authenticator(ORIGIN)) {
+    const { data } = await me.api.passkeyRegisterOptions({ body: { handle, displayName: handle } });
+    const credential = device.create(data.publicKey.challenge);
+    const reply = await me.api.passkeyRegister({ body: { challengeId: data.challengeId, credential } });
+    me.setCsrf(reply.data.session.csrfToken);
+    return { device, reply, used: { challengeId: data.challengeId, credential } };
+  }
+
+  it('make an account and sign in to it', async () => {
+    const me = browser();
+    const { device, reply, used } = await register(me, 'keyed');
+    expect(reply.data).toMatchObject({ isNew: true, session: { person: { handle: 'keyed' } } });
+    expect((await me.api.getSettings()).data).toMatchObject({ passkeys: 1, email: null });
+    // The same answer again is worth nothing.
+    expect((await refusal(browser().api.passkeyRegister({ body: used }))).status).toBe(422);
+
+    const later = browser();
+    const { data } = await later.api.passkeySignInOptions();
+    const credential = device.use(data.publicKey.challenge);
+    const body = { challengeId: data.challengeId, credential };
+    expect((await later.api.passkeySignIn({ body })).data.session.person?.handle).toBe('keyed');
+    expect((await refusal(browser().api.passkeySignIn({ body }))).status).toBe(422);
+  });
+
+  it('are refused with a wrong signature, from another site, or for another challenge', async () => {
+    const { device } = await register(browser(), 'keyed');
+    const attempts = [
+      (challenge: unknown) => device.use(challenge, { forged: true }),
+      (challenge: unknown) => device.use(challenge, { from: 'https://evil.test' }),
+      () => device.use('c29tZXRoaW5nLWVsc2U'),
+    ];
+    for (const attempt of attempts) {
+      const me = browser();
+      const { data } = await me.api.passkeySignInOptions();
+      const answer = { challengeId: data.challengeId, credential: attempt(data.publicKey.challenge) };
+      expect((await refusal(me.api.passkeySignIn({ body: answer }))).status).toBe(422);
+      // A failed try uses the challenge up as well.
+      const right = { ...answer, credential: device.use(data.publicKey.challenge) };
+      expect((await refusal(me.api.passkeySignIn({ body: right }))).status).toBe(422);
+    }
+    expect(await list('select id from passkey_challenges')).toEqual([]);
+  });
+
+  it('can be added to an account by whoever is signed in to it, and by nobody else', async () => {
+    const me = browser();
+    await me.join('mailed');
+    const { reply } = await register(me, 'mailed');
+    expect(reply.data.isNew).toBe(false);
+    expect((await me.api.getSettings()).data).toMatchObject({ passkeys: 1, email: 'mailed@new.test' });
+    expect((await refusal(register(browser(), 'mailed'))).status).toBe(409);
+  });
+
+  it('run out after five minutes', async () => {
+    const { device } = await register(browser(), 'keyed');
+    const me = browser();
+    const { data } = await me.api.passkeySignInOptions();
+    vi.useFakeTimers({ now: Date.now() + 6 * 60_000, toFake: ['Date'] });
+    const body = { challengeId: data.challengeId, credential: device.use(data.publicKey.challenge) };
+    expect((await refusal(me.api.passkeySignIn({ body }))).status).toBe(422);
+  });
+});
+
+describe('what is stored', () => {
+  it('holds no link or session anyone could use', async () => {
+    const me = browser();
+    const asked = browser();
+    await me.join('careful');
+    await asked.api.sendEmailLink({ body: { email: 'careful@new.test' } });
+    const secrets = [me.cookies.get('hl_session') ?? '', (await asked.outbox('careful@new.test')) ?? ''];
+    const stored = [
+      ...(await list('select row_to_json(s)::text from sessions s')),
+      ...(await list('select row_to_json(e)::text from email_links e')),
+    ].join('\n');
+    for (const secret of secrets) {
+      expect(secret.length).toBeGreaterThan(40);
+      expect(stored).not.toContain(secret);
+      expect(stored).not.toContain(Buffer.from(secret).toString('hex'));
+    }
+  });
+
+  it('is gone with the account, apart from the handle', async () => {
+    const me = browser();
+    await me.join('leaver');
+    await me.add('jellyfin', { note: 'Words of the leaver.' });
+    await me.api.addItem({
+      body: { custom: { name: 'Leaver box', category: 'other' } },
+      ifMatch: await me.etag(),
+    });
+    await me.api.followPerson({ params: { handle: 'ada' } });
+    await me.api.createReport({ body: { handle: 'ada', reason: 'spam', detail: 'Told by the leaver.' } });
+    const [id = ''] = await list(`select id from people where handle = 'leaver'`);
+    await me.api.deleteAccount({ body: { confirmHandle: 'leaver' } });
+    const tables = await list(
+      `select tablename from pg_tables where schemaname = 'public' and tablename not in ('retired_handles', 'migrations')`,
+    );
+    const rows = [];
+    for (const table of tables) rows.push(...(await list(`select row_to_json(t)::text from ${table} t`)));
+    const left = rows.filter(
+      (row) => row.includes(id) || /leaver box|words of the leaver|leaver@/i.test(row),
+    );
+    expect(left).toEqual([]);
+    expect(await list('select handle from retired_handles')).toEqual(['leaver']);
+  });
+
+  it('refuses a character the database cannot hold, instead of breaking', async () => {
+    const me = browser();
+    await me.join('odd');
+    const bad = me.api.editSettings({ body: { bio: 'a\0b' } });
+    expect((await refusal(bad)).status).toBe(400);
+    expect((await browser().raw('/v1/racks?q=%00')).status).toBe(400);
+    expect((await browser().raw('/v1/racks/%E0%A4%A')).status).toBe(404);
+  });
+
+  it('finds what was looked for, with nothing in it read as a pattern', async () => {
+    const { api } = browser();
+    const found = async (q: string) => (await api.exploreRacks({ query: { q } })).data.items.length;
+    expect(await found('ada')).toBeGreaterThan(0);
+    for (const q of ['%', '_', '\\', `' or 1=1 --`]) expect(await found(q)).toBe(0);
+  });
+});
+
+describe('figures', () => {
+  it('move once a night and not when somebody changes their rack', async () => {
+    const { api } = browser();
+    const racks = async () => (await api.getApp({ params: { slug: 'jellyfin' } })).data.racks;
+    const before = await racks();
+    const me = browser();
+    await me.join('counted');
+    await me.add('jellyfin');
+    expect(await racks()).toEqual(before);
+    await countRacks(pool);
+    if (before.status !== 'ok') throw new Error('The sample has plenty of them.');
+    expect(await racks()).toMatchObject({ status: 'ok', value: before.value + 1 });
+  });
+
+  it('are withheld below the minimum, and leave out what only one or two do', async () => {
+    const { api } = browser();
+    await run(
+      `delete from people where id in (select id from people where handle <> 'ada' order by id offset 30)`,
+    );
+    await countRacks(pool);
+    const [least = ''] = await list(`select a.slug from apps a join counted_items i on i.app_id = a.id
+      group by a.slug having count(*) < 20 order by count(*) desc, a.slug limit 1`);
+    const { data: rare } = await api.getApp({ params: { slug: least } });
+    expect(rare.racks).toEqual({ status: 'not-enough-data', minimum: 20 });
+    expect(rare.oftenWith).toEqual({ status: 'not-enough-data', minimum: 20 });
+
+    // Twenty people run this, all with one other app but for two with a third.
+    await run('delete from people');
+    for (let index = 0; index < 20; index += 1) {
+      const person = browser();
+      await person.join(`p${index}x`);
+      const items = [{ appId: 'app_jellyfin' }, { appId: index < 2 ? 'app_kopia' : 'app_immich' }];
+      await person.api.importItems({ body: { items }, ifMatch: await person.etag() });
+    }
+    await countRacks(pool);
+    const { data } = await api.getApp({ params: { slug: 'jellyfin' } });
+    if (data.oftenWith.status !== 'ok') throw new Error('Twenty is enough.');
+    expect(data.oftenWith).toMatchObject({ basis: 20, items: [{ app: { slug: 'immich' }, racks: 18 }] });
+    expect(data.oftenWith.items).toHaveLength(1);
+  });
+
+  it('never name an app somebody typed in', async () => {
+    const me = browser();
+    await me.join('typist');
+    await me.api.addItem({
+      body: { custom: { name: 'Secret box', category: 'other' } },
+      ifMatch: await me.etag(),
+    });
+    await countRacks(pool);
+    expect(await list(`select app_id from counted_items where app_id like 'own_%'`)).toEqual([]);
+  });
+
+  it('count public racks alone', async () => {
+    await run(`update people set visibility = 'private' where handle = 'ada'`);
+    await run(`update people set hidden_at = now() where handle = 'bo'`);
+    await countRacks(pool);
+    const counted = await list(`select p.handle from counted_racks r join people p on p.id = r.person_id`);
+    expect(counted).not.toContain('ada');
+    expect(counted).not.toContain('bo');
+  });
+});
+
+describe('the week', () => {
+  it.each([
+    ['2026-01-05T00:00:00Z', '2025-12-29', '2026-01-05'],
+    ['2026-01-11T23:59:00Z', '2025-12-29', '2026-01-05'],
+    ['2026-01-07T12:00:00Z', '2025-12-29', '2026-01-05'],
+  ])('at %s is the last whole one', (now, from, until) => {
+    const week = lastWeek(new Date(now));
+    expect([week.from, week.until].map((one) => one.toISOString().slice(0, 10))).toEqual([from, until]);
+  });
+});
+
+describe('regular jobs', () => {
+  // A Monday, at nine in the morning.
+  const monday = new Date('2030-01-07T09:00:00Z');
+  const jobs = (now: Date) => runJobs({ ...services, site: ORIGIN }, now);
+
+  it('send the roundup once, only to those who asked, and name nobody who is hidden', async () => {
+    const [reader, quiet, friend, shy] = [browser(), browser(), browser(), browser()];
+    vi.useFakeTimers({ now: new Date('2030-01-03T10:00:00Z'), toFake: ['Date'] });
+    await reader.join('reader');
+    await quiet.join('quiet');
+    await friend.join('friend');
+    await shy.join('shy');
+    for (const one of [friend, shy]) await one.add('jellyfin');
+    for (const one of [reader, quiet]) {
+      await one.api.followPerson({ params: { handle: 'friend' } });
+      await one.api.followPerson({ params: { handle: 'shy' } });
+    }
+    await reader.api.editSettings({ body: { notifications: { weeklyRoundupEmail: true } } });
+    await shy.api.editRack({ body: { visibility: 'private' }, ifMatch: await shy.etag() });
+    outbox.messages.length = 0;
+
+    await jobs(new Date('2030-01-07T05:00:00Z'));
+    expect(outbox.messages).toEqual([]);
+    await jobs(monday);
+    await jobs(new Date(monday.getTime() + 60_000));
+    expect(outbox.messages.map((one) => one.to)).toEqual(['reader@new.test']);
+    const { text = '' } = outbox.messages[0] ?? {};
+    expect(text).toContain('Person friend (@friend): added Jellyfin');
+    expect(text).toContain(`${ORIGIN}/settings`);
+    expect(text).not.toContain('shy');
+  });
+
+  it('remove what has run out and keep the rest', async () => {
+    const me = browser();
+    await me.join('stayer');
+    await me.api.addWant({ body: { appId: 'app_jellyfin' } });
+    await browser().api.passkeySignInOptions();
+    await browser().api.sendEmailLink({ body: { email: 'stayer@new.test' } });
+    const custom = { name: 'Shed Monitor', category: 'other' as const };
+    const added = await me.api.addItem({ body: { custom }, ifMatch: await me.etag() });
+    const removed = await me.api.removeItem({
+      params: { id: added.data.items[0]?.id ?? '' },
+      ifMatch: added.etag ?? '',
+    });
+    await run(
+      `update reports set detail = 'Old words.', status = 'dismissed', decided_at = now() - interval '91 days'`,
+    );
+    const count = async (table: string) => (await list(`select 1 from ${table}`)).length;
+
+    await clean(pool, new Date());
+    expect(await count('sessions')).toBe(1);
+    expect(await count('email_links')).toBe(1);
+    expect(await count(`apps where created_by is not null`)).toBe(1);
+    expect(await count(`reports where detail <> ''`)).toBe(0);
+
+    await me.api.deleteStopped({
+      params: { id: removed.data.stopped[0]?.id ?? '' },
+      ifMatch: removed.etag ?? '',
+    });
+    await clean(pool, new Date(Date.now() + 31 * DAY));
+    for (const table of ['sessions', 'email_links', 'passkey_challenges', 'replies']) {
+      expect(await count(table), table).toBe(0);
+    }
+    expect(await count(`apps where created_by is not null`)).toBe(0);
+    expect(await count(`people where handle = 'stayer'`)).toBe(1);
+  });
+
+  it('are tried again after a fault', async () => {
+    const broken = { ...services, site: ORIGIN };
+    const spy = vi.spyOn(services.limiter, 'sweep').mockImplementationOnce(() => {
+      throw new Error('Something broke.');
+    });
+    await expect(runJobs(broken, monday)).rejects.toThrow('Something broke.');
+    await runJobs(broken, monday);
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await list(`select done_for from jobs where name = 'count'`)).toEqual(['2030-01-07']);
+  });
+});
+
+describe('push messages', () => {
+  const keys = { p256dh: 'key', auth: 'auth' };
+
+  it('go to browser makers and nowhere else', async () => {
+    const me = browser();
+    await me.join('pushed');
+    const subscribe = (endpoint: string) => me.api.subscribePush({ body: { endpoint, keys } });
+    for (const endpoint of [
+      'https://192.168.1.1/admin',
+      'https://nas.local/',
+      'https://fcm.googleapis.com.evil.test/x',
+      'https://evil.test/fcm.googleapis.com',
+      'https://fcm.googleapis.com:8443/x',
+      'https://notify.windows.com.evil.test/',
+    ]) {
+      expect((await refusal(subscribe(endpoint))).status, endpoint).toBe(422);
+    }
+    const { id } = (await subscribe('https://fcm.googleapis.com/fcm/send/abc')).data;
+    expect((await subscribe('https://fcm.googleapis.com/fcm/send/abc')).data.id).toBe(id);
+    await subscribe('https://web.push.apple.com/abc');
+
+    const next = browser();
+    await next.join('nextuser');
+    const taken = await next.api.subscribePush({
+      body: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys },
+    });
+    // The browser is theirs now, and its old owner can no longer end it.
+    expect(taken.data.id).not.toBe(id);
+    expect((await refusal(me.api.unsubscribePush({ params: { id } }))).status).toBe(404);
+  });
+
+  it('are sent for what a person wants to hear, after it has happened', async () => {
+    const [me, fan] = [browser(), browser()];
+    await me.join('popular');
+    await fan.join('fan');
+    await fan.api.followPerson({ params: { handle: 'popular' } });
+    expect(pushed.map((one) => one.kind)).toEqual(['followed']);
+    await me.api.editSettings({ body: { notifications: { followed: false } } });
+    const another = browser();
+    await another.join('another');
+    await another.api.followPerson({ params: { handle: 'popular' } });
+    expect(pushed).toHaveLength(1);
+  });
+});
+
+describe('the owner’s commands', () => {
+  const config = { port: 0, origins: [ORIGIN], databaseUrl: '', mail: null };
+  const command = (...args: string[]) => admin(direct(pool), config, args);
+  const tokenIn = (text: string) => /token=([\w-]+)/.exec(text)?.[1] ?? '';
+
+  it('make a link for someone who is joining, and for someone who has', async () => {
+    const me = browser();
+    const signUp = { handle: 'homely', displayName: 'Homely' };
+    await me.api.sendEmailLink({ body: { email: 'Home@new.test', signUp } });
+    const joined = await me.api.openEmailLink({
+      body: { token: tokenIn(await command('link', 'home@NEW.test')) },
+    });
+    expect(joined.data).toMatchObject({ isNew: true, session: { person: { handle: 'homely' } } });
+    const back = await browser().api.openEmailLink({
+      body: { token: tokenIn(await command('link', 'home@new.test')) },
+    });
+    expect(back.data.isNew).toBe(false);
+    expect(await command('link', 'stranger@new.test')).toMatch(/Nobody with that address/);
+  });
+
+  it('choose moderators and show a hidden rack again', async () => {
+    const me = browser();
+    await me.join('helper');
+    expect((await refusal(me.api.listReports())).status).toBe(403);
+    await command('moderator', '@helper');
+    expect((await me.api.listReports()).data.items.length).toBeGreaterThan(0);
+    await command('member', 'helper');
+    expect((await refusal(me.api.listReports())).status).toBe(403);
+
+    await service.hideRack('bo');
+    const look = () => browser().api.getRack({ params: { handle: 'bo' } });
+    expect((await refusal(look())).status).toBe(404);
+    await command('unhide', 'bo');
+    expect((await look()).data.owner.handle).toBe('bo');
+    expect(await command('unhide', 'nobody')).toBe('Nobody has that handle.');
+    expect(await command()).toContain('link <e-mail address>');
+  });
+});
+
+describe('limits', () => {
+  it('count visitors apart', async () => {
+    await reset();
+    const check = (address: string) =>
+      browser({ 'X-Forwarded-For': address }).api.checkHandle({ params: { handle: 'someone' } });
+    for (let index = 0; index < 60; index += 1) await check('10.0.0.1');
+    expect((await refusal(check('10.0.0.1'))).status).toBe(429);
+    await expect(check('10.0.0.2')).resolves.toBeDefined();
+  });
+
+  it('stop one person changing things without end', async () => {
+    const me = browser();
+    await me.join('busy');
+    const follow = () => me.api.followApp({ params: { slug: 'jellyfin' } });
+    for (let index = 0; index < 120; index += 1) await follow();
+    expect((await refusal(follow())).status).toBe(429);
+  });
+});
+
+describe('the log', () => {
+  it('has the operation and never the handle, address, note or link', async () => {
+    const lines: string[] = [];
+    const keep = (...parts: unknown[]) => void lines.push(parts.join(' '));
+    const spies = (['log', 'warn', 'error'] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation(keep),
+    );
+    const me = browser();
+    await me.join('private-person');
+    await me.add('jellyfin', { note: 'Kept in the attic.' });
+    await me.api.getRack({ params: { handle: 'private-person' }, query: { key: 'sesame' } });
+    await me.api.exploreRacks({ query: { q: 'curious' } });
+    await refusal(me.api.getRack({ params: { handle: 'nobody-here' } }));
+    for (const spy of spies) spy.mockRestore();
+    const log = lines.join('\n');
+    expect(log).toMatch(/^GET getRack 200 \d+ms$/m);
+    expect(log).toMatch(/^GET getRack 404 \d+ms [A-Z0-9]{8}$/m);
+    expect(log).not.toMatch(/private-person|new\.test|attic|sesame|curious|nobody-here|token/);
+  });
+});

@@ -29,7 +29,7 @@ jobs:
           echo "$runs"
           passed() { grep -cE "^$1: success$" <<< "$runs" || true; }
           if grep -qv ': success$' <<< "$runs" ||
-            [ "$(passed check)" != 1 ] || [ "$(passed windows)" != 1 ] || [ "$(passed 'browsers .*')" != 9 ]; then
+            [ "$(passed check)" != 1 ] || [ "$(passed windows)" != 1 ] || [ "$(passed service)" != 1 ] || [ "$(passed 'browsers .*')" != 9 ]; then
             echo "::error::Not every check of this commit has passed"
             exit 1
           fi
@@ -37,6 +37,7 @@ jobs:
         run: docker build --tag "$IMAGE:latest" --tag "$IMAGE:$GITHUB_SHA" .
       - name: Start it and wait until it is healthy
         run: |
+          # The site alone, in practice mode. The checks above have tried it with its service and database.
           docker run --detach --name trial --read-only --cap-drop ALL "$IMAGE:latest"
           for _ in $(seq 30); do
             state=$(docker inspect --format '{{.State.Health.Status}}' trial)

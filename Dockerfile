@@ -16,6 +16,7 @@ COPY --from=build /app/build ./build
 COPY --from=build /app/server ./server
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+# The service waits this long for a database that is still starting.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=90s --start-interval=2s \
   CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" || exit 1
 CMD ["node", "server/index.ts"]

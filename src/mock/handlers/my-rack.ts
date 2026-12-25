@@ -1,10 +1,10 @@
 import type { Finish, HardwareInput } from '~/api/contract/racks';
-import { notFound, invalidField, notAllowed, taken } from '../problems';
-import { token } from '../prng';
+import { notFound, invalidField, notAllowed, taken } from '~/rules/problems';
+import { token } from '~/rules/random';
 import type { PersonRecord } from '../records';
 import { addItem, importItems, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
-import { screen } from '../screen';
+import { screen } from '~/rules/screen';
 import { store } from '../store';
 import { myRackView } from '../views';
 

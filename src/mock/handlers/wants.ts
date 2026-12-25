@@ -1,5 +1,5 @@
-import { notFound, taken, invalidField } from '../problems';
-import { token } from '../prng';
+import { notFound, taken, invalidField } from '~/rules/problems';
+import { token } from '~/rules/random';
 import type { PersonRecord } from '../records';
 import { creditable, putOnTop, touch, usableApp } from '../rack-edits';
 import { on } from '../router';

@@ -9,8 +9,8 @@ import type {
   StoppedItem,
 } from '~/api/contract/racks';
 import { canSee } from './access';
-import { sizeOf } from './figures';
-import { badRequest, notFound } from './problems';
+import { sizeOf } from '~/rules/figures';
+import { notFound } from '~/rules/problems';
 import type { ItemRecord, PersonRecord, StoppedRecord } from './records';
 import { store } from './store';
 
@@ -135,29 +135,4 @@ export function summaryView(owner: PersonRecord, viewer: PersonRecord | null): R
         : 0,
     updatedAt: rack.updatedAt,
   };
-}
-
-/** Lower-cases and strips accents, for searching. */
-export const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-
-export function paginate<T>(all: T[], query: { cursor?: string | undefined; limit?: number | undefined }) {
-  const start = query.cursor === undefined ? 0 : offsetOf(query.cursor);
-  const end = start + (query.limit ?? 20);
-  return {
-    items: all.slice(start, end),
-    nextCursor: end < all.length ? Buffer.from(JSON.stringify({ o: end })).toString('base64url') : null,
-  };
-}
-
-function offsetOf(cursor: string): number {
-  try {
-    const value: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (typeof value === 'object' && value !== null && 'o' in value) {
-      const offset = value.o;
-      if (typeof offset === 'number' && Number.isSafeInteger(offset) && offset >= 0) return offset;
-    }
-  } catch {
-    // Falls through to the refusal below.
-  }
-  throw badRequest('cursor', 'Start again from the first page.');
 }
