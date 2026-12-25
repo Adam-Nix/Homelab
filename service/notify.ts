@@ -16,24 +16,26 @@ export async function notify(
   appId: string | null = null,
 ): Promise<void> {
   if (to === from.id) return;
-  const wanted = await first(
+  const wanted = await first<{ visible: boolean }>(
     db,
-    `select 1 from people p where p.id = $1 and (p.notify ->> $2)::boolean
+    `select may_see($1, (select f from people f where f.id = $3)) as visible from people p where p.id = $1 and (p.notify ->> $2)::boolean
        and not exists (select 1 from hidden_people h where h.person_id = p.id and h.other_id = $3)`,
     [to, kind, from.id],
   );
   if (!wanted) return;
   // Doing it again within the week only moves it to now.
-  await db.rows(
+  const again = await first(
+    db,
     `delete from notifications where person_id = $1 and kind = $2 and actor_id = $3
-       and app_id is not distinct from $4 and at > $5`,
+       and app_id is not distinct from $4 and at > $5 returning id`,
     [to, kind, from.id, appId, new Date(now.getTime() - 7 * 86_400_000)],
   );
   await db.rows(
     'insert into notifications (id, person_id, kind, actor_id, app_id, at) values ($1, $2, $3, $4, $5, $6)',
     [`ntf_${token(12)}`, to, kind, from.id, appId, now],
   );
-  after(() => push.tell(to, kind));
+  // A device only buzzes for something new, from somebody they could then look up, block or mute.
+  if (wanted.visible && !again) after(() => push.tell(to, kind));
 }
 
 interface Row {

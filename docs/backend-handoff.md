@@ -48,11 +48,12 @@ npm start
 
 `node build/service/admin.js` followed by one of these:
 
-| Command                                    | What it does                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `link <e-mail address>`                    | Prints a sign-in link, for when there is no mail server. To join, fill in the sign-up form first |
-| `moderator <handle>` and `member <handle>` | Lets somebody work through the reports, or takes that away                                       |
-| `unhide <handle>`                          | Shows a rack that a moderator has hidden                                                         |
+| Command                                    | What it does                                                                                               |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `link <e-mail address>`                    | Prints a sign-in link, for when there is no mail server. To join, fill in the sign-up form first           |
+| `moderator <handle>` and `member <handle>` | Lets somebody work through the reports, or takes that away                                                 |
+| `sign-out <handle>`                        | Ends every session somebody has and removes their passkeys, for an account that somebody else has got into |
+| `unhide <handle>`                          | Shows a rack that a moderator has hidden                                                                   |
 
 ### Its tests
 
@@ -223,11 +224,12 @@ Two more protections for a small community. Racks are counted once a night and n
 
 ## Rate limits
 
-Answers 429 with `Retry-After` and `retryAfterSeconds`. The figures are in `service/limits.ts`. They are counted in memory, which is enough for one service.
+Everything in one IPv6 network (/64) counts as one IP. Answers 429 with `Retry-After` and `retryAfterSeconds`. The figures are in `service/limits.ts`. They are counted in memory, which is enough for one service.
 
 | What                | Limit                                                     |
 | ------------------- | --------------------------------------------------------- |
 | Sign-in links       | 5 an hour per address, 20 an hour per IP                  |
+| Joining by e-mail   | 100 links an hour for everybody together                  |
 | Passkey attempts    | 30 in 10 minutes per IP                                   |
 | Handle checks       | 60 a minute per IP                                        |
 | Reports             | 5 an hour per person (the practice service does this one) |

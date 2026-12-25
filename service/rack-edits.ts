@@ -121,9 +121,14 @@ export async function putOnTop(
 /** As many as anybody could mean, and few enough to draw. */
 const MOST = 500;
 
-const checkRoom = (count: number) => {
+const refuseBeyond = (count: number) => {
   if (count > MOST) throw invalidField('appId', `A rack holds ${MOST} apps at most.`);
 };
+
+/** Refuses when there is no room for one more. */
+export async function checkRoom(db: Db, me: Person): Promise<void> {
+  refuseBeyond((await contents(db, me)).ids.size + 1);
+}
 
 export async function addItem(change: RackChange, input: AddItem): Promise<void> {
   screenItem(input);
@@ -131,7 +136,7 @@ export async function addItem(change: RackChange, input: AddItem): Promise<void>
   const inRack = await contents(db, me);
   const { app, inRack: already } = await resolveApp(change, input, inRack);
   if (already) throw taken('That app is already in your rack.');
-  checkRoom(inRack.ids.size + 1);
+  refuseBeyond(inRack.ids.size + 1);
   await putOnTop(change, app, input.note ?? '', input.creditedTo);
   await touch(db, me.id, now);
 }
@@ -150,7 +155,7 @@ export async function importItems(change: RackChange, inputs: AddItem[]): Promis
     seen.add(key);
     fresh.push({ input, app });
   }
-  checkRoom(inRack.ids.size + fresh.length);
+  refuseBeyond(inRack.ids.size + fresh.length);
   // Added from the last to the first, so that the first given ends up on top.
   for (const { input, app } of fresh.reverse())
     await putOnTop(change, app, input.note ?? '', input.creditedTo);

@@ -6,7 +6,7 @@ import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
 import { searchText } from '../accounts';
 import { type Db, first } from '../db';
-import { type Person, personColumns, visiblePerson } from '../people';
+import { type Person, forgetReplies, personColumns, visiblePerson } from '../people';
 import { touch } from '../rack-edits';
 import { on } from '../router';
 
@@ -17,10 +17,12 @@ interface ReportRow extends Omit<Report, 'reportedAt'> {
 
 /** Never who sent it. */
 const reportColumns = `r.id, person_ref(p) as about, r.app_name as "appName",
-  case when r.item_id is null then p.bio else i.note end as text,
+  case when r.item_id is null then p.bio
+       else coalesce(i.note, nullif(s.note, ''), s.old_note) end as text,
   r.reason, r.detail, r.reported_at as "reportedAt", r.status
   from reports r join people p on p.id = r.about
-  left join rack_items i on i.id = r.item_id and i.person_id = r.about`;
+  left join rack_items i on i.id = r.item_id and i.person_id = r.about
+  left join stopped_items s on s.old_id = r.item_id and s.person_id = r.about`;
 
 const reportView = (row: ReportRow): Report => ({ ...row, reportedAt: row.reportedAt.toISOString() });
 
@@ -33,7 +35,11 @@ async function clearText(db: Db, person: Person, itemId: string | null, now: Dat
   } else {
     const cleared = await first(
       db,
-      `update rack_items set note = '' where id = $1 and person_id = $2 returning id`,
+      // Taken out of the rack, an app keeps its note for undo and can have another, which is public.
+      `with running as (update rack_items set note = '' where id = $1 and person_id = $2 returning id),
+            stopped as (update stopped_items set note = '', old_note = ''
+                         where old_id = $1 and person_id = $2 returning id)
+       select id from running union all select id from stopped`,
       [itemId, person.id],
     );
     if (!cleared) throw taken('The app has left the rack, and its note went with it.');
@@ -47,7 +53,9 @@ export const moderationRoutes = [
     const item = body.itemId
       ? await first<{ name: string }>(
           db,
-          'select a.name from rack_items i join apps a on a.id = i.app_id where i.id = $1 and i.person_id = $2',
+          `select a.name from apps a where a.id in (
+             select app_id from rack_items where id = $1 and person_id = $2
+             union all select app_id from stopped_items where old_id = $1 and person_id = $2)`,
           [body.itemId, about.id],
         )
       : null;
@@ -107,6 +115,7 @@ export const moderationRoutes = [
         'update people set hidden_at = coalesce(hidden_at, $2), version = version + 1 where id = $1',
         [person.id, now],
       );
+      await forgetReplies(db, person);
     }
     const status = body.action === 'dismiss' ? 'dismissed' : 'actioned';
     await db.rows(

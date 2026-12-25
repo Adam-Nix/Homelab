@@ -25,8 +25,20 @@ function sessionToken(request: Request): string | null {
 const forwarded = (request: Request, name: string) =>
   request.headers.get(`X-Forwarded-${name}`)?.split(',')[0]?.trim();
 
-/** The visitor's address as the site's own server saw it. Nothing else can reach this service. */
-export const visitorAddress = (request: Request) => forwarded(request, 'For') ?? 'unknown';
+/** Whoever has one IPv6 address has billions beside it, so those count as one, by their first half. */
+export function networkOf(address: string): string {
+  const old = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
+  if (old || !address.includes(':')) return old ?? address;
+  const [head = '', tail] = address.toLowerCase().split('::');
+  const parts = (text: string) => (text ? text.split(':') : []);
+  const [left, right] = [parts(head), parts(tail ?? '')];
+  const zeros =
+    tail === undefined ? [] : Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0');
+  return `${[...left, ...zeros, ...right].slice(0, 4).join(':')}::`;
+}
+
+/** Where the visitor is, as the site's own server saw it. Nothing else can reach this service. */
+export const visitorAddress = (request: Request) => networkOf(forwarded(request, 'For') ?? 'unknown');
 
 /** Which of the site's own addresses this visitor is using. The first is the usual one. */
 export function siteFor(request: Request, origins: string[]): string {

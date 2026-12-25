@@ -12,6 +12,8 @@ const files = import.meta.glob<string>('./migrations/*.sql', {
 /** Brings the database up to date. Safe to run on every start, and by two services at once. */
 export async function migrate(pool: pg.Pool): Promise<void> {
   await transaction(pool, { readOnly: false }, async (db) => {
+    // Changing a large table may take as long as it takes.
+    await db.rows('set local statement_timeout = 0');
     await db.rows('select pg_advisory_xact_lock(724001)');
     await db.rows(
       'create table if not exists migrations (name text primary key, at timestamptz not null default now())',

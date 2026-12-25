@@ -482,7 +482,12 @@ const failures = [
   { failure: 500, status: 500, title: 'This page didn’t load' },
   { failure: 429, status: 429, title: 'Too many requests at once' },
   { failure: 'malformed', status: 502, title: 'This page didn’t load' },
-  { failure: 'offline', status: 503, title: 'You’re offline' },
+  {
+    failure: 'offline',
+    status: 503,
+    // With the real service it is the site's own server that finds no connection, and not the visitor.
+    title: process.env.E2E_DATABASE_URL ? 'This page didn’t load' : 'You’re offline',
+  },
 ] as const;
 
 const follow = (page: Page) =>

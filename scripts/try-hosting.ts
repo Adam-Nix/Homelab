@@ -42,7 +42,21 @@ function useFolder(name: string) {
   writeFileSync(file, text);
 }
 
-const start = () => docker(['up', '--detach', '--wait', '--wait-timeout', '120']);
+async function start() {
+  docker(['up', '--detach', '--wait', '--wait-timeout', '120']);
+  // The first try after a restart can go out on a connection from before it.
+  for (let tries = 1; tries <= 20; tries += 1) {
+    if (
+      await fetch(`${site}/healthz`).then(
+        (reply) => reply.ok,
+        () => false,
+      )
+    )
+      return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error('The site did not answer.');
+}
 
 let cookie = '';
 let csrf = '';
@@ -79,7 +93,7 @@ async function checkRack(when: string) {
 
 try {
   useFolder('first');
-  start();
+  await start();
   const email = 'trial@example.com';
   const { data: asked } = await ask('POST', '/auth/email-links', {
     email,
@@ -101,7 +115,7 @@ try {
   await checkRack('at first');
 
   docker(['restart']);
-  start();
+  await start();
   await checkRack('after a restart');
 
   // The two commands the guide gives for a backup.
@@ -113,10 +127,10 @@ try {
     ['exec', '-T', 'db', 'psql', '-U', 'homelab', '--quiet', '-v', 'ON_ERROR_STOP=1', 'homelab'],
     backup,
   );
-  start();
+  await start();
   await checkRack('in a new database made from a backup');
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(error);
   console.error(docker(['logs', '--no-color', '--tail', '60']));
   process.exitCode = 1;
 } finally {

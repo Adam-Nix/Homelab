@@ -12,27 +12,15 @@ import { describe } from './router';
 const DAY = 86_400_000;
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
-/** True for the first to ask about this job and this time. A restart does not make it happen again. */
-async function claim(db: Db, name: string, doneFor: string): Promise<boolean> {
-  const mine = await first(
-    db,
+/** Does the work unless it was done for this time already. Noted afterwards, so that a stop half-way repeats it. */
+async function once(db: Db, name: string, doneFor: string, work: () => Promise<void>): Promise<void> {
+  if (await first(db, 'select 1 from jobs where name = $1 and done_for = $2', [name, doneFor])) return;
+  await work();
+  await db.rows(
     `insert into jobs (name, done_for) values ($1, $2)
-     on conflict (name) do update set done_for = excluded.done_for where jobs.done_for <> excluded.done_for
-     returning name`,
+     on conflict (name) do update set done_for = excluded.done_for`,
     [name, doneFor],
   );
-  return mine !== undefined;
-}
-
-/** Does the work unless it was done for this time already. One that fails is tried again. */
-async function once(db: Db, name: string, doneFor: string, work: () => Promise<void>): Promise<void> {
-  if (!(await claim(db, name, doneFor))) return;
-  try {
-    await work();
-  } catch (error) {
-    await db.rows(`update jobs set done_for = '' where name = $1`, [name]);
-    throw error;
-  }
 }
 
 /** Removes what has run out, and what the privacy page says is not kept. */
@@ -85,29 +73,44 @@ export function roundupText(roundup: Roundup, site: string): string | null {
   return parts.join('\n\n');
 }
 
-/** Sends last week's roundup to everyone who asked for it and has not had it. */
+/**
+ * Monday from six in the morning, by the clock of the machine or its TZ setting, for a day. The week
+ * itself ends at midnight UTC, which in the far east is later than six.
+ */
+export function roundupIsDue(now: Date): boolean {
+  const { until } = lastWeek(now);
+  const six = new Date(until.getUTCFullYear(), until.getUTCMonth(), until.getUTCDate(), 6);
+  const start = Math.max(six.getTime(), until.getTime());
+  return now.getTime() >= start && now.getTime() < start + DAY;
+}
+
+/** Sends last week's roundup to everyone who asked for it and has not had it. Safe to stop and repeat. */
 export async function sendRoundups(pool: Pool, mailer: Mailer, site: string, now: Date): Promise<void> {
   const week = dayOf(lastWeek(now).from);
   for (;;) {
-    // Marked first: after a fault in between, one missed e-mail is better than the same one twice.
-    const next = await transaction(pool, { readOnly: false }, async (db) => {
-      const person = await first<Person>(
+    // Marked first and by itself. After a fault, one missed e-mail is better than the same one every minute.
+    const person = await transaction(pool, { readOnly: false }, (db) =>
+      first<Person>(
         db,
-        `select ${personColumns} from people p
-          where p.email is not null and (p.notify ->> 'weeklyRoundupEmail')::boolean
-            and p.roundup_week is distinct from $1::date
-          order by p.id limit 1 for no key update skip locked`,
+        `with next as (
+           select id from people
+            where email is not null and (notify ->> 'weeklyRoundupEmail')::boolean
+              and roundup_week is distinct from $1::date
+            order by id limit 1 for no key update skip locked),
+         marked as (update people set roundup_week = $1::date where id in (select id from next))
+         select ${personColumns} from people p where p.id in (select id from next)`,
         [week],
-      );
-      if (!person) return null;
-      await db.rows('update people set roundup_week = $2::date where id = $1', [person.id, week]);
-      return { email: person.email, text: roundupText(await roundupFor(db, person, now), site) };
-    });
-    if (!next) return;
-    if (!next.email || !next.text) continue;
-    await mailer
-      .send({ to: next.email, subject: `Your week on ${appConfig.name}`, text: next.text })
-      .catch((error: unknown) => console.error('A roundup was not sent:', describe(error)));
+      ),
+    );
+    if (!person) return;
+    try {
+      const roundup = await transaction(pool, { readOnly: true }, (db) => roundupFor(db, person, now));
+      const text = roundupText(roundup, site);
+      if (!person.email || !text) continue;
+      await mailer.send({ to: person.email, subject: `Your week on ${appConfig.name}`, text });
+    } catch (error) {
+      console.error('A roundup was not sent:', describe(error));
+    }
   }
 }
 
@@ -126,8 +129,5 @@ export async function runJobs({ pool, mailer, limiter, site }: Parts, now = new 
     await clean(pool, now);
   });
   await once(db, 'count', dayOf(now), () => countRacks(pool));
-  // Monday from six in the morning, by the clock of the machine or its TZ setting.
-  if (mailer.ready && now.getDay() === 1 && now.getHours() >= 6) {
-    await once(db, 'roundup', dayOf(now), () => sendRoundups(pool, mailer, site, now));
-  }
+  if (mailer.ready && roundupIsDue(now)) await sendRoundups(pool, mailer, site, now);
 }

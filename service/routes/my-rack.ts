@@ -3,8 +3,8 @@ import { invalidField, notAllowed, notFound, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
 import { first } from '../db';
-import { finishesUnlocked } from '../people';
-import { addItem, importItems, order, setOrder, touch, usableApp } from '../rack-edits';
+import { finishesUnlocked, forgetReplies } from '../people';
+import { addItem, checkRoom, importItems, order, setOrder, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { myRackView } from '../views';
 
@@ -24,6 +24,7 @@ export const myRackRoutes = [
       visibility ?? me.visibility,
       finish ?? me.finish,
     ]);
+    if (visibility && visibility !== 'public') await forgetReplies(db, me);
     if (hardware && describe(hardware) !== describe(me.hardware)) {
       const machines = hardware.map((one) => ({ ...one, id: `hw_${token(12)}` }));
       await db.rows('update people set hardware = $2 where id = $1', [me.id, JSON.stringify(machines)]);
@@ -128,6 +129,7 @@ export const myRackRoutes = [
     );
     if (!stopped) throw notFound();
     if (stopped.inRack) throw taken('That app is already in your rack.');
+    await checkRoom(db, me);
     const ids = await order(db, me);
     await db.rows(
       `with back as (delete from stopped_items where id = $1 returning *)

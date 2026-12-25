@@ -6,7 +6,7 @@ import { screen } from '~/rules/screen';
 import { searchText } from '../accounts';
 import { type Db, first, one } from '../db';
 import { notificationsFor } from '../notify';
-import { type Person, finishesUnlocked, personColumns, personRef } from '../people';
+import { type Person, finishesUnlocked, personColumns, personRef, forgetReplies } from '../people';
 import { isPushService } from '../push';
 import { roundupFor } from '../roundup';
 import { on } from '../router';
@@ -82,6 +82,7 @@ export const accountRoutes = [
     header('Set-Cookie', await endSession(db, request));
     await db.rows('insert into retired_handles (handle, retired_at) values ($1, $2)', [me.handle, now]);
     if (me.email) await db.rows('delete from email_links where email = $1', [me.email]);
+    await forgetReplies(db, me);
     // Everything else that is theirs hangs from this row.
     await db.rows('delete from people where id = $1', [me.id]);
     return null;

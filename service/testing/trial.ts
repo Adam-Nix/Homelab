@@ -28,6 +28,7 @@ const limiter = new Limiter([
   'signIns',
   'linksFromVisitor',
   'linksToAddress',
+  'signUpLinks',
   'changes',
 ]);
 const { answer } = await prepare(pool, config, { mailer, limiter });

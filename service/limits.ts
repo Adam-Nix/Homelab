@@ -7,6 +7,8 @@ const HOUR = 60 * MINUTE;
 export const limits = {
   linksToAddress: [5, HOUR],
   linksFromVisitor: [20, HOUR],
+  /** From everybody together. It keeps the mail server from being used to bother strangers. */
+  signUpLinks: [100, HOUR],
   signIns: [30, 10 * MINUTE],
   handleChecks: [60, MINUTE],
   visitorReads: [300, MINUTE],

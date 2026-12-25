@@ -5,8 +5,8 @@ import { invalidField, notFound, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
 import { type Db, first, one } from '../db';
 import { notify } from '../notify';
-import { type Person, byHandle, visiblePerson } from '../people';
-import { putOnTop, touch, usableApp } from '../rack-edits';
+import { type Person, byHandle, forgetReplies, visiblePerson } from '../people';
+import { checkRoom, putOnTop, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { myRackView } from '../views';
 
@@ -52,8 +52,13 @@ export async function hiddenView(db: Db, me: Person): Promise<HiddenPeople> {
   return { blocked: of('blocked'), muted: of('muted') };
 }
 
+/** Two people following and blocking each other take turns, so that no follow slips past a block. */
+const takeTurns = (db: Db, ...handles: [string, string]) =>
+  db.rows('select pg_advisory_xact_lock(hashtextextended($1, 0))', [handles.sort().join(' ')]);
+
 async function hide(db: Db, me: Person, handle: string, kind: 'blocked' | 'muted') {
   if (handle === me.handle) throw invalidField('handle', 'This cannot be done to yourself.');
+  await takeTurns(db, me.handle, handle);
   const other = await byHandle(db, handle);
   if (!other) throw notFound();
   await db.rows(
@@ -65,6 +70,7 @@ async function hide(db: Db, me: Person, handle: string, kind: 'blocked' | 'muted
       'delete from follows_people where (follower = $1 and followed = $2) or (follower = $2 and followed = $1)',
       [me.id, other.id],
     );
+    await forgetReplies(db, me, other.id);
   }
   return hiddenView(db, me);
 }
@@ -127,6 +133,7 @@ export const listRoutes = [
     );
     if (!want) throw notFound();
     if (!(await inRack(db, me, want.app.id))) {
+      await checkRoom(db, me);
       await putOnTop(context, want.app, '', want.from ?? undefined);
       await touch(db, me.id, now);
     }
@@ -139,6 +146,7 @@ export const listRoutes = [
     const { db, me, params, limiter } = context;
     if (params.handle === me.handle) throw invalidField('handle', 'You cannot follow yourself.');
     limiter.attempt('follows', me.id);
+    await takeTurns(db, me.handle, params.handle);
     const other = await visiblePerson(db, me, params.handle);
     const blocked = await first(
       db,

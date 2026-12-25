@@ -18,6 +18,9 @@ export function createPool(databaseUrl: string): pg.Pool {
   });
   // An idle connection that breaks, as when the database restarts, is simply replaced.
   pool.on('error', (error) => console.warn('A database connection was lost:', error.message));
+  // One that breaks while it is in use fails the request it was doing. Without this it would end the
+  // whole service as well.
+  pool.on('connect', (client) => client.on('error', () => undefined));
   return pool;
 }
 

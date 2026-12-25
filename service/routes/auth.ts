@@ -124,6 +124,7 @@ export const authRoutes = [
     const email = body.email.toLowerCase();
     limiter.attempt('linksFromVisitor', address);
     limiter.attempt('linksToAddress', email);
+    if (body.signUp) limiter.attempt('signUpLinks', 'everyone');
     if (body.signUp) screen([['displayName', body.signUp.displayName]], body.signUp.acceptPrivacyWarning);
     // Checked first, so that the refusal does not depend on whether the address has an account.
     if (body.signUp && (await handleInUse(db, body.signUp.handle))) throw handleTaken();

@@ -10,6 +10,8 @@ const help = `Use one of these:
                           To join, sign up on the site first and then run this.
   moderator <handle>      Let someone work through the reports.
   member <handle>         Take that away again.
+  sign-out <handle>       End every session they have, and remove their passkeys and devices.
+                          For an account somebody else has got into.
   unhide <handle>         Show a rack that a moderator has hidden.
 `;
 
@@ -43,6 +45,23 @@ async function change(db: Db, set: string, handle: string, done: string): Promis
   return found ? done : 'Nobody has that handle.';
 }
 
+async function signOut(db: Db, handle: string): Promise<string> {
+  const found = await first<{ id: string; email: string | null }>(
+    db,
+    'select id, email from people where handle = $1',
+    [handle.replace(/^@/, '').toLowerCase()],
+  );
+  if (!found) return 'Nobody has that handle.';
+  await db.rows('delete from sessions where person_id = $1', [found.id]);
+  await db.rows('delete from push_subscriptions where person_id = $1', [found.id]);
+  if (!found.email) {
+    return 'They are signed out everywhere. Their passkeys stay: without an e-mail address there is no other way in.';
+  }
+  await db.rows('delete from passkeys where person_id = $1', [found.id]);
+  await db.rows('delete from email_links where email = $1', [found.email]);
+  return 'They are signed out everywhere and their passkeys are gone. They can get in with a link to their e-mail address.';
+}
+
 export async function admin(db: Db, config: Config, [command, who]: string[]): Promise<string> {
   if (!who) return help;
   switch (command) {
@@ -52,6 +71,8 @@ export async function admin(db: Db, config: Config, [command, who]: string[]): P
       return change(db, 'moderator = true', who, 'They are a moderator now.');
     case 'member':
       return change(db, 'moderator = false', who, 'They are no longer a moderator.');
+    case 'sign-out':
+      return signOut(db, who);
     case 'unhide':
       return change(db, 'hidden_at = null, version = version + 1', who, 'Their rack can be seen again.');
     default:

@@ -275,7 +275,7 @@ export function serviceCases(service: TestedService): void {
       expect(theirs.data).not.toHaveProperty('hidden');
     });
 
-    it('says so when the reported app has left the rack since', async () => {
+    it('still clears a reported note when the app is taken out, and says so once it is gone', async () => {
       const owner = browser();
       await owner.join('mover');
       const added = await owner.add('jellyfin', { note: 'Rude words.' });
@@ -289,14 +289,34 @@ export function serviceCases(service: TestedService): void {
       const find = async () =>
         (await mod.api.listReports()).data.items.find((report) => report.about.handle === 'mover');
       expect(await find()).toMatchObject({ appName: 'Jellyfin', text: 'Rude words.' });
-      await owner.api.removeItem({ params: { id: itemId }, ifMatch: await owner.etag() });
-      const report = await find();
-      expect(report).toMatchObject({ appName: 'Jellyfin', text: null });
-      const clear = mod.api.decideReport({
-        params: { id: report?.id ?? '' },
-        body: { action: 'clear-note' },
+      // Taken out, with new words that show on the app's own page.
+      const removed = await owner.api.removeItem({ params: { id: itemId }, ifMatch: await owner.etag() });
+      const stoppedId = removed.data.stopped[0]?.id ?? '';
+      expect(await find()).toMatchObject({ appName: 'Jellyfin', text: 'Rude words.' });
+      await owner.api.editStopped({
+        params: { id: stoppedId },
+        body: { reason: 'other', note: 'Ruder words.' },
+        ifMatch: await owner.etag(),
       });
-      expect((await refusal(clear)).status).toBe(409);
+      await reporter.api.createReport({ body: { handle: 'mover', itemId, reason: 'abuse' } });
+      const report = await find();
+      expect(report).toMatchObject({ appName: 'Jellyfin', text: 'Ruder words.' });
+      const clear = async (id = '') =>
+        mod.api.decideReport({ params: { id }, body: { action: 'clear-note' } });
+      expect((await clear(report?.id)).data).toMatchObject({ status: 'actioned', text: '' });
+      const back = await owner.api.restoreStopped({ params: { id: stoppedId }, ifMatch: await owner.etag() });
+      expect(back.data.items[0]).toMatchObject({ id: itemId, note: '' });
+
+      const again = await owner.api.removeItem({ params: { id: itemId }, ifMatch: back.etag ?? '' });
+      await owner.api.deleteStopped({
+        params: { id: again.data.stopped[0]?.id ?? '' },
+        ifMatch: again.etag ?? '',
+      });
+      const other = (await mod.api.listReports()).data.items.find(
+        (one) => one.about.handle === 'mover' && one.status === 'open',
+      );
+      expect(other).toMatchObject({ appName: 'Jellyfin', text: null });
+      expect((await refusal(clear(other?.id))).status).toBe(409);
     });
 
     it('limits reports to five an hour', async () => {

@@ -2,11 +2,13 @@ import { type Endpoint, endpoints } from '~/api/contract/endpoints';
 import { ORIGIN, browserFor } from '~/mock/test-browser';
 import { refusal } from '../tests/service/cases';
 import { admin } from './admin';
-import { direct } from './db';
+import { direct, transaction } from './db';
 import { countRacks } from './figures';
-import { clean, runJobs } from './jobs';
+import { clean, roundupIsDue, runJobs } from './jobs';
+import { migrate } from './migrate';
 import { lastWeek } from './roundup';
 import { routes } from './routes';
+import { networkOf } from './session';
 import { authenticator } from './testing/authenticator';
 import { startService } from './testing/database';
 
@@ -118,6 +120,20 @@ describe('two changes at once', () => {
     expect(await list(`select email from people where handle = 'wanted'`)).toHaveLength(1);
   });
 
+  it('never leaves somebody following a person who has just blocked them', async () => {
+    const [a, b] = [browser(), browser()];
+    await a.join('here');
+    await b.join('there');
+    for (let round = 0; round < 15; round += 1) {
+      await Promise.allSettled([
+        b.api.followPerson({ params: { handle: 'here' } }),
+        a.api.blockPerson({ params: { handle: 'there' } }),
+      ]);
+      expect(await service.followsOf('there')).toEqual([]);
+      await a.api.unblockPerson({ params: { handle: 'there' } });
+    }
+  });
+
   it('survives people following and blocking each other all at once', async () => {
     const [a, b] = [browser(), browser()];
     await a.join('here');
@@ -132,6 +148,86 @@ describe('two changes at once', () => {
       // Following somebody who has just blocked you is refused. Nothing breaks.
       if (reply.status === 'rejected') expect((reply.reason as { status: number }).status).toBeLessThan(500);
     }
+  });
+});
+
+describe('the database', () => {
+  it('can drop a connection in the middle of a request without ending the service', async () => {
+    const lost: unknown[] = [];
+    const note = (error: unknown) => void lost.push(error);
+    process.on('uncaughtException', note);
+    const work = transaction(pool, { readOnly: false }, (db) =>
+      db.rows('select pg_terminate_backend(pg_backend_pid())'),
+    );
+    await expect(work).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    process.off('uncaughtException', note);
+    expect(lost).toEqual([]);
+    expect((await browser().api.getSession()).data.role).toBe('visitor');
+  });
+
+  it('is left alone by a second start', async () => {
+    const before = await list('select name || at from migrations order by name');
+    await Promise.all([migrate(pool), migrate(pool)]);
+    expect(await list('select name || at from migrations order by name')).toEqual(before);
+  });
+});
+
+describe('a full rack', () => {
+  it('takes no more, whichever way they come', async () => {
+    const me = browser();
+    await me.join('hoarder');
+    const items = Array.from({ length: 99 }, (_, index) => ({
+      custom: { name: `Box ${index}`, category: 'other' as const },
+    }));
+    const added = await me.add('jellyfin');
+    const removed = await me.api.removeItem({
+      params: { id: added.data.items[0]?.id ?? '' },
+      ifMatch: added.etag ?? '',
+    });
+    await me.api.addWant({ body: { appId: 'app_immich' } });
+    for (let batch = 0; batch < 5; batch += 1) {
+      const named = items.map(({ custom }) => ({ custom: { ...custom, name: `${custom.name} ${batch}` } }));
+      await me.api.importItems({ body: { items: named }, ifMatch: await me.etag() });
+    }
+    const rest = Array.from({ length: 5 }, (_, index) => ({
+      custom: { name: `Last ${index}`, category: 'other' as const },
+    }));
+    expect(
+      (await me.api.importItems({ body: { items: rest }, ifMatch: await me.etag() })).data.items,
+    ).toHaveLength(500);
+    const want = (await me.api.listWants()).data.items[0]?.id ?? '';
+    expect((await refusal(me.api.installWant({ params: { id: want } }))).status).toBe(422);
+    const id = removed.data.stopped[0]?.id ?? '';
+    expect((await refusal(me.api.restoreStopped({ params: { id }, ifMatch: await me.etag() }))).status).toBe(
+      422,
+    );
+    // Refused means that nothing went.
+    expect((await me.api.listWants()).data.items).toHaveLength(1);
+    expect((await me.api.getMyRack()).data).toMatchObject({ stopped: [{ id }] });
+  });
+});
+
+describe('a repeated request', () => {
+  it('no longer names somebody whose rack has closed since', async () => {
+    const [me, friend] = [browser(), browser()];
+    await friend.join('friend');
+    await friend.add('jellyfin');
+    await me.join('copier');
+    const copy = async (key: string) => {
+      const ifMatch = await me.etag();
+      await me.api.addItem(
+        { body: { appId: 'app_jellyfin', creditedTo: 'friend' }, ifMatch },
+        { idempotencyKey: key },
+      );
+    };
+    const kept = () =>
+      list(`select 1 from replies where body like '%"handle":"friend"%'
+      and person_id = (select id from people where handle = 'copier')`);
+    await copy('one');
+    expect(await kept()).toHaveLength(1);
+    await friend.api.blockPerson({ params: { handle: 'copier' } });
+    expect(await kept()).toEqual([]);
   });
 });
 
@@ -330,6 +426,26 @@ describe('the week', () => {
   });
 });
 
+describe('Monday’s e-mail', () => {
+  const zone = process.env.TZ;
+  afterEach(() => (process.env.TZ = zone));
+
+  it.each([
+    ['UTC', '2030-01-07T05:59:00Z', false],
+    ['UTC', '2030-01-07T06:00:00Z', true],
+    ['UTC', '2030-01-08T06:01:00Z', false],
+    ['America/Los_Angeles', '2030-01-07T13:59:00Z', false],
+    ['America/Los_Angeles', '2030-01-07T14:00:00Z', true],
+    // Six on Monday in Tokyo is still Sunday in the week that is being told about.
+    ['Asia/Tokyo', '2030-01-06T21:00:00Z', false],
+    ['Asia/Tokyo', '2030-01-07T00:00:00Z', true],
+    ['UTC', '2030-01-09T09:00:00Z', false],
+  ])('in %s at %s: %s', (tz, now, due) => {
+    process.env.TZ = tz;
+    expect(roundupIsDue(new Date(now))).toBe(due);
+  });
+});
+
 describe('regular jobs', () => {
   // A Monday, at nine in the morning.
   const monday = new Date('2030-01-07T09:00:00Z');
@@ -360,6 +476,31 @@ describe('regular jobs', () => {
     expect(text).toContain('Person friend (@friend): added Jellyfin');
     expect(text).toContain(`${ORIGIN}/settings`);
     expect(text).not.toContain('shy');
+  });
+
+  it('carry on with the others after a stop, and when one e-mail cannot be made or sent', async () => {
+    for (const handle of ['first', 'second', 'third']) {
+      const me = browser();
+      await me.join(handle);
+      await me.api.followPerson({ params: { handle: 'ada' } });
+      await me.api.editSettings({ body: { notifications: { weeklyRoundupEmail: true } } });
+    }
+    await run(
+      `update rack_items set added_at = '2030-01-02' where person_id = (select id from people where handle = 'ada')`,
+    );
+    outbox.messages.length = 0;
+    const send = vi
+      .spyOn(services.mailer, 'send')
+      .mockImplementationOnce(() => Promise.reject(new Error('The mail server is away.')));
+    await jobs(monday);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(outbox.messages).toHaveLength(2);
+    // As if it had stopped before the last one.
+    await run(`update people set roundup_week = null where email = $1`, [outbox.messages[1]?.to]);
+    await jobs(new Date(monday.getTime() + 60_000));
+    expect(outbox.messages).toHaveLength(3);
+    expect(outbox.messages[2]?.to).toBe(outbox.messages[1]?.to);
+    send.mockRestore();
   });
 
   it('remove what has run out and keep the rest', async () => {
@@ -454,6 +595,23 @@ describe('push messages', () => {
   });
 });
 
+describe('a buzz', () => {
+  it('comes once, and never from somebody they could not look up', async () => {
+    const [me, ghost, fan] = [browser(), browser(), browser()];
+    await me.join('popular');
+    await ghost.join('ghost');
+    await fan.join('fan');
+    await ghost.api.editRack({ body: { visibility: 'private' }, ifMatch: await ghost.etag() });
+    for (const one of [ghost, fan]) {
+      for (let times = 0; times < 3; times += 1) {
+        await one.api.followPerson({ params: { handle: 'popular' } });
+        await one.api.unfollowPerson({ params: { handle: 'popular' } });
+      }
+    }
+    expect(pushed).toHaveLength(1);
+  });
+});
+
 describe('the owner’s commands', () => {
   const config = { port: 0, origins: [ORIGIN], databaseUrl: '', mail: null };
   const command = (...args: string[]) => admin(direct(pool), config, args);
@@ -472,6 +630,14 @@ describe('the owner’s commands', () => {
     });
     expect(back.data.isNew).toBe(false);
     expect(await command('link', 'stranger@new.test')).toMatch(/Nobody with that address/);
+  });
+
+  it('put somebody else out of an account', async () => {
+    const me = browser();
+    await me.join('robbed');
+    expect(await command('sign-out', '@robbed')).toMatch(/signed out everywhere/);
+    expect((await me.api.getSession()).data.role).toBe('visitor');
+    expect(await command('sign-out', 'nobody')).toBe('Nobody has that handle.');
   });
 
   it('choose moderators and show a hidden rack again', async () => {
@@ -501,6 +667,15 @@ describe('limits', () => {
     for (let index = 0; index < 60; index += 1) await check('10.0.0.1');
     expect((await refusal(check('10.0.0.1'))).status).toBe(429);
     await expect(check('10.0.0.2')).resolves.toBeDefined();
+  });
+
+  it('count a whole IPv6 network as one visitor', () => {
+    expect(networkOf('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::');
+    expect(networkOf('2001:DB8:1:2:3:4:5:6')).toBe('2001:db8:1:2::');
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0::');
+    expect(networkOf('::1')).toBe('0:0:0:0::');
+    expect(networkOf('::ffff:192.168.1.5')).toBe('192.168.1.5');
+    expect(networkOf('192.168.1.5')).toBe('192.168.1.5');
   });
 
   it('stop one person changing things without end', async () => {
