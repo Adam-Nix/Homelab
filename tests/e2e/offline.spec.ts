@@ -15,9 +15,19 @@ import {
 const saysNobody = ({ path, body }: { path: string; body: string }) =>
   path === '/v1/session' && body.startsWith('{"person":null,"role":"visitor","csrfToken":""');
 
+/** A page drawn for a visitor, going by the session written into it. Nobody's name is in it either. */
+const forNobody = ({ cache, body }: { cache: string; body: string }) =>
+  cache === 'private-pages' &&
+  body.includes(String.raw`\"role\",\"visitor\",\"csrfToken\",\"\"`) &&
+  !/mara/i.test(body);
+
 const privateOnes = async (page: Parameters<typeof savedEntries>[0]) =>
   (await savedEntries(page)).filter(
-    (one) => one.cache.startsWith('private-') && one.cache !== 'private-account' && !saysNobody(one),
+    (one) =>
+      one.cache.startsWith('private-') &&
+      one.cache !== 'private-account' &&
+      !saysNobody(one) &&
+      !forNobody(one),
   );
 
 /** The saved answer about who is here. A visitor's can be there before the sign-in one is. */

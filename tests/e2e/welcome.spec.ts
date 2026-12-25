@@ -58,7 +58,9 @@ test.describe('a slow connection', () => {
   });
 });
 
-test('someone who came to follow a rack is offered the way back to it', async ({ page }) => {
+test('someone who came to follow a rack is offered the way back to it', async ({ page, context }) => {
+  // The router fetches a page's styles before it goes there, and Safari can remark on that wait.
+  allow(context, /\/assets\/\S+\.css was preloaded using link preload but not used/);
   await page.goto('/@ada');
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Follow', exact: true }).click();

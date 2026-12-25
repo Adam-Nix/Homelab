@@ -18,6 +18,8 @@ test('someone can join, fill their rack and leave without https', async ({ page,
   const site = `http://${machine}:${new URL(baseURL).port}`;
   // Said of a header that only means something over https.
   allow(context, /Cross-Origin-Opener-Policy/);
+  // Safari, when a page change cuts short a request to our own server. See `harmless` in console.ts.
+  allow(context, new RegExp(`^/${machine}:\\d+/\\S+ due to access control checks`));
 
   await page.goto(`${site}/sign-up`);
   await page.waitForLoadState('networkidle');
