@@ -5161,10 +5161,14 @@
         "properties": {
           "expiresAt": {
             "$ref": "#/components/schemas/Timestamp"
+          },
+          "mailed": {
+            "type": "boolean"
           }
         },
         "required": [
-          "expiresAt"
+          "expiresAt",
+          "mailed"
         ],
         "additionalProperties": false
       },

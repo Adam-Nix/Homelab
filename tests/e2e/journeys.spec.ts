@@ -170,6 +170,8 @@ async function link() {
   let up = true;
   const proxy = createServer((incoming, outgoing) => {
     if (!up) return void incoming.socket.destroy();
+    // The real service only takes changes from the site's own address, and this is another.
+    if (process.env.E2E_DATABASE_URL && incoming.headers.origin) incoming.headers.origin = baseURL;
     const upstream = request(
       new URL(incoming.url ?? '/', baseURL),
       { method: incoming.method, headers: incoming.headers },
@@ -608,7 +610,11 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await open(page, '/sign-in');
       await page.getByRole('textbox', { name: 'Email address' }).fill(person.email);
       await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-      await expect(page.getByText('No account uses that address, so no link was made.')).toBeVisible();
+      // Practice mode can say there is no such account. The real service never does.
+      const nothing = process.env.E2E_DATABASE_URL
+        ? heading(page, 'Check your email', 2)
+        : page.getByText('No account uses that address, so no link was made.');
+      await expect(nothing).toBeVisible();
       await axe(page);
       allow(page.context(), /status of 404/);
       await open(page, `/@${person.handle}`);

@@ -4,7 +4,7 @@ See what people run at home, and what they gave up on.
 
 People list the apps on their home server, and the app draws them as a server rack. Browse other racks, compare them with yours, save things to try, and find out why someone stopped using what you were about to install. It never connects to anyone's server.
 
-This repository is the front end. There is no real service behind it yet: it runs against a realistic mock with made-up people, built from the same contract the real one will follow.
+This repository holds the site and the service behind it, which keeps accounts and racks in PostgreSQL. For trying things out there is also a practice mode with made-up people, which needs no database.
 
 ## Run it
 
@@ -40,7 +40,7 @@ docker compose up --build
 
 It listens on <http://localhost:3000>, only from the same machine. To share it, put a reverse proxy with HTTPS in front, and set `SITE_ORIGIN` and `TRUST_PROXY` as described in `.env.example`.
 
-To run it on a home server behind a Cloudflare tunnel, see [Running it on TrueNAS](docs/deploy-truenas.md).
+That is practice mode. To run it for real on a home server, with accounts that are saved, see [Running it on TrueNAS](docs/deploy-truenas.md). To run the service on your own computer, see [The service behind the site](docs/backend-handoff.md#run-it-on-your-own-computer).
 
 ## Check it
 
@@ -48,6 +48,7 @@ To run it on a home server behind a Cloudflare tunnel, see [Running it on TrueNA
 | --------------------------- | ------------------------------------------------------------------- |
 | `npm run check`             | Types, linting, formatting and unit tests                           |
 | `npm run test:e2e`          | Browser tests against the finished build. Run `npm run build` first |
+| `npm run test:service`      | Tests of the service, against a real PostgreSQL                     |
 | `npm run budget:size`       | Fails if a public page sends too much JavaScript                    |
 | `npm run budget:lighthouse` | Speed, accessibility and best-practice scores                       |
 | `npm run screenshots`       | Takes the pictures in `docs/screenshots` from a running server      |
@@ -68,6 +69,9 @@ The first time you run browser tests, install the browsers with `npx playwright 
 | `src/offline`      | Changes made without a connection, and how they are sent later                   |
 | `src/sw`           | The service worker                                                               |
 | `server`           | The small web server that ships with the app                                     |
+| `service`          | Accounts, racks and everything else that is saved                                |
+| `src/rules`        | Rules the service and the practice service share                                 |
+| `deploy`           | Files for running it on a home server                                            |
 
 The name of the product is in `src/app.config.ts` and nowhere else.
 
@@ -76,7 +80,7 @@ The name of the product is in `src/app.config.ts` and nowhere else.
 - [Status](docs/status.md): what is done, what is left and what to do next
 - [Design](docs/design.md) and [conventions](docs/conventions.md)
 - [Decisions](docs/decisions.md) and why they were made
-- [Building the service](docs/backend-handoff.md), with its [OpenAPI file](docs/openapi.json) and [schema](docs/backend-schema.sql)
+- [The service behind the site](docs/backend-handoff.md), with its [OpenAPI file](docs/openapi.json) and [database](service/migrations)
 - [Offline and updates](docs/service-worker.md)
 - [Accessibility checks for a person to run](docs/accessibility-manual-tests.md)
 - [Lighthouse reports](docs/reports/lighthouse), all 100 on the last run

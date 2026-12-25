@@ -1,18 +1,72 @@
-# Building the service behind this front end
+# The service behind the site
 
-The front end is finished against a mock. This is what the real service has to do. Where this file and the contract disagree, the contract is right.
+`service/` answers everything under `/v1` and keeps it in PostgreSQL. This is what it has to do and how it does it. Where this file and the contract disagree, the contract is right.
 
-## The contract
+## How it is put together
 
-- `src/api/contract/` holds a Zod schema for everything that crosses the wire, and `endpoints.ts` lists every operation. TypeScript types, the browser's client, the mock and `docs/openapi.json` all come from it.
-- `npm run openapi` writes `docs/openapi.json` and the table below. Generate your server's types from that file, or import the contract directly if you use TypeScript.
-- The browser checks every answer against the contract. An answer that does not fit is shown as an error, not as half a page.
+| Place                | Holds                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `src/api/contract`   | A Zod schema for everything that crosses the wire. `endpoints.ts` lists every operation      |
+| `src/rules`          | Rules that the service and the practice service share: figures, screening, wording of faults |
+| `service/router.ts`  | One request: who is asking, what was sent, the handler, the reply. All in one transaction    |
+| `service/routes`     | A handler for each operation                                                                 |
+| `service/migrations` | The database. Files are applied in order, once each, when the service starts                 |
+| `service/jobs.ts`    | What happens every night, every hour and on Mondays                                          |
+| `service/admin.ts`   | Commands for whoever runs the server                                                         |
+| `service/testing`    | A test database, a stand-in for the mail server, and the sample people. Never released       |
 
-### Switching from the mock
+The site's own server passes `/v1/*` through when `API_MODE=real`, so the browser only ever talks to one address and cookies stay first-party. It sends the visitor's address in `X-Forwarded-For`, and the address they typed in `X-Forwarded-Host` and `X-Forwarded-Proto`. The service trusts these, so **nothing but the site may be able to reach it**.
 
-Set `API_MODE=real` and `API_ORIGIN=https://your-service` and restart. Nothing else changes. The app's own server passes `/v1/*` through, so the browser only ever talks to one origin and cookies stay first-party. It does the same for the pages it draws itself. Each time it sends the visitor’s address in `X-Forwarded-For`, and the address they typed in `X-Forwarded-Host` and `X-Forwarded-Proto`; the `Host` header names your service. Trust these only from this server, so let nothing else reach the service. Tell the service the site’s public origin in its own configuration, and use that for the `Origin` check, passkeys and the links in e-mail. Behind a reverse proxy, set `TRUST_PROXY=1` on this app.
+The browser checks every answer against the contract, and so does the service before it stores anything. After a change to the contract, `npm run openapi` writes `docs/openapi.json` and the table below.
 
-`src/mock/service.test.ts` describes the behaviour below as tests. It cannot be run against your service: it calls the mock directly, resets its store and reads sign-in links from its outbox. Use it as a list of cases to write.
+### Run it on your own computer
+
+You need PostgreSQL 16 or newer, with an empty database called `homelab`. Set these, in the way your terminal does it, and then use the two commands in two windows:
+
+- For the service: `DATABASE_URL=postgres://user:password@localhost:5432/homelab` and `SITE_ORIGIN=http://localhost:3000`
+- For the site: `API_MODE=real` and `API_ORIGIN=http://localhost:4000`
+
+```bash
+npm run start:service
+```
+
+```bash
+npm start
+```
+
+### Settings
+
+| Setting                                                              |                                                                                                                                   |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_ORIGIN`                                                        | Needed. The address people type to reach the site. Several are possible, with commas between them. Links in e-mails use the first |
+| `DATABASE_URL`, or `PGHOST`, `PGUSER`, `PGPASSWORD` and `PGDATABASE` | Needed. Where the database is                                                                                                     |
+| `SMTP_URL` and `MAIL_FROM`                                           | A mail server and the sender. Without them no e-mail is sent, and the site says so when somebody asks for a link                  |
+| `PORT`                                                               | 4000 unless you say otherwise                                                                                                     |
+| `TZ`                                                                 | The clock that Monday morning follows                                                                                             |
+
+### Commands
+
+`node build/service/admin.js` followed by one of these:
+
+| Command                                    | What it does                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `link <e-mail address>`                    | Prints a sign-in link, for when there is no mail server. To join, fill in the sign-up form first |
+| `moderator <handle>` and `member <handle>` | Lets somebody work through the reports, or takes that away                                       |
+| `unhide <handle>`                          | Shows a rack that a moderator has hidden                                                         |
+
+### Its tests
+
+`npm run test:service` runs them against a real PostgreSQL named in `TEST_DATABASE_URL`, such as `postgres://postgres:postgres@localhost:5432`. Each file makes a database of its own and removes it. The cases in `tests/service` are run against the practice service as well, so the two cannot drift apart.
+
+The browser tests run on it too. Set `E2E_DATABASE_URL` to a database with `test` in its name, **which is emptied**:
+
+```bash
+npx vite build -c vite.service.config.ts --mode trial
+```
+
+```bash
+npm run test:e2e
+```
 
 ## Rules every endpoint follows
 
@@ -110,16 +164,17 @@ Any endpoint can also answer 400, 422, 429 and 500.
 
 ## Data
 
-[`backend-schema.sql`](backend-schema.sql) is a proposed PostgreSQL schema with its indexes and constraints. It loads into an empty PostgreSQL 16 database without errors. Points worth knowing:
+The tables are in [`service/migrations`](../service/migrations). To change them, add a file with the next number. Never edit one that has been released, because it has already run. Points worth knowing:
 
-- `racks.version` is the ETag. Raise it in the same transaction as the edit: `update racks set version = version + 1 where person_id = $1 and version = $2`. No row back means 412.
+- A person and their rack are one row of `people`. Changing anything locks that row first, so two changes by one person happen one after the other.
+- `people.version` is the ETag. It goes up in the same transaction as the edit.
 - Reordering rewrites positions in one transaction, which the deferred unique constraint allows.
-- `listed_racks` is the only place that says which racks others may see or count. Use it for explore, figures, comparisons, pictures and badges.
+- The database function `may_see` is the only place that says whose rack and name somebody may see.
 - Explore leaves out racks with no apps, from the list and from every count made from it.
 - The roundup never counts the reader’s own rack, so a screen says “other racks” for a figure about an app the reader runs.
-- A moderator hiding a rack sets `hidden_at` and raises `racks.version`. The owner’s own answers (`GET /me/rack`, and `GET /racks/:handle` as the owner) carry `hidden: true`. No other answer says anything about it.
+- A moderator hiding a rack sets `hidden_at` and raises `people.version`. The owner’s own answers (`GET /me/rack`, and `GET /racks/:handle` as the owner) carry `hidden: true`. No other answer says anything about it.
 - An app somebody typed in (`slug` null) is theirs alone. `POST /me/rack/items`, `POST /me/wants` and `movedToAppId` accept catalogue apps and the caller’s own, and answer 422 for anyone else’s, as for an unknown id. Imports and copies from another rack send a typed-in app as `custom`, which makes the caller their own.
-- Restoring a stopped app puts the item back under the id it had (`stopped_items.old_item_id`). Edits still waiting on a device point at that id, and so do reports.
+- Restoring a stopped app puts the item back under the id it had (`stopped_items.old_id`). Edits still waiting on a device point at that id, and so do reports.
 - Keep any time the browser sends back to the millisecond (`timestamptz(3)`). That is `at` on a notification, returned as `upTo`: with microseconds the newest one would never count as read.
 - A link-only rack opens with its key and nothing more: it is never listed, counted, followed or compared.
 - Adding an app removes it from "stopped using", and taking one out remembers its position, note and credit for undo.
@@ -128,7 +183,7 @@ Any endpoint can also answer 400, 422, 429 and 500.
 
 One rule covers every number made from many racks:
 
-1. Count only `listed_racks`, and count each person once.
+1. Count only racks that everyone may see, and count each person once.
 2. The basis is how many racks, or people, the figure is about.
 3. If the basis is below **20** (`minimumRacksForFigures`), send `{ "status": "not-enough-data", "minimum": 20 }` and no number at all. Not a rounded one, not "fewer than 20".
 4. Otherwise send the number with its basis, and the screen shows both.
@@ -142,65 +197,49 @@ One rule covers every number made from many racks:
 | Similar setups             | The number itself                            | At least two apps in common, and at most one size apart |
 | Added or leaving this week | Similar setups                               | Of those, how many added or stopped it                  |
 
-Two more protections for a small community. Work the figures out once a night instead of live, so nobody can watch a number move and connect it to one person. And when a list has passed the minimum, still leave out entries with fewer than three people behind them if the basis is under 50. The mock does not do this second one, so it is yours to add.
+Two more protections for a small community. Racks are counted once a night and not live, so nobody can watch a number move and connect it to one person. And a list that has passed the minimum still leaves out entries with fewer than three people behind them if its basis is under 50. The practice service does neither.
 
-`src/mock/figures.ts` holds the rule in code.
+`src/rules/figures.ts` holds the rule in code.
 
 ## Background jobs
 
-| Job            | When                     | What                                                                                                             |
-| -------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Figures        | Nightly                  | Rebuild `app_figures` in one transaction                                                                         |
-| Weekly roundup | Monday, 06:00 local time | One row per person in `roundups`, made from their own rack. Then the e-mail, only for those who asked for it     |
-| Push           | On a notification        | Only the kinds the person left on. Send the kind and a path, never a note. Delete the subscription on 404 or 410 |
-| Grouping       | When reading             | Same kind and app within a week become one entry: the newest three people, and a count for the rest              |
-| Cleaning       | Hourly                   | Expired sessions, challenges, and replies older than 24 hours                                                    |
-| Rack pictures  | On request, by this app  | `/og` and `/badge` read `GET /racks/:handle` without a session. Nothing to build                                 |
+| Job            | When                            | What                                                                                                                            |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Figures        | Nightly, and at the first start | Copy who runs what into `counted_racks`, `counted_items` and `counted_stops` in one transaction                                 |
+| Weekly roundup | Monday from 06:00 local time    | The e-mail, only for those who asked for it. The page works it out when it is opened                                            |
+| Push           | On a notification               | Only the kinds the person left on. Send the kind and a path, never a note. Delete the subscription on 404 or 410                |
+| Grouping       | When reading                    | Same kind and app within a week become one entry: the newest three people, and a count for the rest                             |
+| Cleaning       | Hourly                          | Expired sessions, links and challenges, replies older than 24 hours, old report details, and typed-in apps nobody uses any more |
+| Rack pictures  | On request, by this app         | `/og` and `/badge` read `GET /racks/:handle` without a session. Nothing to build                                                |
 
 ## Keeping and deleting
 
 - **Deleting an account** removes the person and, through the foreign keys, their rack, lists, follows, notifications, sessions and push subscriptions. Credits to them become empty. The handle goes to `retired_handles` for good: `GET /handles/:handle` says it is not available, and signing up with it answers 409, as for a handle in use. The settings page says so. Do it at once, not after a grace period: the screen promises that.
 - **Backups:** the privacy page says how long deleted data can remain in them. Keep to 30 days, or change the page.
-- **Logs:** request path without its query, status, time taken and reference. No bodies, notes, e-mail addresses, tokens or link keys. Keep them 14 days.
+- **Logs:** the name of the operation, status, time taken and reference. No bodies, notes, e-mail addresses, tokens or link keys. Keep them 14 days.
 - **Export** returns everything in `AccountExport`, for the signed-in person only.
 - **Stopped apps and changes** stay until the person removes them. The rack shows the newest twelve changes.
 - **Reports:** delete the detail 90 days after the decision.
 
 ## Rate limits
 
-Answer 429 with `Retry-After` and `retryAfterSeconds`. These are starting points.
+Answers 429 with `Retry-After` and `retryAfterSeconds`. The figures are in `service/limits.ts`. They are counted in memory, which is enough for one service.
 
-| What                | Limit                                         |
-| ------------------- | --------------------------------------------- |
-| Sign-in links       | 5 an hour per address, 20 an hour per IP      |
-| Passkey attempts    | 30 in 10 minutes per IP                       |
-| Handle checks       | 60 a minute per IP                            |
-| Reports             | 5 an hour per person (the mock does this one) |
-| Rack edits          | 120 a minute per person                       |
-| Imports             | 10 an hour per person                         |
-| Follows             | 60 an hour per person                         |
-| Reading, signed out | 300 a minute per IP                           |
-
-## A stack one person can run
-
-Node with Fastify, or anything else you already know, plus PostgreSQL. Node lets you import the contract and the privacy guard as they are. Use `pg-boss` for the jobs, because it needs nothing but PostgreSQL, `@simplewebauthn/server` for passkeys, and any SMTP provider for mail. That makes three containers: this app, the service and the database. No Redis, no queue and no search engine: `pg_trgm` is enough until there are many thousands of racks.
-
-## Suggested order
-
-1. Sessions, e-mail links and `GET /session`. The app can then sign people in.
-2. The catalogue: seed `apps` from `src/mock/catalogue`.
-3. `GET` and edits of `/me/rack`, with ETags and idempotency from the start. They are hard to add later.
-4. `GET /racks/:handle` with visibility, and the tests that every hidden case answers the same.
-5. Passkeys, export and deletion. Do not open to the public before these.
-6. Explore, compare, want to try, follow, block and mute.
-7. Reports and the moderator's queue.
-8. Figures, app pages and the roundup.
-9. Notifications, push and the weekly e-mail.
+| What                | Limit                                                     |
+| ------------------- | --------------------------------------------------------- |
+| Sign-in links       | 5 an hour per address, 20 an hour per IP                  |
+| Passkey attempts    | 30 in 10 minutes per IP                                   |
+| Handle checks       | 60 a minute per IP                                        |
+| Reports             | 5 an hour per person (the practice service does this one) |
+| Rack edits          | 120 a minute per person                                   |
+| Imports             | 10 an hour per person                                     |
+| Follows             | 60 an hour per person                                     |
+| Reading, signed out | 300 a minute per IP                                       |
 
 ## Before opening it to people
 
-- [ ] Every row of the access table has a test, including "signed in as someone else"
 - [ ] The privacy page and terms have been read by a lawyer, and match what the service does
-- [ ] Restoring a backup has been tried
+- [ ] Restoring a backup has been tried on the real server, and not only by the checks on GitHub
+- [ ] The database is backed up every day, to another disk
 - [ ] `TRUST_PROXY=1` is set only if there really is one proxy in front
-- [ ] The mock's sample people are gone, and no figure counts them
+- [ ] A mail server is set, so that people can sign in without asking you

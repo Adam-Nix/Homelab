@@ -8,15 +8,16 @@ Last updated 24 December 2026.
 - Changing a rack offline and sending the changes later, with a choice when the same rack was changed in two places.
 - Compose import that reads the file on the device and keeps none of it.
 - Installing as an app, saved copies, and updates that wait for you.
-- The contract, the mock that follows it, the OpenAPI file, a database schema and a handoff guide for building the service.
+- The contract, a practice service with made-up people, and the OpenAPI file.
+- [The service itself](backend-handoff.md): accounts, passkeys, racks and everything else, kept in PostgreSQL. The same cases test it and the practice service, and the browser tests run on both.
 - A release action that stores a tested image, and a [guide for TrueNAS](deploy-truenas.md).
 - Unit, component and browser tests, and checks on GitHub in Chromium, Firefox and Safari's engine, and on Windows.
 
 ## Left
 
 - The improvement rounds in section 15 of the brief stopped after the fifth of at most six, because the owner asked to finish. Two clean rounds in a row were never reached. They are written up in [reviews](reviews).
-- The service itself. See [Building the service](backend-handoff.md).
-- Checks that need a person and real devices: iPhones and Android phones, screen readers, a real pushed message, real passkeys. The steps are in [Accessibility checks](accessibility-manual-tests.md).
+- The first start on a real TrueNAS server. The checks on GitHub start the same file, but on another system.
+- Checks that need a person and real devices: iPhones and Android phones, screen readers, a real pushed message, a passkey on a real device. The steps are in [Accessibility checks](accessibility-manual-tests.md).
 
 ## Known problems
 
@@ -30,7 +31,7 @@ Last updated 24 December 2026.
 - The review queue can miss a report that arrives while it is open, until the next decision or a reload.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.
-- A rack a moderator has hidden can't be shown again from the site.
+- A rack a moderator has hidden can't be shown again from the site, only with a [command](backend-handoff.md#commands).
 - A sign-in link can't say which address it is for until it is used.
 - ESLint is held at version 9 and TypeScript at 6.0 by their plugins (decisions 4 and 5).
 
@@ -38,4 +39,4 @@ Last updated 24 December 2026.
 
 1. `npm ci`, `npx playwright install`, `npm run check`, `npm run build`, `npm run test:e2e`.
 2. Read [decisions](decisions.md) and the newest file in [reviews](reviews).
-3. Fix the known problems above, or start on the service.
+3. Fix the known problems above.
