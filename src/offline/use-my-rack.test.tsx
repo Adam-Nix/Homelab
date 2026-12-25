@@ -33,16 +33,16 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 function Count() {
-  const { rack, waiting, edit } = useMyRack();
+  const { rack, waiting, edit, keptAfterReload } = useMyRack();
   return (
     <p role="status">
-      {rack.items.length} apps, {waiting} waiting
+      {rack.items.length} apps, {waiting} waiting, {keptAfterReload ? 'kept here' : 'only in memory'}
       <button onClick={() => void edit({ kind: 'remove', itemId: rack.items[0]?.id ?? '' })}>Remove</button>
     </p>
   );
 }
 
-it('shows a waiting edit at once, in every component that uses the rack', async () => {
+async function showOffline() {
   const me = browser();
   await me.join('tester');
   await me.add('jellyfin');
@@ -58,6 +58,10 @@ it('shows a waiting edit at once, in every component that uses the rack', async 
       </Suspense>
     </QueryClientProvider>,
   );
+}
+
+it('shows a waiting edit at once, in every component that uses the rack', async () => {
+  await showOffline();
   const [remove] = await screen.findAllByRole('button', { name: 'Remove' });
   if (remove) await userEvent.click(remove);
   await vi.waitFor(() => {
@@ -65,4 +69,33 @@ it('shows a waiting edit at once, in every component that uses the rack', async 
       expect(status).toHaveTextContent('0 apps, 1 waiting');
     }
   });
+});
+
+/** Keeps every other write waiting, as a slow disk does, until the returned function is called. */
+async function holdWrites() {
+  const db = await new Promise<IDBDatabase>((resolve) => {
+    const request = indexedDB.open('homelab-offline');
+    request.onsuccess = () => resolve(request.result);
+  });
+  const accounts = db.transaction('accounts', 'readwrite').objectStore('accounts');
+  let held = true;
+  const again = () => {
+    if (held) accounts.count().onsuccess = again;
+  };
+  again();
+  return () => {
+    held = false;
+    db.close();
+  };
+}
+
+it('says an edit is kept on this device only once it has been written', async () => {
+  await showOffline();
+  const [remove] = await screen.findAllByRole('button', { name: 'Remove' });
+  const release = await holdWrites();
+  if (remove) await userEvent.click(remove);
+  const [status] = screen.getAllByRole('status');
+  await vi.waitFor(() => expect(status).toHaveTextContent('1 waiting, only in memory'));
+  release();
+  await vi.waitFor(() => expect(status).toHaveTextContent('1 waiting, kept here'));
 });

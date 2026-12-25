@@ -471,7 +471,8 @@ test('settings keeps showing a waiting choice after a reload, and Save does not 
   const save = page.getByRole('button', { name: 'Save who can see it' });
   await privately.check();
   await save.click();
-  await expect(page.getByText('others still see the old setting', { exact: false })).toBeVisible();
+  // It says so once it is written down here, and not before.
+  await expect(page.getByText(/^Saved on this device\. .*others still see the old setting/)).toBeVisible();
   await open(page, '/settings');
   await expect(privately).toBeChecked();
   await mend();

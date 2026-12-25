@@ -39,6 +39,6 @@ export function useUnsentVisibility() {
     /** What others still see. */
     was: snapshot.record.server?.rack.visibility,
     signInNeeded: snapshot.signInNeeded,
-    kept: snapshot.durable,
+    kept: snapshot.durable && snapshot.unwritten.length === 0,
   };
 }

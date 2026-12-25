@@ -55,7 +55,7 @@ export function useMyRack(): MyRackState {
     },
     refused: record.refused,
     signInNeeded: snapshot.signInNeeded,
-    keptAfterReload: snapshot.durable,
+    keptAfterReload: snapshot.durable && snapshot.unwritten.length === 0,
     queued: record.edits.map((one) => one.edit),
   };
 }

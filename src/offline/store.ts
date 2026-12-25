@@ -23,6 +23,8 @@ export interface Snapshot {
   conflict: ServerCopy | null;
   signInNeeded: boolean;
   durable: boolean;
+  /** Edits already shown whose turn to be written to this device has not finished. */
+  unwritten: string[];
   /** Keys of edits that have had a try which ended with them still waiting, or not. */
   tried: string[];
 }
@@ -57,6 +59,7 @@ export const serverSnapshot = (handle: string): Snapshot => ({
   conflict: null,
   signInNeeded: false,
   durable: true,
+  unwritten: [],
   tried: [],
 });
 
@@ -188,8 +191,11 @@ function createStore(handle: string, client: QueryClient) {
     awaited.add(key);
     try {
       // Shown before it is stored or sent.
+      publish({ unwritten: [...snapshot.unwritten, key] });
       show(add(snapshot.record));
-      await inTurn(add);
+      await inTurn(add).finally(() =>
+        publish({ unwritten: snapshot.unwritten.filter((other) => other !== key) }),
+      );
       await sync();
       const record = await inTurn();
       const refusal = record.refused.find(
