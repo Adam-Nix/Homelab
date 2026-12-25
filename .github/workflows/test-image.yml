@@ -1,0 +1,50 @@
+name: Test image
+# Only ever started by hand, to try a version with people you know before every check has passed.
+# It never touches `latest`: that is for "Release image", which refuses a commit with a failed check.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full commit to build. Its `service` check has to have passed.
+        required: true
+
+permissions:
+  contents: read
+  checks: read
+  packages: write
+
+concurrency:
+  group: test-image
+
+jobs:
+  test-image:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/adam-nix/homelab
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ inputs.commit }}', fetch-depth: 0 }
+      - name: Refuse a commit that is not on master or whose service does not work
+        run: |
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ]
+          git merge-base --is-ancestor "$COMMIT" origin/master
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?per_page=100" \
+            --jq '.check_runs[] | "\(.name): \(.conclusion)"' | sort -u)
+          echo "$runs"
+          grep -qx 'service: success' <<< "$runs"
+      - name: Build
+        run: docker build --tag "$IMAGE:test" .
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Try this very image with its service and database
+        run: |
+          docker tag "$IMAGE:test" homelab-trial
+          node scripts/try-hosting.ts
+      - name: Publish
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:test"
