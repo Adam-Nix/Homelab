@@ -35,7 +35,7 @@ test('someone can join, fill their rack and leave without https', async ({ page,
     await apps.getByRole('button', { name }).click();
     await expect(apps.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
   }
-  await expect(page.getByText('2 apps in your rack.')).toBeVisible();
+  await expect(page.getByText('2 apps in your rack.', { exact: true })).toBeVisible();
 
   await page.goto(`${site}/my-rack/add`);
   await page.waitForLoadState('networkidle');
@@ -43,7 +43,7 @@ test('someone can join, fill their rack and leave without https', async ({ page,
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Backup script');
   await page.getByRole('button', { name: 'Use this app' }).click();
   await page.getByRole('button', { name: 'Add to rack' }).click();
-  await expect(page.getByText(/^Backup script is added\./)).toBeVisible();
+  await expect(page.getByText('Backup script is at the top of your rack.')).toBeVisible();
 
   await page.goto(`${site}/my-rack`);
   await page.waitForLoadState('networkidle');
