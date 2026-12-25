@@ -25,8 +25,14 @@ const secretParams = ['token', 'key'];
 export const hasSecret = (url: URL) => secretParams.some((name) => url.searchParams.has(name));
 
 /** Addresses that are themselves a way in: never kept, and never repeated in another address. */
-export const isPrivateAddress = (url: URL) =>
-  hasSecret(url) || url.pathname === '/auth/email' || under(url.pathname, '/join');
+export const isPrivateAddress = (url: URL): boolean =>
+  hasSecret(url) || leadsToPrivate(url) || url.pathname === '/auth/email' || under(url.pathname, '/join');
+
+/** The sign-in page carries the address to go back to, which can hold a private link's key. */
+function leadsToPrivate(url: URL): boolean {
+  const next = url.searchParams.get('next');
+  return next !== null && URL.canParse(next, url) && isPrivateAddress(new URL(next, url));
+}
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 

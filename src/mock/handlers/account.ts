@@ -87,6 +87,18 @@ export const accountRoutes = [
     return hiddenView(me);
   }),
 
+  on('signOutElsewhere', member, ({ me, viewer }) => {
+    const { sessions, passkeys, emailTokens } = store();
+    const current = sessions.get(viewer?.sessionId ?? '');
+    for (const [id, one] of sessions) if (one.handle === me.handle && one !== current) sessions.delete(id);
+    // With no e-mail address, the passkey they joined with is the one sure way back in.
+    const kept = [current?.passkeyId, me.email ? null : me.passkeyIds[0]];
+    for (const id of me.passkeyIds) if (!kept.includes(id)) passkeys.delete(id);
+    me.passkeyIds = me.passkeyIds.filter((id) => kept.includes(id));
+    for (const [id, one] of emailTokens) if (one.email === me.email) emailTokens.delete(id);
+    return settingsView(me);
+  }),
+
   on('exportAccount', member, ({ me, header }) => {
     header('Cache-Control', 'no-store');
     return {

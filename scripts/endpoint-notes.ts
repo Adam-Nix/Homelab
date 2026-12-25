@@ -53,6 +53,11 @@ export const endpointNotes: Record<OperationId, EndpointNote> = {
     scope: 'Answers the same whether or not the address has an account.',
     problems: [409],
   },
+  lookAtEmailLink: {
+    summary: 'Whose account does this link open?',
+    who: 'anyone',
+    scope: 'Only for whoever holds the link, and leaves it unused.',
+  },
   openEmailLink: {
     summary: 'Use an emailed link',
     who: 'anyone',
@@ -182,6 +187,11 @@ export const endpointNotes: Record<OperationId, EndpointNote> = {
   mutePerson: { summary: 'Mute someone', who: 'member', scope: own, problems: [404] },
   unmutePerson: { summary: 'Unmute someone', who: 'member', scope: own },
   exportAccount: { summary: 'Download everything held about you', who: 'member', scope: own },
+  signOutElsewhere: {
+    summary: 'Sign out everywhere else',
+    who: 'member',
+    scope: `${own} Ends every other session, unused links, and passkeys other than the one in use. Without an email address, the passkey they joined with stays too.`,
+  },
   deleteAccount: {
     summary: 'Delete your account',
     who: 'member',

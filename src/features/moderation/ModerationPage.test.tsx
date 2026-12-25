@@ -108,7 +108,9 @@ describe('review queue', () => {
     );
     renderScreen(<ModerationPage />);
     const mara = await card('Mara');
-    expect(mara.getByText('The app has left the rack since, and its note with it.')).toBeVisible();
+    expect(
+      mara.getByText('Nothing to show: the app has left the rack since, or the rack is private now.'),
+    ).toBeVisible();
     expect(mara.queryByRole('button', { name: 'Clear the text' })).toBeNull();
     expect(mara.getByRole('button', { name: 'Dismiss' })).toBeVisible();
     expect(mara.getByRole('button', { name: 'Hide the rack' })).toBeVisible();

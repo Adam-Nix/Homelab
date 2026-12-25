@@ -3,7 +3,6 @@ import { token } from '~/rules/random';
 import type { PersonRecord } from './records';
 import { store } from './store';
 
-const COOKIE = 'hl_session';
 const LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 
 export function readCookie(request: Request, name: string): string | null {
@@ -41,8 +40,12 @@ export interface Viewer {
   sessionId: string;
 }
 
+/** The same names as the real service uses. */
+const cookieName = (request: Request) =>
+  publicOrigin(request).protocol === 'https:' ? '__Host-hl_session' : 'hl_session';
+
 export function viewerOf(request: Request): Viewer | null {
-  const sessionId = readCookie(request, COOKIE);
+  const sessionId = readCookie(request, cookieName(request));
   if (!sessionId) return null;
   const { sessions, people } = store();
   const session = sessions.get(sessionId);
@@ -51,23 +54,23 @@ export function viewerOf(request: Request): Viewer | null {
 }
 
 const cookie = (request: Request, value: string, maxAge: number) =>
-  `${COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${
+  `${cookieName(request)}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${
     publicOrigin(request).protocol === 'https:' ? '; Secure' : ''
   }`;
 
-export function startSession(request: Request, handle: string) {
+export function startSession(request: Request, handle: string, passkeyId: string | null) {
   const { sessions } = store();
-  const old = readCookie(request, COOKIE);
+  const old = readCookie(request, cookieName(request));
   if (old) sessions.delete(old);
   const sessionId = token();
   const csrf = token();
-  sessions.set(sessionId, { handle, csrf, expiresAt: Date.now() + LIFETIME_SECONDS * 1000 });
+  sessions.set(sessionId, { handle, csrf, passkeyId, expiresAt: Date.now() + LIFETIME_SECONDS * 1000 });
   return { csrf, setCookie: cookie(request, sessionId, LIFETIME_SECONDS) };
 }
 
 /** Forgets the session and returns the header that clears the cookie. */
 export function endSession(request: Request): string {
-  const old = readCookie(request, COOKIE);
+  const old = readCookie(request, cookieName(request));
   if (old) store().sessions.delete(old);
   return cookie(request, '', 0);
 }

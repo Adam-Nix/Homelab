@@ -33,7 +33,6 @@ Last updated 25 December 2026.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.
 - A rack a moderator has hidden can't be shown again from the site, only with a [command](backend-handoff.md#commands).
-- A sign-in link can't say which address it is for until it is used.
 - ESLint is held at version 9 and TypeScript at 6.0 by their plugins (decisions 4 and 5).
 
 ## Start here next time

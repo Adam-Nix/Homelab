@@ -2,7 +2,7 @@ import type { Session } from '~/api/contract/account';
 import { appConfig } from '~/app.config';
 import { createAccount, handleInUse, handleTaken } from '../accounts';
 import { safeNext } from '~/rules/safe-next';
-import { sendLink, takeToken } from '../email-links';
+import { lookAtToken, sendLink, takeToken } from '../email-links';
 import { notificationsFor } from '../notify';
 import { checkCredential, newChallenge, rpId } from '../passkeys';
 import { invalidField, signInRequired } from '~/rules/problems';
@@ -16,6 +16,9 @@ import { store } from '../store';
 import { personRef } from '../views';
 
 const visitor = { access: 'visitor' } as const;
+
+const expired = () => invalidField('token', 'This link has been used or has run out. Ask for a new one.');
+const byEmail = (email: string) => [...store().people.values()].find((one) => one.email === email);
 
 /** Passkey and link endpoints share one bucket: the mock cannot tell callers apart. */
 const limitSignIns = () => attempt('sign-in', 100, MINUTE);
@@ -33,8 +36,9 @@ function signIn(
   person: PersonRecord,
   next: string,
   isNew: boolean,
+  passkeyId: string | null = null,
 ) {
-  const { csrf, setCookie } = startSession(request, person.handle);
+  const { csrf, setCookie } = startSession(request, person.handle, passkeyId);
   header('Set-Cookie', setCookie);
   return { session: sessionView(person, csrf), next, isNew };
 }
@@ -89,7 +93,7 @@ export const authRoutes = [
     const person = isOwn ? me : createAccount({ ...signUp, inviteCode: body.inviteCode }, null);
     person.passkeyIds.push(credentialId);
     passkeys.set(credentialId, person.handle);
-    return signIn(request, header, person, '/my-rack', !isOwn);
+    return signIn(request, header, person, '/my-rack', !isOwn, credentialId);
   }),
 
   on('passkeySignInOptions', visitor, ({ request }) => {
@@ -112,13 +116,13 @@ export const authRoutes = [
     const { credentialId } = checkCredential(request, 'webauthn.get', body);
     const person = store().people.get(store().passkeys.get(credentialId) ?? '');
     if (!person) throw signInRequired();
-    return signIn(request, header, person, '/my-rack', false);
+    return signIn(request, header, person, '/my-rack', false, credentialId);
   }),
 
   on('sendEmailLink', visitor, ({ body, status }) => {
     const email = body.email.toLowerCase();
     attempt(`link ${email}`, 10, MINUTE);
-    const known = [...store().people.values()].some((person) => person.email === email);
+    const known = byEmail(email) !== undefined;
     if (body.signUp) screen([['displayName', body.signUp.displayName]], body.signUp.acceptPrivacyWarning);
     // Checked first, so that the refusal does not depend on whether the address has an account.
     if (body.signUp && handleInUse(body.signUp.handle)) throw handleTaken();
@@ -129,12 +133,20 @@ export const authRoutes = [
     return { expiresAt: new Date(expiresAt).toISOString(), mailed: true };
   }),
 
+  on('lookAtEmailLink', visitor, ({ body }) => {
+    limitSignIns();
+    const found = lookAtToken(body.token);
+    const person = found && byEmail(found.email);
+    const handle = person?.handle ?? found?.signUp?.handle;
+    if (!handle) throw expired();
+    return { handle, isNew: !person };
+  }),
+
   on('openEmailLink', visitor, ({ request, body, header }) => {
     limitSignIns();
     const found = takeToken(body.token);
-    const expired = () => invalidField('token', 'This link has been used or has run out. Ask for a new one.');
     if (!found) throw expired();
-    let person = [...store().people.values()].find((one) => one.email === found.email);
+    let person = byEmail(found.email);
     const isNew = !person && found.signUp !== null;
     if (!person && found.signUp) person = createAccount(found.signUp, found.email);
     if (!person) throw expired();

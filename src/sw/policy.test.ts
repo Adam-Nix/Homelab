@@ -39,7 +39,16 @@ describe('what may be kept', () => {
     expect(visit('/@mara')).toBe('rack-page');
     expect(visit('/explore')).toBe('page');
     expect(visit('/offline?from=%2Fx')).toBe('offline-page');
-    for (const path of ['/auth/email?token=x', '/@mara?key=x', '/moderation']) {
+    const back = (to: string) => `/sign-in?next=${encodeURIComponent(to)}`;
+    expect(visit(back('/@mara'))).toBe('page');
+    for (const path of [
+      '/auth/email?token=x',
+      '/@mara?key=x',
+      '/moderation',
+      // The address to go back to can be a way in as well.
+      back('/@mara?key=x'),
+      back('/join/ABCD'),
+    ]) {
       expect(visit(path)).toBe('network-page');
     }
     for (const path of ['/og/mara.png', '/badge/mara.svg', '/v1/me/export', '/healthz']) {

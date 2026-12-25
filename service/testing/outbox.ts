@@ -11,8 +11,10 @@ export function createOutbox() {
     },
   };
   const linkFor = (email: string) => {
-    const last = messages.findLast((message) => message.to === email.toLowerCase());
-    const link = /https?:\/\/\S+\/auth\/email\?token=[\w-]+/.exec(last?.text ?? '')?.[0];
+    const links = messages
+      .filter((message) => message.to === email.toLowerCase())
+      .flatMap(({ text }) => /https?:\/\/\S+\/auth\/email\?token=[\w-]+/.exec(text) ?? []);
+    const link = links.at(-1);
     if (!link) return null;
     const { pathname, search } = new URL(link);
     return `${pathname}${search}`;

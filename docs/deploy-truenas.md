@@ -53,7 +53,16 @@ Do the same to sign in again later or to let a friend in. You stay signed in for
 
 - **Only for your home network.** Don't forward that port on your router. Installing it as an app, working offline and passkeys need HTTPS, so they are off at that address. Everything else works.
 - **To update it**, run **Release image** again, then stop and start the app in TrueNAS. What people saved stays. If it still shows the old version, edit the app and put the release's full commit number in place of `latest`, in both places.
-- **To open it from outside your home**, use the tunnel in [`deploy/compose.yaml`](../deploy/compose.yaml), as the prompt below describes. In TrueNAS there is no `.env` file, so the secrets go straight into the pasted text.
+
+### Open it from outside your home
+
+1. In Cloudflare, make the Access application for the address first, and let only the people you name in.
+2. **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**. Call it `homelab`. Cloudflare shows a command with a long token at its end: copy only the token. It works like a password.
+3. Give the tunnel a public hostname: your address, type **HTTP**, and `web:3000`.
+4. In TrueNAS, edit the app. Take the `#` off the `tunnel` part at the end and paste the token in, set `SITE_ORIGIN` to the new address with `https://`, take the `#` off `TRUST_PROXY`, and remove `ports` with the line under it.
+5. Save, and open the new address.
+
+**Remove `ports`, and don't only leave it unused.** `TRUST_PROXY` tells the site to believe what the proxy says about who is visiting. With the port still open, anybody on your home network could say so too, and get round both the limits and Cloudflare's sign-in. To get the port back, undo step 4 completely.
 
 ### Back it up
 

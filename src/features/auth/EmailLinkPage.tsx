@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { browserApi } from '~/api/browser-client';
@@ -18,7 +18,8 @@ const text = linkMessages;
 
 /**
  * Opening the address does nothing on its own, because mail scanners open every
- * link they see. Only the button uses it up.
+ * link they see. Only the button uses it up. It says whose account this is first, or somebody could
+ * send you a link of their own and have you add to their account.
  */
 export function EmailLinkPage() {
   const [search] = useSearchParams();
@@ -32,7 +33,17 @@ export function EmailLinkPage() {
     onSuccess: ({ data }) => enter(data),
   });
 
-  const spent = open.error instanceof ApiError && open.error.status === 422;
+  const look = useQuery({
+    queryKey: ['email-link', token],
+    queryFn: async ({ signal }) =>
+      (await browserApi()).lookAtEmailLink({ body: { token: token ?? '' } }, { signal }),
+    enabled: hydrated && token !== null && !open.isPending && !open.isSuccess,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const opens = look.data?.data;
+
+  const spent = [open.error, look.error].some((error) => error instanceof ApiError && error.status === 422);
   const gone = useRef<HTMLDivElement>(null);
   // The button that was pressed went with the old screen.
   useEffect(() => {
@@ -65,6 +76,12 @@ export function EmailLinkPage() {
       </header>
       <div className={styles.column}>
         <div className={styles.panel}>
+          {opens && (
+            <>
+              <p className={styles.strong}>{text.opens(opens.handle, opens.isNew)}</p>
+              <p>{text.notYours}</p>
+            </>
+          )}
           {person && <p className={styles.strong}>{text.signedIn(person.displayName)}</p>}
           {waiting === 'unknown' && <Hint tone="warning">{messages.maybeWaiting}</Hint>}
           {typeof waiting === 'number' && waiting > 0 && <Hint tone="warning">{text.waiting(waiting)}</Hint>}
@@ -72,16 +89,23 @@ export function EmailLinkPage() {
             look="main"
             icon="key"
             busy={open.isPending || open.isSuccess}
-            // Not offered until it is known what pressing it would cost.
-            disabled={!hydrated || waiting === null}
-            onClick={() => open.mutate(token)}
+            // Not offered until it is known whose account it is, and what pressing it would cost.
+            disabled={!hydrated || waiting === null || (!opens && !look.error)}
+            onClick={() => {
+              if (opens) open.mutate(token);
+              else void look.refetch();
+            }}
           >
-            {typeof waiting === 'number' && waiting > 0 ? text.finishAndDelete(waiting) : text.finish}
+            {look.error
+              ? text.lookAgain
+              : typeof waiting === 'number' && waiting > 0
+                ? text.finishAndDelete(waiting)
+                : text.finish}
           </Button>
           {person && !open.isSuccess && (
             <ButtonLink to="/my-rack">{text.stay(person.displayName)}</ButtonLink>
           )}
-          {open.error && <Hint tone="error">{describeError(open.error)}</Hint>}
+          {(open.error ?? look.error) && <Hint tone="error">{describeError(open.error ?? look.error)}</Hint>}
           <noscript>
             <p>{messages.needsScript}</p>
           </noscript>

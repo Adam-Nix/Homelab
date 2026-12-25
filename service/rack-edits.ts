@@ -119,7 +119,7 @@ export async function putOnTop(
 }
 
 /** As many as anybody could mean, and few enough to draw. */
-const MOST = 500;
+export const MOST = 500;
 
 const refuseBeyond = (count: number) => {
   if (count > MOST) throw invalidField('appId', `A rack holds ${MOST} apps at most.`);

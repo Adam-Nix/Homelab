@@ -1,11 +1,13 @@
 import type { Settings } from '~/api/contract/account';
 import { taken } from '~/rules/problems';
 import { code, secureRandom, token } from '~/rules/random';
+import { isReserved } from '~/rules/reserved';
 import { fold } from '~/rules/text';
 import { type Db, first } from './db';
 import { notify } from './notify';
 import { type Person, byHandle } from './people';
 import type { Change } from './router';
+import type { CurrentSession } from './session';
 
 export const handleTaken = () => taken('Someone already has that handle.');
 
@@ -17,14 +19,38 @@ const defaultNotifications: Settings['notifications'] = {
   push: false,
 };
 
-/** Held by someone now, or by an account that has since been deleted. */
+/** Held by someone now, by an account that has since been deleted, or by nobody ever. */
 export async function handleInUse(db: Db, handle: string): Promise<boolean> {
+  if (isReserved(handle)) return true;
   const found = await first(
     db,
     'select 1 from people where handle = $1 union all select 1 from retired_handles where handle = $1',
     [handle],
   );
   return found !== undefined;
+}
+
+/**
+ * Ends every session but this one, with any links not yet used and every passkey but the one this
+ * session was started with. Push messages say neither what happened nor who did it, so devices keep those.
+ */
+export async function signOutElsewhere(
+  db: Db,
+  { id, email }: Pick<Person, 'id' | 'email'>,
+  current: CurrentSession | null = null,
+): Promise<void> {
+  await db.rows('delete from sessions where person_id = $1 and token_hash is distinct from $2', [
+    id,
+    current?.hash ?? null,
+  ]);
+  // With no e-mail address a passkey is the only way in. The first one was made by whoever joined, so
+  // it stays, and nobody who got in later can shut them out this way.
+  await db.rows(
+    `delete from passkeys where person_id = $1 and id is distinct from $3
+       and ($2::text is not null or id <> (select id from passkeys where person_id = $1 order by created_at, id limit 1))`,
+    [id, email, current?.passkeyId ?? null],
+  );
+  if (email) await db.rows('delete from email_links where email = $1', [email]);
 }
 
 export const searchText = (person: { handle: string; displayName: string; bio: string }) =>

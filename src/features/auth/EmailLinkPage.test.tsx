@@ -17,10 +17,12 @@ const mara = {
   unreadNotifications: 0,
 };
 
-function open(session: unknown, waiting: number, openEmailLink = vi.fn()) {
+const opens = (handle: string, isNew = false) => vi.fn(() => Promise.resolve({ data: { handle, isNew } }));
+
+function open(session: unknown, waiting: number, openEmailLink = vi.fn(), lookAtEmailLink = opens('bo')) {
   vi.mocked(countWaiting).mockResolvedValue(waiting);
-  answer({ openEmailLink, getSession: () => Promise.resolve({ data: session }) });
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  answer({ openEmailLink, lookAtEmailLink, getSession: () => Promise.resolve({ data: session }) });
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(keys.session, { data: session });
   renderScreen(<EmailLinkPage />, { path: '/auth/email?token=abcdefghijkl', client });
   return userEvent.setup();
@@ -58,6 +60,31 @@ describe('finishing with an email link', () => {
     open(mara, 0);
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Finish signing in' })).toBeEnabled());
     expect(screen.getByRole('link', { name: 'Stay signed in as Mara' })).toBeVisible();
+  });
+
+  it('says whose account it is before the button can be pressed', async () => {
+    let found: (value: unknown) => void = () => undefined;
+    const look = vi.fn(() => new Promise((resolve) => (found = resolve)));
+    open(mara, 0, vi.fn(), look as unknown as ReturnType<typeof opens>);
+    await vi.waitFor(() => expect(look).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Finish signing in' })).toBeDisabled();
+    found({ data: { handle: 'stranger', isNew: true } });
+    expect(await screen.findByText('This makes a new account, @stranger.')).toBeVisible();
+    expect(screen.getByText(/If that isn’t you, close this page/)).toBeVisible();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Finish signing in' })).toBeEnabled());
+  });
+
+  it('says at once that a link has run out', async () => {
+    const refused = new ApiError({ type: problemTypes.validation, title: 'Used', status: 422 });
+    open(
+      mara,
+      0,
+      vi.fn(),
+      vi.fn(() => Promise.reject(refused)),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /used or has run out/ }, { timeout: 3000 }),
+    ).toBeVisible();
   });
 
   it('moves to the heading when the link turns out to be used', async () => {

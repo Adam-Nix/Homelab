@@ -178,7 +178,10 @@ interface Reply {
 
 const DAY = 86_400_000;
 
-/** What answers a repeat when its stored reply has been emptied, because it named somebody. */
+/**
+ * Whose reply is looked up again for a repeat, and not kept. A rack can be large, so keeping one for
+ * every change would let one person fill the disk, and it can name somebody who has since closed theirs.
+ */
 const viewAfter: Partial<Record<OperationId, OperationId>> = {
   addItem: 'getMyRack',
   importItems: 'getMyRack',
@@ -231,6 +234,7 @@ async function answerMatch(
     const viewer = await viewerOf(db, request, !readOnly);
     if (!readOnly && viewer && request.headers.get('X-CSRF-Token') !== viewer.csrf) throw notAllowed();
     checkAccess(route.access, viewer);
+    if (readOnly && viewer) limiter.attempt('memberReads', viewer.person.id);
     if (readOnly && !viewer) limiter.attempt('visitorReads', address);
     const input = readInput(match, url, text);
     const me = viewer?.person ?? null;
@@ -289,7 +293,15 @@ async function answerMatch(
          values ($1, $2, $3, $4, $5, $6, $7)
          on conflict (person_id, key) do update set fingerprint = excluded.fingerprint,
            status = excluded.status, etag = excluded.etag, body = excluded.body, created_at = excluded.created_at`,
-        [me.id, key, fingerprint, reply.status, reply.etag, reply.body, new Date()],
+        [
+          me.id,
+          key,
+          fingerprint,
+          reply.status,
+          reply.etag,
+          viewAfter[operation] ? '' : reply.body,
+          new Date(),
+        ],
       );
     }
     return respond(reply, headers);

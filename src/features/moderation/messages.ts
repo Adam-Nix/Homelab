@@ -14,7 +14,7 @@ export const messages = {
   note: (app: string) => `Note on ${app}`,
   noNote: (app: string) => `${app} has no note.`,
   bio: 'Profile text',
-  appLeft: 'The app has left the rack since, and its note with it.',
+  appLeft: 'Nothing to show: the app has left the rack since, or the rack is private now.',
   noBio: 'The profile text is empty.',
   /** Not a promise: the rack may since have been hidden. */
   openRack: (name: string) => `What ${name} runs, if it can still be opened`,

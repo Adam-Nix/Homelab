@@ -148,7 +148,7 @@ const document = {
       session: {
         type: 'apiKey',
         in: 'cookie',
-        name: 'hl_session',
+        name: '__Host-hl_session',
         description: 'Opaque, HttpOnly, Secure, SameSite=Lax.',
       },
     },

@@ -4,7 +4,6 @@ import { token } from '~/rules/random';
 import { type Db, first } from './db';
 import { type Person, personColumns } from './people';
 
-const COOKIE = 'hl_session';
 const LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 
 export interface Viewer {
@@ -14,16 +13,22 @@ export interface Viewer {
 
 export const hashOf = (secret: string) => createHash('sha256').update(secret).digest();
 
+const forwarded = (request: Request, name: string) =>
+  request.headers.get(`X-Forwarded-${name}`)?.split(',')[0]?.trim();
+
+const isSecure = (request: Request) => forwarded(request, 'Proto') === 'https';
+
+/** With this prefix a browser takes the cookie from this very address alone, not from one beside it. */
+const cookieName = (request: Request) => (isSecure(request) ? '__Host-hl_session' : 'hl_session');
+
 function sessionToken(request: Request): string | null {
+  const wanted = cookieName(request);
   for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
     const equals = part.indexOf('=');
-    if (equals > 0 && part.slice(0, equals).trim() === COOKIE) return part.slice(equals + 1).trim() || null;
+    if (equals > 0 && part.slice(0, equals).trim() === wanted) return part.slice(equals + 1).trim() || null;
   }
   return null;
 }
-
-const forwarded = (request: Request, name: string) =>
-  request.headers.get(`X-Forwarded-${name}`)?.split(',')[0]?.trim();
 
 /** Whoever has one IPv6 address has billions beside it, so those count as one, by their first half. */
 export function networkOf(address: string): string {
@@ -87,22 +92,36 @@ export async function viewerOf(db: Db, request: Request, lock: boolean): Promise
 }
 
 const cookie = (request: Request, value: string, maxAge: number) =>
-  `${COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${
-    forwarded(request, 'Proto') === 'https' ? '; Secure' : ''
-  }`;
+  `${cookieName(request)}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${isSecure(request) ? '; Secure' : ''}`;
 
 /** Starts a session in place of any the browser had, and returns the header that sets the cookie. */
-export async function startSession(db: Db, request: Request, personId: string) {
+export async function startSession(db: Db, request: Request, personId: string, passkeyId: string | null) {
   await endSession(db, request);
   const secret = token();
   const csrf = token();
-  await db.rows('insert into sessions (token_hash, person_id, csrf, expires_at) values ($1, $2, $3, $4)', [
-    hashOf(secret),
-    personId,
-    csrf,
-    new Date(Date.now() + LIFETIME_SECONDS * 1000),
-  ]);
+  await db.rows(
+    'insert into sessions (token_hash, person_id, csrf, expires_at, passkey_id) values ($1, $2, $3, $4, $5)',
+    [hashOf(secret), personId, csrf, new Date(Date.now() + LIFETIME_SECONDS * 1000), passkeyId],
+  );
   return { csrf, setCookie: cookie(request, secret, LIFETIME_SECONDS) };
+}
+
+export interface CurrentSession {
+  hash: Buffer;
+  /** What it was started with, unless that was a link. */
+  passkeyId: string | null;
+}
+
+export async function currentSession(db: Db, request: Request): Promise<CurrentSession | null> {
+  const secret = sessionToken(request);
+  if (!secret) return null;
+  const hash = hashOf(secret);
+  const row = await first<{ passkeyId: string | null }>(
+    db,
+    'select passkey_id as "passkeyId" from sessions where token_hash = $1',
+    [hash],
+  );
+  return row ? { hash, ...row } : null;
 }
 
 /** Forgets the session and returns the header that clears the cookie. */

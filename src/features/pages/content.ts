@@ -133,7 +133,7 @@ export const privacy: Page = {
         'There are two, and neither is used to track you, so there is no cookie banner.',
         {
           list: [
-            'hl_session keeps you signed in. Scripts can’t read it. It is only set when you sign in.',
+            'hl_session, or __Host-hl_session, keeps you signed in. Scripts can’t read it. It is only set when you sign in.',
             'prefs remembers your appearance and accessibility choices, such as theme and text size. It is only set when you change one.',
           ],
         },

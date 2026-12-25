@@ -12,6 +12,7 @@ import { alreadyRegistered, passkeysSupported, wasCancelled } from '../auth/pass
 import { keepSession } from '../auth/session-change';
 import { messages } from './messages';
 import { Section, Status } from './Section';
+import { SignOutElsewhere } from './SignOutElsewhere';
 
 const text = messages.signIn;
 
@@ -64,6 +65,7 @@ export function SignInSection({ settings }: { settings: Settings }) {
       {hydrated && !supported && <p>{text.unsupported}</p>}
       {state.error !== undefined && <ProblemHint error={state.error} />}
       <Status>{state.said}</Status>
+      <SignOutElsewhere hasEmail={settings.email !== null} />
     </Section>
   );
 }

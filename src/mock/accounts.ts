@@ -2,14 +2,15 @@ import { defaultNotifications } from './build-seed';
 import { notify } from './notify';
 import { taken } from '~/rules/problems';
 import { code, secureRandom, token } from '~/rules/random';
+import { isReserved } from '~/rules/reserved';
 import type { PersonRecord } from './records';
 import { store } from './store';
 
 export const handleTaken = () => taken('Someone already has that handle.');
 
-/** Held by someone now, or by an account that has since been deleted. */
+/** Held by someone now, by an account that has since been deleted, or by nobody ever. */
 export const handleInUse = (handle: string) =>
-  store().people.has(handle) || store().retiredHandles.has(handle);
+  isReserved(handle) || store().people.has(handle) || store().retiredHandles.has(handle);
 
 /** A new account: an empty public rack, and the credit for whoever invited them. */
 export function createAccount(

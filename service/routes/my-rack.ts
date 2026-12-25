@@ -2,8 +2,9 @@ import type { Finish, HardwareInput } from '~/api/contract/racks';
 import { invalidField, notAllowed, notFound, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
+import { MOST_STOPPED } from '~/rules/stopped';
 import { first } from '../db';
-import { finishesUnlocked, forgetReplies } from '../people';
+import { finishesUnlocked } from '../people';
 import { addItem, checkRoom, importItems, order, setOrder, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { myRackView } from '../views';
@@ -24,7 +25,6 @@ export const myRackRoutes = [
       visibility ?? me.visibility,
       finish ?? me.finish,
     ]);
-    if (visibility && visibility !== 'public') await forgetReplies(db, me);
     if (hardware && describe(hardware) !== describe(me.hardware)) {
       const machines = hardware.map((one) => ({ ...one, id: `hw_${token(12)}` }));
       await db.rows('update people set hardware = $2 where id = $1', [me.id, JSON.stringify(machines)]);
@@ -81,6 +81,12 @@ export const myRackRoutes = [
          old_added_at, old_credited_to)
        select $3, person_id, app_id, $4, id, $5, note, added_at, credited_to from gone`,
       [params.id, me.id, `stp_${token(12)}`, now, index],
+    );
+    // Everyone who opens the rack is sent all of these, so the oldest make room.
+    await db.rows(
+      `delete from stopped_items where person_id = $1 and id not in (
+         select id from stopped_items where person_id = $1 order by stopped_at desc, id limit $2)`,
+      [me.id, MOST_STOPPED],
     );
     await touch(db, me.id, now);
     return myRackView(db, me);

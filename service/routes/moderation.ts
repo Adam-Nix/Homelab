@@ -6,7 +6,7 @@ import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
 import { searchText } from '../accounts';
 import { type Db, first } from '../db';
-import { type Person, forgetReplies, personColumns, visiblePerson } from '../people';
+import { type Person, personColumns, visiblePerson } from '../people';
 import { touch } from '../rack-edits';
 import { on } from '../router';
 
@@ -15,9 +15,10 @@ interface ReportRow extends Omit<Report, 'reportedAt'> {
   reportedAt: Date;
 }
 
-/** Never who sent it. */
+/** Never who sent it, and nothing of a rack its owner has since closed. */
 const reportColumns = `r.id, person_ref(p) as about, r.app_name as "appName",
-  case when r.item_id is null then p.bio
+  case when p.visibility = 'private' then null
+       when r.item_id is null then p.bio
        when s.id is not null then concat_ws(E'\\n\\n', nullif(s.note, ''), nullif(s.old_note, ''))
        else i.note end as text,
   r.reason, r.detail, r.reported_at as "reportedAt", r.status
@@ -116,7 +117,6 @@ export const moderationRoutes = [
         'update people set hidden_at = coalesce(hidden_at, $2), version = version + 1 where id = $1',
         [person.id, now],
       );
-      await forgetReplies(db, person);
     }
     const status = body.action === 'dismiss' ? 'dismissed' : 'actioned';
     await db.rows(

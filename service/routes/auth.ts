@@ -6,7 +6,15 @@ import { safeNext } from '~/rules/safe-next';
 import { screen } from '~/rules/screen';
 import { createAccount, handleInUse, handleTaken } from '../accounts';
 import { type Db, KeepAndThrow, first } from '../db';
-import { FIFTEEN_MINUTES, linkMessage, linkRefused, makeLink, takeLink } from '../email-links';
+import {
+  FIFTEEN_MINUTES,
+  linkMessage,
+  linkRefused,
+  lookAtLink,
+  makeLink,
+  passkeyMessage,
+  takeLink,
+} from '../email-links';
 import { notificationsFor } from '../notify';
 import { checkNewPasskey, checkPasskey, newChallenge, publicKeyTypes } from '../passkeys';
 import { type Person, personColumns, personRef } from '../people';
@@ -30,8 +38,9 @@ async function signIn(
   person: Person,
   next: string,
   isNew: boolean,
+  passkeyId: string | null = null,
 ) {
-  const { csrf, setCookie } = await startSession(db, request, person.id);
+  const { csrf, setCookie } = await startSession(db, request, person.id, passkeyId);
   header('Set-Cookie', setCookie);
   return { session: await sessionView(db, person, csrf), next, isNew };
 }
@@ -78,7 +87,7 @@ export const authRoutes = [
   }),
 
   on('passkeyRegister', 'visitor', async (context) => {
-    const { db, me, body, limiter, address, site, now } = context;
+    const { db, me, body, limiter, address, site, now, mailer, after } = context;
     limiter.attempt('signIns', address);
     const { signUp, passkey } = await checkNewPasskey(db, site, body);
     const known = await first(db, 'select 1 from passkeys where id = $1', [passkey.id]);
@@ -86,6 +95,7 @@ export const authRoutes = [
       throw new KeepAndThrow(invalidField('credential', 'That passkey cannot be used. Please try another.'));
     }
     const isOwn = me?.handle === signUp.handle;
+    if (!isOwn) limiter.attempt('joins', address);
     const person = isOwn
       ? me
       : await createAccount(context, { ...signUp, inviteCode: body.inviteCode }, null);
@@ -93,7 +103,9 @@ export const authRoutes = [
       'insert into passkeys (id, person_id, public_key, counter, transports, created_at) values ($1, $2, $3, $4, $5, $6)',
       [passkey.id, person.id, Buffer.from(passkey.publicKey), passkey.counter, passkey.transports ?? [], now],
     );
-    return signIn(context, person, '/my-rack', !isOwn);
+    const { email, handle } = person;
+    if (isOwn && email) after(() => mailer.send({ to: email, ...passkeyMessage(site, handle) }));
+    return signIn(context, person, '/my-rack', !isOwn, passkey.id);
   }),
 
   on('passkeySignInOptions', 'visitor', async ({ db, limiter, address, site }) => {
@@ -114,10 +126,10 @@ export const authRoutes = [
   on('passkeySignIn', 'visitor', async (context) => {
     const { db, body, limiter, address, site } = context;
     limiter.attempt('signIns', address);
-    const personId = await checkPasskey(db, site, body);
-    const person = personId ? await personWhere(db, 'id', personId) : undefined;
+    const known = await checkPasskey(db, site, body);
+    const person = known ? await personWhere(db, 'id', known.personId) : undefined;
     if (!person) throw new KeepAndThrow(signInRequired());
-    return signIn(context, person, '/my-rack', false);
+    return signIn(context, person, '/my-rack', false, known?.passkeyId);
   }),
 
   on('sendEmailLink', 'visitor', async ({ db, body, status, limiter, address, site, mailer, after }) => {
@@ -128,16 +140,22 @@ export const authRoutes = [
     if (body.signUp) screen([['displayName', body.signUp.displayName]], body.signUp.acceptPrivacyWarning);
     // Checked first, so that the refusal does not depend on whether the address has an account.
     if (body.signUp && (await handleInUse(db, body.signUp.handle))) throw handleTaken();
-    const known = await first(db, 'select 1 from people where email = $1', [email]);
+    const known = await first<{ handle: string }>(db, 'select handle from people where email = $1', [email]);
     const expiresAt = new Date(Date.now() + FIFTEEN_MINUTES);
     // An address that already has an account is simply signed in, and the reply never says which.
     const signUp = known || !body.signUp ? null : body.signUp;
-    if (known || signUp) {
+    const handle = known?.handle ?? signUp?.handle;
+    if (handle) {
       const path = await makeLink(db, { email, signUp, next: safeNext(body.next) }, expiresAt);
-      after(() => mailer.send({ to: email, ...linkMessage(`${site}${path}`, signUp !== null) }));
+      after(() => mailer.send({ to: email, ...linkMessage(`${site}${path}`, signUp !== null, handle) }));
     }
     status(202);
     return { expiresAt: expiresAt.toISOString(), mailed: mailer.ready };
+  }),
+
+  on('lookAtEmailLink', 'visitor', ({ db, body, limiter, address }) => {
+    limiter.attempt('signIns', address);
+    return lookAtLink(db, body.token);
   }),
 
   on('openEmailLink', 'visitor', async (context) => {
@@ -147,6 +165,7 @@ export const authRoutes = [
     const person = await personWhere(db, 'email', email);
     if (person) return signIn(context, person, next, false);
     if (!signUp) throw linkRefused();
+    limiter.attempt('joins', address);
     return signIn(context, await createAccount(context, signUp, email), next, true);
   }),
 ];

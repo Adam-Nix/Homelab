@@ -172,6 +172,18 @@ describe('home page', () => {
     expect(example.querySelectorAll('li[aria-hidden]')).toHaveLength(7);
   });
 
+  it('shows nobody’s own rack as the example, whoever took the handle', async () => {
+    const { api } = browser();
+    const getRack = vi.fn(async (input: Parameters<typeof api.getRack>[0]) => {
+      const found = await api.getRack(input);
+      return { ...found, data: { ...found.data, owner: { ...found.data.owner, sample: false } } };
+    });
+    service.api = { ...api, getRack };
+    open();
+    await waitFor(() => expect(getRack).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('region', { name: /What Ada runs/ })).toBeNull());
+  });
+
   it('offers no instructions that need JavaScript without it', () => {
     const Stub = createRoutesStub([{ path: '/', Component: HomePage }]);
     const html = renderToString(

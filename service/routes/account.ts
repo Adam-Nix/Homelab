@@ -3,14 +3,14 @@ import { invalidField, notFound } from '~/rules/problems';
 import { paginate } from '~/rules/paging';
 import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
-import { searchText } from '../accounts';
+import { searchText, signOutElsewhere } from '../accounts';
 import { type Db, first, one } from '../db';
 import { notificationsFor } from '../notify';
-import { type Person, finishesUnlocked, personColumns, personRef, forgetReplies } from '../people';
+import { type Person, finishesUnlocked, personColumns, personRef } from '../people';
 import { isPushService } from '../push';
 import { roundupFor } from '../roundup';
 import { on } from '../router';
-import { endSession } from '../session';
+import { currentSession, endSession } from '../session';
 import { myRackView } from '../views';
 import { followingView, hiddenView, wantsView } from './lists';
 
@@ -29,6 +29,9 @@ async function settingsView(db: Db, me: Person): Promise<Settings> {
     notifications: me.notify,
   };
 }
+
+/** More phones and browsers than anybody has. */
+const MOST_DEVICES = 20;
 
 export const accountRoutes = [
   on('getSettings', 'member', ({ db, me }) => settingsView(db, me)),
@@ -62,6 +65,11 @@ export const accountRoutes = [
     return settingsView(db, changed);
   }),
 
+  on('signOutElsewhere', 'member', async ({ db, me, request }) => {
+    await signOutElsewhere(db, me, await currentSession(db, request));
+    return settingsView(db, me);
+  }),
+
   on('exportAccount', 'member', async ({ db, me, header, now }) => {
     header('Cache-Control', 'no-store');
     return {
@@ -82,7 +90,6 @@ export const accountRoutes = [
     header('Set-Cookie', await endSession(db, request));
     await db.rows('insert into retired_handles (handle, retired_at) values ($1, $2)', [me.handle, now]);
     if (me.email) await db.rows('delete from email_links where email = $1', [me.email]);
-    await forgetReplies(db, me);
     // Everything else that is theirs hangs from this row.
     await db.rows('delete from people where id = $1', [me.id]);
     return null;
@@ -123,21 +130,29 @@ export const accountRoutes = [
 
   on('getPushKey', 'visitor', ({ push }) => Promise.resolve({ publicKey: push.publicKey })),
 
-  on('subscribePush', 'member', async ({ db, me, body }) => {
+  on('subscribePush', 'member', async ({ db, me, body, now }) => {
     const { endpoint, keys } = body;
     if (!isPushService(endpoint) || endpoint.length > 1000 || `${keys.p256dh}${keys.auth}`.length > 300) {
       throw invalidField('endpoint', 'That is not a push service we know.');
     }
     // One browser, one row. It belongs to whoever is signed in there now.
-    return one<{ id: string }>(
+    const added = await one<{ id: string }>(
       db,
-      `insert into push_subscriptions as s (id, person_id, endpoint, p256dh, auth) values ($1, $2, $3, $4, $5)
+      `insert into push_subscriptions as s (id, person_id, endpoint, p256dh, auth, added_at)
+       values ($1, $2, $3, $4, $5, $6)
        on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth,
          id = case when s.person_id = excluded.person_id then s.id else excluded.id end,
-         person_id = excluded.person_id
+         person_id = excluded.person_id, added_at = excluded.added_at
        returning id`,
-      [`push_${token(12)}`, me.id, endpoint, keys.p256dh, keys.auth],
+      [`push_${token(12)}`, me.id, endpoint, keys.p256dh, keys.auth, now],
     );
+    // A message goes to each of them, so the ones added longest ago make room.
+    await db.rows(
+      `delete from push_subscriptions where person_id = $1 and id not in (
+         select id from push_subscriptions where person_id = $1 order by added_at desc, id = $2 desc limit ${MOST_DEVICES})`,
+      [me.id, added.id],
+    );
+    return added;
   }),
 
   on('unsubscribePush', 'member', async ({ db, me, params }) => {

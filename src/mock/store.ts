@@ -44,7 +44,7 @@ export interface State {
   retiredHandles: Set<string>;
   reports: ReportRecord[];
   hardwareChanges: Map<string, { id: string; at: string }[]>;
-  sessions: Map<string, { handle: string; csrf: string; expiresAt: number }>;
+  sessions: Map<string, { handle: string; csrf: string; passkeyId: string | null; expiresAt: number }>;
   emailTokens: Map<string, EmailToken>;
   outbox: Map<string, { link: string; expiresAt: number }>;
   challenges: Map<string, Challenge>;

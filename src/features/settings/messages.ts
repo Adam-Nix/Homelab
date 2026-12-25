@@ -87,6 +87,17 @@ export const messages = {
     already: 'This device already has a passkey for your account.',
     unsupported: 'This browser can’t make passkeys.',
   },
+  elsewhere: {
+    lead: 'If someone else may have got into your account, you can end every session but this one.',
+    action: 'Sign out everywhere else',
+    /** What goes with it. The passkey this session was started with always stays. */
+    also: (hasEmail: boolean) =>
+      hasEmail
+        ? 'This also removes your passkeys, except the one you signed in with here, if you did.'
+        : 'This also removes your passkeys, except the one you signed in with here and the first one you made.',
+    stay: 'Leave them signed in',
+    done: 'Every other device is signed out.',
+  },
   data: {
     title: 'Your data',
     lead: 'A file with your profile, rack, saved apps, follows, blocked people and notifications.',

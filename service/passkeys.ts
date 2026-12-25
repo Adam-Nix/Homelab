@@ -65,7 +65,7 @@ export async function checkNewPasskey(db: Db, site: string, { challengeId, crede
   return { signUp, passkey: result.registrationInfo.credential };
 }
 
-/** The person whose passkey signed this challenge, or null when nobody has that passkey. */
+/** The passkey that signed this challenge and whose it is, or null when nobody has it. */
 export async function checkPasskey(db: Db, site: string, { challengeId, credential }: Answer) {
   const { challenge } = await takeChallenge(db, 'sign-in', challengeId);
   const id = typeof credential.id === 'string' ? credential.id : '';
@@ -86,5 +86,5 @@ export async function checkPasskey(db: Db, site: string, { challengeId, credenti
   }).catch(() => null);
   if (!result?.verified) throw new KeepAndThrow(passkeyRefused());
   await db.rows('update passkeys set counter = $2 where id = $1', [id, result.authenticationInfo.newCounter]);
-  return known.personId;
+  return { personId: known.personId, passkeyId: id };
 }

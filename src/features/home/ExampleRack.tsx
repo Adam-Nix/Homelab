@@ -19,6 +19,8 @@ export function ExampleRack() {
   // No such rack on this service, so there is no example to offer.
   if (error instanceof ApiError && error.status === 404) return null;
   const rack = data?.data;
+  // Without the sample people, the handle belongs to whoever took it.
+  if (rack && !rack.owner.sample) return null;
   const name = rack?.owner.displayName;
   const count = rack?.items.length ?? 0;
   const spare = (row: number) => (row - (count % row)) % row;

@@ -31,3 +31,12 @@ describe('sharing a rack that a moderator has hidden', () => {
     expect(screen.getByRole('img', { hidden: true })).toBeInTheDocument();
   });
 });
+
+it('keeps a name from adding links to the page a badge is pasted into', async () => {
+  show({ ...rack, owner: { ...rack.owner, displayName: '](//evil.test)![x' } });
+  const boxes = await screen.findAllByRole<HTMLInputElement>('textbox', { hidden: true });
+  const badge = boxes[1]?.value ?? '';
+  expect(badge).toContain(String.raw`\]\(//evil.test\)\!\[x`);
+  // Left with one picture inside one link: the badge's own.
+  expect(badge.replace(/\\./g, '').match(/\]\(/g)).toHaveLength(2);
+});

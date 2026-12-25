@@ -8,6 +8,8 @@ services:
     environment:
       API_MODE: real
       API_ORIGIN: http://service:4000
+      # With the tunnel below: take the # off this line, and take `ports` and the line under it away.
+      # TRUST_PROXY: '1'
     ports:
       # Open http://<the TrueNAS address>:30300 from your home network.
       - '30300:3000'
@@ -27,7 +29,8 @@ services:
     restart: unless-stopped
     environment:
       PORT: '4000'
-      # CHANGE: exactly what you type to open the site. More than one address: put commas between.
+      # CHANGE: exactly what you type to open the site, such as https://homelab.example.com with the
+      # tunnel. More than one address: put commas between, and the usual one first.
       SITE_ORIGIN: http://192.168.1.20:30300
       PGHOST: db
       PGUSER: homelab
@@ -67,3 +70,18 @@ services:
     stop_grace_period: 1m
     security_opt: ['no-new-privileges:true']
     mem_limit: 512m
+
+  # To open the site from outside your home, through Cloudflare. Take the # off every line, and read
+  # "Open it from outside your home" in the guide first.
+  # tunnel:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     TUNNEL_TOKEN: CHANGE-ME
+  #   depends_on:
+  #     web:
+  #       condition: service_healthy
+  #   read_only: true
+  #   cap_drop: [ALL]
+  #   security_opt: ['no-new-privileges:true']

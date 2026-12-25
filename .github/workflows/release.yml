@@ -38,7 +38,7 @@ jobs:
       - name: Start it and wait until it is healthy
         run: |
           # The site alone, in practice mode. The checks above have tried it with its service and database.
-          docker run --detach --name trial --read-only --cap-drop ALL "$IMAGE:latest"
+          docker run --detach --name trial --env API_MODE=mock --read-only --cap-drop ALL "$IMAGE:latest"
           for _ in $(seq 30); do
             state=$(docker inspect --format '{{.State.Health.Status}}' trial)
             [ "$state" = healthy ] && break

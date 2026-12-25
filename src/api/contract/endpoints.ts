@@ -62,6 +62,12 @@ export const endpoints = {
     body: account.EmailLinkInput,
     response: account.EmailLinkSent,
   },
+  lookAtEmailLink: {
+    method: 'POST',
+    path: '/auth/email-links/look',
+    body: account.EmailLinkAnswer,
+    response: account.EmailLinkFor,
+  },
   openEmailLink: {
     method: 'POST',
     path: '/auth/email-links/use',
@@ -250,6 +256,7 @@ export const endpoints = {
     params: byHandle,
     response: account.HiddenPeople,
   },
+  signOutElsewhere: { method: 'POST', path: '/me/sign-out-elsewhere', response: account.Settings },
   exportAccount: { method: 'GET', path: '/me/export', response: account.AccountExport },
   deleteAccount: { method: 'DELETE', path: '/me', body: account.DeleteAccount, response: Empty },
 

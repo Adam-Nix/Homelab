@@ -47,6 +47,8 @@ export const EmailLinkSent = z.object({
   mailed: z.boolean(),
 });
 export const EmailLinkAnswer = z.object({ token: z.string().check(z.minLength(10), z.maxLength(200)) });
+/** Whose account a link opens, so that nobody presses on into somebody else's. */
+export const EmailLinkFor = z.object({ handle: Handle, isNew: z.boolean() });
 export const SignedIn = z.object({ session: Session, next: z.string(), isNew: z.boolean() });
 export const HandleCheck = z.object({ handle: Handle, available: z.boolean() });
 
@@ -172,7 +174,7 @@ export const Report = z.object({
   about: PersonRef,
   /** The app whose note was reported. Null when the report is about the whole rack. */
   appName: z.nullable(z.string()),
-  /** What `clear-note` would empty: the note, or the profile text. Null once the app has left the rack. */
+  /** What `clear-note` would empty: the note, or the profile text. Null once the app has left the rack, or the rack is private. */
   /** Two notes when an app has been taken out: why it stopped, and the one it had. */
   text: z.nullable(z.string().check(z.maxLength(600))),
   reason: ReportReason,

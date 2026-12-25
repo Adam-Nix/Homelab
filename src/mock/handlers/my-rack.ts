@@ -5,6 +5,7 @@ import type { PersonRecord } from '../records';
 import { addItem, importItems, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { screen } from '~/rules/screen';
+import { MOST_STOPPED } from '~/rules/stopped';
 import { store } from '../store';
 import { myRackView } from '../views';
 
@@ -81,6 +82,7 @@ export const myRackRoutes = [
       stoppedAt: new Date().toISOString(),
       was: { item, index },
     });
+    me.rack.stopped.splice(MOST_STOPPED);
     touch(me);
     return myRackView(me);
   }),

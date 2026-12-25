@@ -26,16 +26,21 @@ function reportedItem({ rack }: PersonRecord, itemId: string | null | undefined)
   };
 }
 
+/** The text of a rack its owner has since closed is nobody else's to read. */
+function reportedText(person: PersonRecord, itemId: string | null) {
+  if (person.rack.visibility === 'private') return null;
+  return itemId === null ? person.bio : (reportedItem(person, itemId)?.note ?? null);
+}
+
 function reportView(report: ReportRecord): Report | null {
   const person = store().people.get(report.aboutHandle);
   if (!person) return null;
-  const item = reportedItem(person, report.itemId);
   const { id, appName, reason, detail, reportedAt, status } = report;
   return {
     id,
     about: personRef(person),
     appName,
-    text: report.itemId === null ? person.bio : (item?.note ?? null),
+    text: reportedText(person, report.itemId),
     reason,
     detail,
     reportedAt,

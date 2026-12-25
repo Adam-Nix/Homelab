@@ -137,6 +137,51 @@ export function serviceCases(service: TestedService): void {
       expect((await refusal(browser().api.openEmailLink({ body: { token } }))).status).toBe(422);
     });
 
+    it('says whose account a link opens, and leaves the link unused', async () => {
+      const me = browser();
+      const look = async (email: string) => {
+        const token = (await me.outbox(email)) ?? '';
+        return (await browser().api.lookAtEmailLink({ body: { token } })).data;
+      };
+      const signUp = { handle: 'looker', displayName: 'Looker' };
+      await me.api.sendEmailLink({ body: { email: 'look@new.test', signUp } });
+      expect(await look('look@new.test')).toEqual({ handle: 'looker', isNew: true });
+      const token = (await me.outbox('look@new.test')) ?? '';
+      expect((await me.api.openEmailLink({ body: { token } })).data.isNew).toBe(true);
+      expect((await refusal(browser().api.lookAtEmailLink({ body: { token } }))).status).toBe(422);
+      // Whatever was typed into the form, an address with an account opens that account.
+      const other = { handle: 'somebody-else', displayName: 'Somebody' };
+      await browser().api.sendEmailLink({ body: { email: 'ada@example.test', signUp: other } });
+      expect(await look('ada@example.test')).toEqual({ handle: 'ada', isNew: false });
+    });
+
+    it('signs out everywhere else, and voids links that are still about', async () => {
+      const [me, intruder] = [browser(), browser()];
+      await me.join('mine');
+      await intruder.signIn('mine@new.test');
+      expect((await intruder.api.getSettings()).data.handle).toBe('mine');
+      await intruder.api.sendEmailLink({ body: { email: 'mine@new.test' } });
+      const token = (await intruder.outbox('mine@new.test')) ?? '';
+      expect((await me.api.signOutElsewhere()).data).toMatchObject({ handle: 'mine', passkeys: 0 });
+      expect((await refusal(intruder.api.getSettings())).status).toBe(401);
+      expect((await refusal(intruder.api.openEmailLink({ body: { token } }))).status).toBe(422);
+      expect((await me.api.getSettings()).data.handle).toBe('mine');
+    });
+
+    it('gives nobody a name that sounds like whoever runs the site', async () => {
+      const { api } = browser();
+      expect((await api.checkHandle({ params: { handle: 'admin' } })).data.available).toBe(false);
+      const signUp = { handle: 'moderator', displayName: 'Real person' };
+      expect((await refusal(api.sendEmailLink({ body: { email: 'm@new.test', signUp } }))).status).toBe(409);
+    });
+
+    it('keeps names on one line, and running the usual way', async () => {
+      const me = browser();
+      await me.join('liner');
+      const body = { displayName: ' Bo\r\nVisit\u2028my \u202Esite ' };
+      expect((await me.api.editSettings({ body })).data.displayName).toBe('Bo Visit my site');
+    });
+
     it('answers the same whether or not the account exists', async () => {
       const { api, outbox } = browser();
       const known = await api.sendEmailLink({ body: { email: 'ada@example.test' } });
@@ -184,7 +229,7 @@ export function serviceCases(service: TestedService): void {
       await me.seeded('ada');
       const set = me.replies.flatMap((reply) => reply.headers.getSetCookie())[0];
       expect(set).toMatch(
-        /^hl_session=[\w-]{40,}; HttpOnly; SameSite=Lax; Path=\/; Max-Age=2592000; Secure$/,
+        /^__Host-hl_session=[\w-]{40,}; HttpOnly; SameSite=Lax; Path=\/; Max-Age=2592000; Secure$/,
       );
       await me.api.signOut();
       expect(me.cookies.size).toBe(0);
@@ -249,6 +294,26 @@ export function serviceCases(service: TestedService): void {
       await mod.api.decideReport({ params: { id: second.id }, body: { action: 'hide-rack' } });
       const hidden = { params: { handle: second.about.handle } };
       expect((await refusal(browser().api.getRack(hidden))).status).toBe(404);
+    });
+
+    it('shows a moderator nothing of a rack that has since been made private', async () => {
+      const [owner, reporter, mod] = [browser(), browser(), browser()];
+      await owner.join('closer');
+      const added = await owner.add('jellyfin', { note: 'Seen by all.' });
+      await reporter.join('teller');
+      const itemId = added.data.items[0]?.id ?? '';
+      await reporter.api.createReport({ body: { handle: 'closer', itemId, reason: 'abuse' } });
+      await reporter.api.createReport({ body: { handle: 'closer', reason: 'spam' } });
+      await owner.api.editSettings({ body: { bio: 'About me.' } });
+      await mod.seeded('rowan');
+      const texts = async () =>
+        (await mod.api.listReports()).data.items
+          .filter((report) => report.about.handle === 'closer')
+          .map((report) => report.text)
+          .sort();
+      expect(await texts()).toEqual(['About me.', 'Seen by all.']);
+      await owner.api.editRack({ body: { visibility: 'private' }, ifMatch: await owner.etag() });
+      expect(await texts()).toEqual([null, null]);
     });
 
     it('tells the owner of a hidden rack, and nobody else', async () => {

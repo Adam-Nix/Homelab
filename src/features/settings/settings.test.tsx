@@ -11,6 +11,7 @@ import { DataSection } from './DataSection';
 import { Leaving } from './Leaving';
 import { NotificationsSection } from './NotificationsSection';
 import { ProfileSection } from './ProfileSection';
+import { SignOutElsewhere } from './SignOutElsewhere';
 import { SignOutSection } from './SignOutSection';
 
 vi.mock('~/api/browser-client', () => ({ browserApi: vi.fn(), setRequestSession: vi.fn() }));
@@ -157,5 +158,27 @@ describe('signing out', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Your account is deleted' })).toHaveFocus();
     expect(document.title).toMatch(/^Your account is deleted · /);
+  });
+});
+
+describe('signing out everywhere else', () => {
+  it('asks first, says what goes with it, and can be left alone', async () => {
+    const signOutElsewhere = vi.fn(() => Promise.resolve({ data: { ...settings, passkeys: 1 } }));
+    answer({ signOutElsewhere });
+    const user = userEvent.setup();
+    const { client } = renderScreen(<SignOutElsewhere hasEmail />);
+    const press = (name: string) => user.click(screen.getByRole('button', { name }));
+
+    await press('Sign out everywhere else');
+    expect(screen.getByText(/also removes your passkeys/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Leave them signed in' })).toHaveFocus();
+    await press('Leave them signed in');
+    expect(signOutElsewhere).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign out everywhere else' })).toHaveFocus();
+
+    await press('Sign out everywhere else');
+    await press('Sign out everywhere else');
+    expect(await screen.findByText('Every other device is signed out.')).toBeVisible();
+    expect(client.getQueryData(keys.settings)).toMatchObject({ data: { passkeys: 1 } });
   });
 });

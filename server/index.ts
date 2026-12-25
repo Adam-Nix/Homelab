@@ -96,6 +96,10 @@ const server = app.listen(port, () => {
   console.log(`Ready on http://localhost:${port}`);
 });
 
+// A request has to arrive within this, so that slow senders cannot hold every connection.
+server.requestTimeout = 30_000;
+server.headersTimeout = 15_000;
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     server.close(() => process.exit(0));

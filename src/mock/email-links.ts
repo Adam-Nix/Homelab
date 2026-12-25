@@ -24,6 +24,12 @@ export function outboxLink(email: string): string | null {
   return entry && entry.expiresAt > Date.now() ? entry.link : null;
 }
 
+/** What a link is for, which leaves it unused. */
+export function lookAtToken(secret: string): EmailToken | null {
+  const found = store().emailTokens.get(secret);
+  return found && found.expiresAt > Date.now() ? found : null;
+}
+
 /** A link works once. */
 export function takeToken(secret: string): EmailToken | null {
   const { emailTokens, outbox } = store();

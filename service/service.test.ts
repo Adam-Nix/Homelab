@@ -209,24 +209,73 @@ describe('a full rack', () => {
   });
 });
 
+describe('what one person can store', () => {
+  it('has an end: the oldest of what they stopped, and their oldest devices, make room', async () => {
+    const me = browser();
+    await me.join('hoarder');
+    const id = (await list(`select id from people where handle = 'hoarder'`))[0];
+    await run(
+      `insert into apps (id, created_by, name, category, cable, search_name, search)
+       select 'own_' || n, $1, 'App ' || n, 'other', 'grey', 'app ' || n, 'app ' || n from generate_series(1, 200) n`,
+      [id],
+    );
+    await run(
+      `insert into stopped_items (id, person_id, app_id, stopped_at, old_id, old_index, old_added_at)
+       select 'stp_' || n, $1, 'own_' || n, now() - interval '1 day' + n * interval '1 second', 'itm_' || n, 0, now()
+         from generate_series(1, 200) n`,
+      [id],
+    );
+    const rack = await me.add('jellyfin');
+    const removed = await me.api.removeItem({
+      params: { id: rack.data.items[0]?.id ?? '' },
+      ifMatch: rack.etag ?? '',
+    });
+    expect(removed.data.stopped).toHaveLength(200);
+    expect(removed.data.stopped[0]?.app.name).toBe('Jellyfin');
+    expect(removed.data.stopped.map((one) => one.id)).not.toContain('stp_1');
+
+    for (let n = 0; n <= 20; n += 1) {
+      const endpoint = `https://fcm.googleapis.com/fcm/send/${n}`;
+      await me.api.subscribePush({ body: { endpoint, keys: { p256dh: 'a', auth: 'b' } } });
+    }
+    const kept = await list('select endpoint from push_subscriptions');
+    expect(kept).toHaveLength(20);
+    expect(kept).toContain('https://fcm.googleapis.com/fcm/send/20');
+
+    await run(
+      `insert into wants (id, person_id, app_id, saved_at) select 'want_' || n, $1, 'own_' || n, now() from generate_series(1, 200) n`,
+      [id],
+    );
+    await run(
+      `insert into apps (id, created_by, name, category, cable, search_name, search)
+       select 'own_' || n, $1, 'App ' || n, 'other', 'grey', 'app ' || n, 'app ' || n from generate_series(201, 500) n`,
+      [id],
+    );
+    await run(
+      `insert into wants (id, person_id, app_id, saved_at) select 'want_' || n, $1, 'own_' || n, now() from generate_series(201, 500) n`,
+      [id],
+    );
+    expect((await refusal(me.api.addWant({ body: { appId: 'app_immich' } }))).status).toBe(422);
+    // One that is there already is no fault.
+    expect((await me.api.addWant({ body: { appId: 'own_1' } })).data.items).toHaveLength(500);
+  });
+});
+
 describe('a repeated request', () => {
   it('no longer names somebody whose rack has closed since', async () => {
     const [me, friend] = [browser(), browser()];
     await friend.join('friend');
     await friend.add('jellyfin');
     await me.join('copier');
-    const kept = () =>
-      list(`select 1 from replies where body like '%"handle":"friend"%'
-      and person_id = (select id from people where handle = 'copier')`);
     const first = await me.etag();
     const body = { appId: 'app_jellyfin', creditedTo: 'friend' };
     const add = () => me.api.addItem({ body, ifMatch: first }, { idempotencyKey: 'one' });
     const done = await add();
     expect(done.data.items[0]?.creditedTo?.handle).toBe('friend');
     expect(await add()).toEqual(done);
-    expect(await kept()).toHaveLength(1);
+    // A whole rack for every change would soon fill the disk.
+    expect(await list('select body from replies')).toEqual(['', '']);
     await friend.api.blockPerson({ params: { handle: 'copier' } });
-    expect(await kept()).toEqual([]);
     // It is still known to be done, so it is not refused or done twice.
     const again = await add();
     expect(again.data.items).toMatchObject([{ id: done.data.items[0]?.id, creditedTo: null }]);
@@ -241,6 +290,14 @@ describe('passkeys', () => {
     const reply = await me.api.passkeyRegister({ body: { challengeId: data.challengeId, credential } });
     me.setCsrf(reply.data.session.csrfToken);
     return { device, reply, used: { challengeId: data.challengeId, credential } };
+  }
+
+  async function use(me: Browser, device: ReturnType<typeof authenticator>) {
+    const { data } = await me.api.passkeySignInOptions();
+    const credential = device.use(data.publicKey.challenge);
+    const reply = await me.api.passkeySignIn({ body: { challengeId: data.challengeId, credential } });
+    me.setCsrf(reply.data.session.csrfToken);
+    return reply;
   }
 
   it('make an account and sign in to it', async () => {
@@ -286,12 +343,40 @@ describe('passkeys', () => {
     await admin(direct(pool), { port: 0, origins: [ORIGIN], databaseUrl: '', mail: null }, command);
     const signIn = async (one: typeof device) => {
       const visitor = browser();
-      const { data } = await visitor.api.passkeySignInOptions();
-      const credential = one.use(data.publicKey.challenge);
-      return visitor.api.passkeySignIn({ body: { challengeId: data.challengeId, credential } });
+      return use(visitor, one);
     };
     expect((await signIn(device)).data.session.person?.handle).toBe('keyed');
     expect((await refusal(signIn(intruder))).status).toBe(401);
+  });
+
+  it('that an intruder added go when the owner signs out everywhere else', async () => {
+    const [me, intruder] = [browser(), browser()];
+    const { device } = await register(me, 'keyed');
+    // Somebody else at a device the owner had left signed in.
+    await use(intruder, device);
+    const { device: theirs } = await register(intruder, 'keyed');
+    // They cannot shut the owner out: with no e-mail address, the first passkey stays.
+    expect((await intruder.api.signOutElsewhere()).data.passkeys).toBe(2);
+    expect((await me.api.getSession()).data.role).toBe('visitor');
+    await use(me, device);
+    expect((await me.api.signOutElsewhere()).data.passkeys).toBe(1);
+    expect((await intruder.api.getSession()).data.role).toBe('visitor');
+    expect((await refusal(use(browser(), theirs))).status).toBe(401);
+    expect((await use(browser(), device)).data.session.person?.handle).toBe('keyed');
+  });
+
+  it('are told of by e-mail, and all but the one in use can be put out', async () => {
+    const me = browser();
+    await me.join('mailed');
+    outbox.messages.length = 0;
+    const { device: first } = await register(me, 'mailed');
+    expect(outbox.messages).toMatchObject([
+      { to: 'mailed@new.test', text: expect.stringContaining('/settings#sign-in') as string },
+    ]);
+    const { device: second } = await register(me, 'mailed');
+    expect((await me.api.signOutElsewhere()).data.passkeys).toBe(1);
+    expect((await refusal(use(browser(), first))).status).toBe(401);
+    expect((await use(browser(), second)).data.session.person?.handle).toBe('mailed');
   });
 
   it('can be added to an account by whoever is signed in to it, and by nobody else', async () => {
@@ -656,9 +741,9 @@ describe('the owner’s commands', () => {
     const me = browser();
     const signUp = { handle: 'homely', displayName: 'Homely' };
     await me.api.sendEmailLink({ body: { email: 'Home@new.test', signUp } });
-    const joined = await me.api.openEmailLink({
-      body: { token: tokenIn(await command('link', 'home@NEW.test')) },
-    });
+    const made = await command('link', 'home@NEW.test');
+    expect(made).toContain('@homely');
+    const joined = await me.api.openEmailLink({ body: { token: tokenIn(made) } });
     expect(joined.data).toMatchObject({ isNew: true, session: { person: { handle: 'homely' } } });
     const back = await browser().api.openEmailLink({
       body: { token: tokenIn(await command('link', 'home@new.test')) },
@@ -713,6 +798,14 @@ describe('limits', () => {
     expect(networkOf('::1')).toBe('0:0:0:0::');
     expect(networkOf('::ffff:192.168.1.5')).toBe('192.168.1.5');
     expect(networkOf('192.168.1.5')).toBe('192.168.1.5');
+  });
+
+  it('stop one place making accounts without end', async () => {
+    const join = (n: number) => browser({ 'X-Forwarded-For': '203.0.113.9' }).join(`crowd-${n}`);
+    await reset(['linksFromVisitor']);
+    for (let n = 0; n < 20; n += 1) await join(n);
+    expect((await refusal(join(20))).status).toBe(429);
+    await browser({ 'X-Forwarded-For': '203.0.113.10' }).join('elsewhere');
   });
 
   it('stop one person changing things without end', async () => {

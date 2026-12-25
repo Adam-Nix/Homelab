@@ -7,8 +7,15 @@ export const Handle = z
   .string()
   .check(z.regex(/^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])$/, 'Use 2 to 30 letters, numbers or hyphens.'));
 export const Slug = z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,63}$/));
-export const DisplayName = z.string().check(z.trim(), z.minLength(2), z.maxLength(40));
-export const AppName = z.string().check(z.trim(), z.minLength(1), z.maxLength(40));
+/**
+ * Names stand on one line, also in the weekly e-mail, where a line break would let somebody write
+ * lines of their own. Marks that turn the direction of what follows go too.
+ */
+const oneLine = z.overwrite<string>((text) =>
+  text.replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\s\p{Cc}]+/gu, ' '),
+);
+export const DisplayName = z.string().check(oneLine, z.trim(), z.minLength(2), z.maxLength(40));
+export const AppName = z.string().check(oneLine, z.trim(), z.minLength(1), z.maxLength(40));
 export const Note = z.string().check(z.trim(), z.maxLength(280));
 export const Bio = z.string().check(z.trim(), z.maxLength(400));
 export const Email = z.email().check(z.maxLength(254));

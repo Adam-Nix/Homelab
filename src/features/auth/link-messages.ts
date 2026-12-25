@@ -8,6 +8,10 @@ const them = (count: number) => (count === 1 ? 'it' : 'them');
 export const linkMessages = {
   title: 'Finish signing in',
   lead: 'Press the button to use your sign-in link. It works once.',
+  opens: (handle: string, isNew: boolean) =>
+    isNew ? `This makes a new account, @${handle}.` : `This signs you in as @${handle}.`,
+  lookAgain: 'Try again',
+  notYours: 'If that isn’t you, close this page: somebody else asked for this link.',
   finish: 'Finish signing in',
   missingTitle: 'This link is missing its code',
   missingText: 'Open the whole link from your email, or ask for a new one.',

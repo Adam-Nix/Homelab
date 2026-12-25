@@ -30,6 +30,8 @@ const limiter = new Limiter([
   'linksToAddress',
   'signUpLinks',
   'changes',
+  'joins',
+  'memberReads',
 ]);
 const { answer } = await prepare(pool, config, { mailer, limiter });
 await empty(pool);

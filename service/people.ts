@@ -43,17 +43,6 @@ export const personRef = ({ handle, displayName, sample }: Person): PersonRef =>
 /** Either one unlocks the two extra finishes. */
 export const finishesUnlocked = (person: Person) => person.invitesUsed > 0 || person.wasInvited;
 
-/**
- * Empties stored replies that name this person, everybody's or one person's. A repeated request would
- * otherwise still show them to somebody who can no longer open their rack. That it was done stays known.
- */
-export const forgetReplies = (db: Db, { id, handle }: Person, to: string | null = null) =>
-  db.rows(
-    `update replies set body = '' where person_id <> $1 and ($3::text is null or person_id = $3)
-       and position($2 in body) > 0`,
-    [id, JSON.stringify({ handle }).slice(1, -1), to],
-  );
-
 export const byHandle = (db: Db, handle: string) =>
   first<Person>(db, `select ${personColumns} from people p where p.handle = $1`, [handle]);
 

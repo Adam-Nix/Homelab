@@ -10,8 +10,11 @@ export const limits = {
   /** From everybody together. It keeps the mail server from being used to bother strangers. */
   signUpLinks: [100, HOUR],
   signIns: [30, 10 * MINUTE],
+  /** New accounts from one place. A passkey is enough to make one, so nothing else slows it down. */
+  joins: [20, HOUR],
   handleChecks: [60, MINUTE],
   visitorReads: [300, MINUTE],
+  memberReads: [600, MINUTE],
   changes: [120, MINUTE],
   imports: [10, HOUR],
   follows: [60, HOUR],

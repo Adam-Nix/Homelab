@@ -11,7 +11,10 @@ vi.mock('~/offline/private-data', () => {
 });
 
 beforeEach(() => {
-  answer({ getSession: () => new Promise(() => undefined) });
+  answer({
+    getSession: () => new Promise(() => undefined),
+    lookAtEmailLink: () => Promise.resolve({ data: { handle: 'mara', isNew: false } }),
+  });
   vi.stubGlobal('PublicKeyCredential', {});
   vi.stubGlobal('navigator', { credentials: { get: vi.fn() }, onLine: true });
   marks.adopt('mara');

@@ -1,5 +1,6 @@
 /** For whoever runs the server: what no page on the site can do. */
 import { type Config, readConfig } from './config';
+import { signOutElsewhere } from './accounts';
 import { type Db, direct, first } from './db';
 import { FIFTEEN_MINUTES, type Link, makeLink } from './email-links';
 import { createPool } from './start';
@@ -17,7 +18,7 @@ const help = `Use one of these:
 
 async function link(db: Db, { origins }: Config, address: string): Promise<string> {
   const email = address.toLowerCase();
-  const known = await first(db, 'select 1 from people where email = $1', [email]);
+  const known = await first<{ handle: string }>(db, 'select handle from people where email = $1', [email]);
   // Somebody joining filled in the form a moment ago. What they chose is kept with the link that was
   // never sent, so this makes another for the same thing.
   const waiting = await first<Link>(
@@ -35,7 +36,9 @@ async function link(db: Db, { origins }: Config, address: string): Promise<strin
     new Date(Date.now() + FIFTEEN_MINUTES),
   );
   const links = origins.map((origin) => `  ${origin}${path}`).join('\n');
-  return `Open this within fifteen minutes. It works once, and signs in whoever opens it:\n\n${links}\n`;
+  // Named, because anyone can have typed this address into the form since.
+  const handle = known?.handle ?? waiting?.signUp?.handle;
+  return `Open this within fifteen minutes. It works once, and signs in whoever opens it as @${handle}:\n\n${links}\n`;
 }
 
 async function change(db: Db, set: string, handle: string, done: string): Promise<string> {
@@ -52,16 +55,9 @@ async function signOut(db: Db, handle: string): Promise<string> {
     [handle.replace(/^@/, '').toLowerCase()],
   );
   if (!found) return 'Nobody has that handle.';
-  await db.rows('delete from sessions where person_id = $1', [found.id]);
   await db.rows('delete from push_subscriptions where person_id = $1', [found.id]);
-  // With no e-mail address, a passkey is the only way in. The first one was made by whoever joined.
-  await db.rows(
-    `delete from passkeys where person_id = $1
-       and ($2::text is not null or id <> (select id from passkeys where person_id = $1 order by created_at, id limit 1))`,
-    [found.id, found.email],
-  );
+  await signOutElsewhere(db, found);
   if (!found.email) return 'They are signed out everywhere. Only the passkey they joined with still works.';
-  await db.rows('delete from email_links where email = $1', [found.email]);
   return 'They are signed out everywhere and their passkeys are gone. They can get in with a link to their e-mail address.';
 }
 

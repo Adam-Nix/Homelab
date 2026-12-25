@@ -5,8 +5,8 @@ import { invalidField, notFound, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
 import { type Db, first, one } from '../db';
 import { notify } from '../notify';
-import { type Person, byHandle, forgetReplies, visiblePerson } from '../people';
-import { checkRoom, putOnTop, touch, usableApp } from '../rack-edits';
+import { type Person, byHandle, visiblePerson } from '../people';
+import { MOST, checkRoom, putOnTop, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { myRackView } from '../views';
 
@@ -70,7 +70,6 @@ async function hide(db: Db, me: Person, handle: string, kind: 'blocked' | 'muted
       'delete from follows_people where (follower = $1 and followed = $2) or (follower = $2 and followed = $1)',
       [me.id, other.id],
     );
-    await forgetReplies(db, me, other.id);
   }
   return hiddenView(db, me);
 }
@@ -105,6 +104,12 @@ export const listRoutes = [
   on('addWant', 'member', async ({ db, me, body, now }) => {
     if (!(await usableApp(db, me, body.appId))) throw invalidField('appId', 'That app is not one we know.');
     if (await inRack(db, me, body.appId)) throw taken('That app is already in your rack.');
+    const { saved } = await one<{ saved: number }>(
+      db,
+      'select count(*)::int as saved from wants where person_id = $1 and app_id <> $2',
+      [me.id, body.appId],
+    );
+    if (saved >= MOST) throw invalidField('appId', `This list holds ${MOST} apps at most.`);
     await db.rows(
       `insert into wants (id, person_id, app_id, seen_with, saved_at)
        values ($1, $2, $3, (select p.id from people p where p.handle = $4 and p.id <> $2 and may_see($2, p)), $5)
