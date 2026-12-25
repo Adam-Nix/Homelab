@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   Button as AriaButton,
   ComboBox,
+  ComboBoxStateContext,
   Input,
   Label,
   ListBox,
@@ -17,6 +18,7 @@ import { OfflineError } from '~/api/errors';
 import { queries } from '~/api/queries';
 import { Button } from '~/components/Button';
 import { Icon } from '~/components/Icon';
+import { useHydrated } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
 import { categoryNames } from '~/messages/vocabulary';
 import './style-nonce';
@@ -58,6 +60,21 @@ function useSearch(query: string) {
   };
 }
 
+/**
+ * The combo box opens its list as someone types, but only if there is something in it at that
+ * moment. When the answer comes later, this opens it.
+ */
+function OpenWhenFound({ found }: { found: number }) {
+  const state = useContext(ComboBoxStateContext);
+  const before = useRef(found);
+  useEffect(() => {
+    const arrived = before.current === 0 && found > 0;
+    before.current = found;
+    if (arrived && state?.isFocused && state.inputValue.trim() !== '') state.open(null, 'input');
+  }, [found, state]);
+  return null;
+}
+
 /** Searches the catalogue, with a way to type in what is missing. Load it with `lazy()`. */
 export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
   const [query, setQuery] = useState('');
@@ -65,6 +82,7 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   const { apps, offline, failed, pending } = useSearch(query);
   const returning = useRef(false);
+  const hydrated = useHydrated();
 
   // Back to the search box once it is on the page again.
   useEffect(() => {
@@ -112,8 +130,11 @@ export default function AppPicker({ ownAppIds, onPick, busy }: AppPickerProps) {
         }}
         disabledKeys={ownAppIds}
         allowsCustomValue
+        // Until the page is awake, what is typed would be lost.
+        isReadOnly={!hydrated}
         // An empty list closes, so that it never covers what is below; the line under the box says why.
       >
+        <OpenWhenFound found={apps.length} />
         <Label>{messages.search}</Label>
         <Text slot="description" className={styles.hint}>
           {messages.searchHint}

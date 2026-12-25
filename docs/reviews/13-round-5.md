@@ -26,6 +26,12 @@ Running every browser test in Safari's engine also turned up three faults, all f
 - Pages saved for use offline are dropped after a change of yours, until they are next shown (low).
 - In the first run, going back shows a choice that was ticked but skipped (low).
 
+## Found afterwards
+
+- The owner saw the box about an open app slide over the "Add an app" buttons on the front page. It could cover what was below it on a rack page too. It now stays beside its rack.
+- The list of the app search stayed shut if the answer came after the typing, or after a typing mistake was put right. It opens now.
+- What was typed in that search before the page was awake was lost. The box now waits for the page.
+
 ## Not reviewed
 
-The first fix in the table, the three for Safari and the TrueNAS set-up were written and checked by the lead alone. The privacy and contract part of this round was not finished. Round 4 covered the same ground.
+The first fix in the table, the three for Safari, the three found afterwards and the TrueNAS set-up were written and checked by the lead alone. The privacy and contract part of this round was not finished. Round 4 covered the same ground.

@@ -478,3 +478,49 @@ test('settings keeps showing a waiting choice after a reload, and Save does not 
   await save.click();
   await expect.poll(async () => (await atService(context)).visibility).toBe('private');
 });
+
+test('the app search opens its list when the answer comes after the typing', async ({ page, context }) => {
+  await signUp(context, 1);
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(/\/v1\/apps\?/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/my-rack/add');
+  const box = page.getByRole('combobox', { name: 'Find an app' });
+  await box.fill('Jellyfin');
+  await page.waitForTimeout(400);
+  answer();
+  await expect(page.getByRole('option', { name: /^Jellyfin/ })).toBeVisible();
+  await expect(box).toHaveValue('Jellyfin');
+
+  // Nothing found closes it. Putting the typing mistake right opens it again.
+  await box.fill('Jellyfinnn');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(page.getByText(/Jellyfinnn/)).toBeVisible();
+  await box.fill('Jellyfin');
+  await expect(page.getByRole('option', { name: /^Jellyfin/ })).toBeVisible();
+
+  // Closed on purpose, it stays closed.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('option')).toHaveCount(0);
+});
+
+test('what is typed in the app search as the page wakes up is kept', async ({ page, context }) => {
+  await signUp(context, 1);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/.*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/my-rack/add', { waitUntil: 'commit' });
+  const box = page.getByRole('combobox', { name: 'Find an app' }).or(page.getByLabel('Find an app')).first();
+  await expect(box).toHaveAttribute('readonly', '');
+  release();
+  await box.fill('Jellyfin');
+  await expect(page.getByRole('option', { name: /^Jellyfin/ })).toBeVisible();
+});

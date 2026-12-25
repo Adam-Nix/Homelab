@@ -1,0 +1,16 @@
+# For Apps > Discover > the three dots > Install via YAML. See docs/deploy-truenas.md.
+services:
+  web:
+    image: ghcr.io/adam-nix/homelab:latest
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      # Practice mode: sample data, kept in memory, gone after a restart.
+      API_MODE: mock
+    ports:
+      # Open http://<the TrueNAS address>:30300 from your home network.
+      - '30300:3000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m

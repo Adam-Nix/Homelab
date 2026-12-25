@@ -6,7 +6,29 @@ How a new version reaches the server:
 2. Someone presses **Actions → Release image → Run workflow** on GitHub. It refuses a commit whose checks have not all passed, builds the image, starts it once to see that it works, and stores it as `ghcr.io/adam-nix/homelab`. The image is as private as the repository.
 3. The server fetches the new image by itself. Nothing connects in to the server, no port is opened, and GitHub holds no password for it.
 
-## Where it runs
+## Which way to run it
+
+- **As a TrueNAS app**, if you only want the website. You paste one file into the TrueNAS page yourself, so no agent needs any access to the server.
+- **In a virtual machine**, if an agent or other people should be able to work on it. They then get that machine and not your storage.
+
+It is small either way. The site used 150 MB of memory when idle and under 400 MB with every browser test running against it, so one processor core and 512 MB for the container are enough. The image is for ordinary Intel and AMD processors, not for a Raspberry Pi.
+
+## As a TrueNAS app
+
+For TrueNAS 24.10 or newer. The menu names come from the TrueNAS documentation. Nobody has tried these steps on a real server yet.
+
+1. Run **Release image** on GitHub once, and make the GitHub token described under [What only you can do](#what-only-you-can-do).
+2. In TrueNAS: **Apps → Installed → Configuration → Sign-in to a Docker registry → Add Registry**. Choose Other Registry, with the address `https://ghcr.io`, your GitHub user name, and the token as the password.
+3. **Apps → Discover → ⋮ → Install via YAML**. Call it `homelab`, paste in [`deploy/truenas-app.yaml`](../deploy/truenas-app.yaml), and press Save.
+4. Open `http://<the TrueNAS address>:30300` from a device at home.
+
+This version is only for your home network: don't forward that port on your router. Installing it as an app, working offline and passkeys need HTTPS, so they are off at that address. Everything else works.
+
+To update it, run **Release image** again, then stop and start the app in TrueNAS. If it still shows the old version, edit the app and put the release's full commit number in place of `latest`.
+
+To open it from outside your home, use the tunnel in [`deploy/compose.yaml`](../deploy/compose.yaml), with Cloudflare Access set up first as the prompt below describes. In TrueNAS there is no `.env` file, so the address and the tunnel token go straight into the pasted text.
+
+## In a virtual machine
 
 In a small Linux virtual machine on the TrueNAS server, not on TrueNAS itself. The site needs no storage and no TrueNAS setting, so neither it nor the agent that sets it up needs an account there. If something goes wrong, the damage stays in a machine you can delete.
 
