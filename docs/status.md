@@ -1,6 +1,6 @@
 # Status
 
-Last updated 24 December 2026.
+Last updated 25 December 2026.
 
 ## Done
 
@@ -28,6 +28,7 @@ Last updated 24 December 2026.
 
 ## Known and accepted
 
+- A note on a stopped app can only be reported through the rack it was in, not from the app's page.
 - The review queue can miss a report that arrives while it is open, until the next decision or a reload.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.

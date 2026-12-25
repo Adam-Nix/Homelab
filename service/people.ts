@@ -44,12 +44,12 @@ export const personRef = ({ handle, displayName, sample }: Person): PersonRef =>
 export const finishesUnlocked = (person: Person) => person.invitesUsed > 0 || person.wasInvited;
 
 /**
- * Forgets stored replies that name this person, everybody's or one person's. A repeated request would
- * otherwise still show them to somebody who can no longer open their rack.
+ * Empties stored replies that name this person, everybody's or one person's. A repeated request would
+ * otherwise still show them to somebody who can no longer open their rack. That it was done stays known.
  */
 export const forgetReplies = (db: Db, { id, handle }: Person, to: string | null = null) =>
   db.rows(
-    `delete from replies where person_id <> $1 and ($3::text is null or person_id = $3)
+    `update replies set body = '' where person_id <> $1 and ($3::text is null or person_id = $3)
        and position($2 in body) > 0`,
     [id, JSON.stringify({ handle }).slice(1, -1), to],
   );

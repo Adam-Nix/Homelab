@@ -18,7 +18,8 @@ interface ReportRow extends Omit<Report, 'reportedAt'> {
 /** Never who sent it. */
 const reportColumns = `r.id, person_ref(p) as about, r.app_name as "appName",
   case when r.item_id is null then p.bio
-       else coalesce(i.note, nullif(s.note, ''), s.old_note) end as text,
+       when s.id is not null then concat_ws(E'\\n\\n', nullif(s.note, ''), nullif(s.old_note, ''))
+       else i.note end as text,
   r.reason, r.detail, r.reported_at as "reportedAt", r.status
   from reports r join people p on p.id = r.about
   left join rack_items i on i.id = r.item_id and i.person_id = r.about

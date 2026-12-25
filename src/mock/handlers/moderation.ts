@@ -11,14 +11,14 @@ import { store } from '../store';
 import { paginate } from '~/rules/paging';
 import { personRef } from '../views';
 
-/** The reported app, in the rack or taken out of it since. Out of it, the note can have changed. */
+/** The reported app, in the rack or taken out of it since. Out of it, it can have a second note. */
 function reportedItem({ rack }: PersonRecord, itemId: string | null | undefined) {
   const item = rack.items.find((one) => one.id === itemId);
   const stopped = rack.stopped.find((one) => one.was.item.id === itemId);
   if (!item && !stopped) return null;
   return {
     app: (item ?? stopped?.was.item)?.app,
-    note: item ? item.note : ([stopped?.note, stopped?.was.item.note].find(Boolean) ?? ''),
+    note: item ? item.note : [stopped?.note, stopped?.was.item.note].filter(Boolean).join('\n\n'),
     clear() {
       if (item) item.note = '';
       if (stopped) stopped.note = stopped.was.item.note = '';

@@ -178,6 +178,14 @@ interface Reply {
 
 const DAY = 86_400_000;
 
+/** What answers a repeat when its stored reply has been emptied, because it named somebody. */
+const viewAfter: Partial<Record<OperationId, OperationId>> = {
+  addItem: 'getMyRack',
+  importItems: 'getMyRack',
+  installWant: 'getMyRack',
+  addWant: 'listWants',
+};
+
 /** The stored reply to an earlier use of this key, if there was one. */
 async function earlierReply(db: Db, me: Person, key: string, fingerprint: Buffer): Promise<Reply | null> {
   const stored = await first<Reply & { fingerprint: Buffer }>(
@@ -202,9 +210,16 @@ const respond = ({ status, etag, body }: Reply, headers: Headers) => {
  * Answers one request: who is asking, what was sent, then the handler, all in one transaction. The
  * reply is checked against the contract before anything is stored.
  */
-async function answerMatch(services: Services, route: Route, match: Match, request: Request, text: string) {
+async function answerMatch(
+  services: Services,
+  routeFor: (operation: OperationId) => Route,
+  match: Match,
+  request: Request,
+  text: string,
+) {
   const { operation, endpoint } = match;
   const { pool, limiter, origins } = services;
+  const route = routeFor(operation);
   const url = new URL(request.url);
   const address = visitorAddress(request);
   const readOnly = endpoint.method === 'GET';
@@ -222,21 +237,24 @@ async function answerMatch(services: Services, route: Route, match: Match, reque
 
     const key = request.headers.get('Idempotency-Key') ?? '';
     const fingerprint = hashOf(`${operation} ${url.pathname} ${text}`);
+    let earlier: Reply | null = null;
     if (endpoint.idempotent && me) {
       if (!key || key.length > 200) throw badRequest('Idempotency-Key', 'This header is needed.');
-      const earlier = await earlierReply(db, me, key, fingerprint);
-      if (earlier) return respond(earlier, new Headers(shared));
+      earlier = await earlierReply(db, me, key, fingerprint);
+      if (earlier && earlier.body !== '') return respond(earlier, new Headers(shared));
     }
     if (!readOnly && me) limiter.attempt('changes', me.id);
-    if (endpoint.ifMatch && me) {
+    if (endpoint.ifMatch && me && !earlier) {
       const wanted = request.headers.get('If-Match');
       if (!wanted) throw matchRequired();
       if (wanted !== etagOf(me)) throw rackChanged();
     }
 
     const headers = new Headers(shared);
-    const reply: Reply = { status: 200, etag: null, body: null };
-    const output = await route.answer({
+    const reply: Reply = { status: earlier?.status ?? 200, etag: null, body: null };
+    // Done already: only what it led to is looked up again.
+    const handler = earlier ? routeFor(viewAfter[operation] ?? operation) : route;
+    const output = await handler.answer({
       ...services,
       ...(input as Pick<Context<OperationId, Access>, 'params' | 'query' | 'body'>),
       db,
@@ -265,7 +283,7 @@ async function answerMatch(services: Services, route: Route, match: Match, reque
       const now = await first<{ version: number }>(db, 'select version from people where id = $1', [me.id]);
       if (now) reply.etag = etagOf({ ...me, ...now });
     }
-    if (endpoint.idempotent && me) {
+    if (endpoint.idempotent && me && !earlier) {
       await db.rows(
         `insert into replies (person_id, key, fingerprint, status, etag, body, created_at)
          values ($1, $2, $3, $4, $5, $6, $7)
@@ -294,6 +312,11 @@ const UNIQUE = '23505';
 
 export function createAnswer(services: Services, routes: Route[]) {
   const byOperation = new Map(routes.map((route) => [route.operation, route]));
+  const routeFor = (operation: OperationId): Route => {
+    const route = byOperation.get(operation);
+    if (!route) throw notFound();
+    return route;
+  };
 
   /** Answers one `/v1` request. Never throws. */
   return async function answer(request: Request): Promise<Response> {
@@ -306,10 +329,8 @@ export function createAnswer(services: Services, routes: Route[]) {
     try {
       const match = matchPath(request.method, pathname);
       what = match.operation;
-      const route = byOperation.get(match.operation);
-      if (!route) throw notFound();
       const text = match.endpoint.body ? await request.text() : '';
-      response = await answerMatch(services, route, match, request, text);
+      response = await answerMatch(services, routeFor, match, request, text);
     } catch (error) {
       let problem = error;
       // Two people reached for the same handle or address at the same moment.

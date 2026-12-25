@@ -7316,14 +7316,8 @@
           "text": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/Note"
-                  },
-                  {
-                    "$ref": "#/components/schemas/Bio"
-                  }
-                ]
+                "type": "string",
+                "maxLength": 600
               },
               {
                 "type": "null"

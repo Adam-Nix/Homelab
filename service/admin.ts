@@ -54,10 +54,13 @@ async function signOut(db: Db, handle: string): Promise<string> {
   if (!found) return 'Nobody has that handle.';
   await db.rows('delete from sessions where person_id = $1', [found.id]);
   await db.rows('delete from push_subscriptions where person_id = $1', [found.id]);
-  if (!found.email) {
-    return 'They are signed out everywhere. Their passkeys stay: without an e-mail address there is no other way in.';
-  }
-  await db.rows('delete from passkeys where person_id = $1', [found.id]);
+  // With no e-mail address, a passkey is the only way in. The first one was made by whoever joined.
+  await db.rows(
+    `delete from passkeys where person_id = $1
+       and ($2::text is not null or id <> (select id from passkeys where person_id = $1 order by created_at, id limit 1))`,
+    [found.id, found.email],
+  );
+  if (!found.email) return 'They are signed out everywhere. Only the passkey they joined with still works.';
   await db.rows('delete from email_links where email = $1', [found.email]);
   return 'They are signed out everywhere and their passkeys are gone. They can get in with a link to their e-mail address.';
 }

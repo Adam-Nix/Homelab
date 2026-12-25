@@ -164,6 +164,7 @@ export const privacy: Page = {
       title: 'Export and deletion',
       blocks: [
         'In Settings you can download your data as a file, and delete your account. Deleting removes your account, rack and notifications, and takes your name off ideas others credited to you. Only the handle itself is kept, so that nobody else can take over your old address.',
+        'Whoever runs this site may keep backups. What you deleted can stay in those for up to 30 days.',
         { link: 'Go to Settings', to: '/settings' },
       ],
     },

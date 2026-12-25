@@ -300,7 +300,7 @@ export function serviceCases(service: TestedService): void {
       });
       await reporter.api.createReport({ body: { handle: 'mover', itemId, reason: 'abuse' } });
       const report = await find();
-      expect(report).toMatchObject({ appName: 'Jellyfin', text: 'Ruder words.' });
+      expect(report).toMatchObject({ appName: 'Jellyfin', text: 'Ruder words.\n\nRude words.' });
       const clear = async (id = '') =>
         mod.api.decideReport({ params: { id }, body: { action: 'clear-note' } });
       expect((await clear(report?.id)).data).toMatchObject({ status: 'actioned', text: '' });

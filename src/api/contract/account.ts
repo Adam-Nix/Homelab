@@ -173,7 +173,8 @@ export const Report = z.object({
   /** The app whose note was reported. Null when the report is about the whole rack. */
   appName: z.nullable(z.string()),
   /** What `clear-note` would empty: the note, or the profile text. Null once the app has left the rack. */
-  text: z.nullable(z.union([Note, Bio])),
+  /** Two notes when an app has been taken out: why it stopped, and the one it had. */
+  text: z.nullable(z.string().check(z.maxLength(600))),
   reason: ReportReason,
   detail: Note,
   reportedAt: Timestamp,

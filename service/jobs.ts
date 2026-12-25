@@ -4,7 +4,7 @@ import { appConfig } from '~/app.config';
 import { type Db, direct, first, transaction } from './db';
 import { countRacks } from './figures';
 import type { Limits } from './limits';
-import type { Mailer } from './mail';
+import { MailServerAway, type Mailer } from './mail';
 import { type Person, personColumns } from './people';
 import { lastWeek, roundupFor } from './roundup';
 import { describe } from './router';
@@ -110,6 +110,11 @@ export async function sendRoundups(pool: Pool, mailer: Mailer, site: string, now
       await mailer.send({ to: person.email, subject: `Your week on ${appConfig.name}`, text });
     } catch (error) {
       console.error('A roundup was not sent:', describe(error));
+      if (error instanceof MailServerAway) {
+        // Everyone else would miss theirs too. This one and the rest are tried again in a minute.
+        await direct(pool).rows('update people set roundup_week = null where id = $1', [person.id]);
+        return;
+      }
     }
   }
 }

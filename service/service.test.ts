@@ -5,6 +5,7 @@ import { admin } from './admin';
 import { direct, transaction } from './db';
 import { countRacks } from './figures';
 import { clean, roundupIsDue, runJobs } from './jobs';
+import { createMailer } from './mail';
 import { migrate } from './migrate';
 import { lastWeek } from './roundup';
 import { routes } from './routes';
@@ -214,20 +215,22 @@ describe('a repeated request', () => {
     await friend.join('friend');
     await friend.add('jellyfin');
     await me.join('copier');
-    const copy = async (key: string) => {
-      const ifMatch = await me.etag();
-      await me.api.addItem(
-        { body: { appId: 'app_jellyfin', creditedTo: 'friend' }, ifMatch },
-        { idempotencyKey: key },
-      );
-    };
     const kept = () =>
       list(`select 1 from replies where body like '%"handle":"friend"%'
       and person_id = (select id from people where handle = 'copier')`);
-    await copy('one');
+    const first = await me.etag();
+    const body = { appId: 'app_jellyfin', creditedTo: 'friend' };
+    const add = () => me.api.addItem({ body, ifMatch: first }, { idempotencyKey: 'one' });
+    const done = await add();
+    expect(done.data.items[0]?.creditedTo?.handle).toBe('friend');
+    expect(await add()).toEqual(done);
     expect(await kept()).toHaveLength(1);
     await friend.api.blockPerson({ params: { handle: 'copier' } });
     expect(await kept()).toEqual([]);
+    // It is still known to be done, so it is not refused or done twice.
+    const again = await add();
+    expect(again.data.items).toMatchObject([{ id: done.data.items[0]?.id, creditedTo: null }]);
+    expect(again.etag).toBe(done.etag);
   });
 });
 
@@ -273,6 +276,22 @@ describe('passkeys', () => {
       expect((await refusal(me.api.passkeySignIn({ body: right }))).status).toBe(422);
     }
     expect(await list('select id from passkey_challenges')).toEqual([]);
+  });
+
+  it('go when the owner puts an intruder out, but for the one they joined with', async () => {
+    const me = browser();
+    const { device } = await register(me, 'keyed');
+    const { device: intruder } = await register(me, 'keyed');
+    const command = ['sign-out', 'keyed'];
+    await admin(direct(pool), { port: 0, origins: [ORIGIN], databaseUrl: '', mail: null }, command);
+    const signIn = async (one: typeof device) => {
+      const visitor = browser();
+      const { data } = await visitor.api.passkeySignInOptions();
+      const credential = one.use(data.publicKey.challenge);
+      return visitor.api.passkeySignIn({ body: { challengeId: data.challengeId, credential } });
+    };
+    expect((await signIn(device)).data.session.person?.handle).toBe('keyed');
+    expect((await refusal(signIn(intruder))).status).toBe(401);
   });
 
   it('can be added to an account by whoever is signed in to it, and by nobody else', async () => {
@@ -501,6 +520,22 @@ describe('regular jobs', () => {
     expect(outbox.messages).toHaveLength(3);
     expect(outbox.messages[2]?.to).toBe(outbox.messages[1]?.to);
     send.mockRestore();
+  });
+
+  it('try everyone again when the mail server itself is away', async () => {
+    const me = browser();
+    await me.join('waiting');
+    await me.api.followPerson({ params: { handle: 'ada' } });
+    await me.api.editSettings({ body: { notifications: { weeklyRoundupEmail: true } } });
+    await run(
+      `update rack_items set added_at = '2030-01-02' where person_id = (select id from people where handle = 'ada')`,
+    );
+    outbox.messages.length = 0;
+    // Nothing listens there, so this is the real mailer finding nobody.
+    const mailer = createMailer({ url: 'smtp://127.0.0.1:1', from: 'site@new.test' });
+    await runJobs({ ...services, mailer, site: ORIGIN }, monday);
+    await jobs(new Date(monday.getTime() + 60_000));
+    expect(outbox.messages.map((one) => one.to)).toEqual(['waiting@new.test']);
   });
 
   it('remove what has run out and keep the rest', async () => {
