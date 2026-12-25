@@ -4,6 +4,7 @@ import type { MyRack } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { Hint } from '~/components/Notice';
+import { Bone, Skeleton } from '~/components/Skeleton';
 import { categoryNames, finishNames, reasonNames, visibilityNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './ConflictDialog.module.css';
@@ -12,8 +13,19 @@ import { messages } from './messages';
 
 const text = messages.conflict;
 
-// Fetched only when there is something to compare. If that fails, both versions still show in full.
-const Differences = lazy(() => import('./Differences').catch(() => ({ default: () => null })));
+const without = { default: () => null };
+const patience = 3000;
+
+/**
+ * Fetched only when there is something to compare. If that fails or takes too long, both versions
+ * still show in full. It never comes in late, as it would move a button that is being pressed.
+ */
+const Differences = lazy(() =>
+  Promise.race([
+    import('./Differences').catch(() => without),
+    new Promise<typeof without>((resolve) => setTimeout(() => resolve(without), patience)),
+  ]),
+);
 
 interface ConflictDialogProps {
   conflict: NonNullable<MyRackState['conflict']>;
@@ -43,36 +55,44 @@ export function ConflictDialog({ conflict, onResolve, onClose, signIn }: Conflic
 
   return (
     <Dialog title={text.title} onClose={onClose}>
-      <div className={styles.content}>
-        <p>{text.body}</p>
-        <Suspense>
+      <Suspense fallback={<Comparing />}>
+        <div className={styles.content}>
+          <p>{text.body}</p>
           <Differences mine={conflict.mine} theirs={conflict.theirs} />
-        </Suspense>
-        <div className={styles.versions}>
-          <Version title={text.mine} rack={conflict.mine} />
-          <Version title={text.theirs} rack={conflict.theirs} />
+          <div className={styles.versions}>
+            <Version title={text.mine} rack={conflict.mine} />
+            <Version title={text.theirs} rack={conflict.theirs} />
+          </div>
+          {/* Stays at the foot of the dialog, however long the two versions are. */}
+          <div className={styles.choices}>
+            {failed && <Hint tone="error">{text.failed}</Hint>}
+            <div role="alert">{conflict.id !== first && <Hint tone="warning">{text.changed}</Hint>}</div>
+            {signIn && (
+              <div role="alert">
+                <Hint tone="warning">{messages.sync.signInNeeded}</Hint>
+                <Link to={signIn}>{messages.sync.signIn}</Link>
+              </div>
+            )}
+            <Button look="main" busy={busy === 'mine'} onClick={() => void keep('mine')}>
+              {text.keepMine}
+            </Button>
+            <Button busy={busy === 'theirs'} onClick={() => void keep('theirs')}>
+              {text.keepTheirs}
+            </Button>
+          </div>
         </div>
-        {/* Stays at the foot of the dialog, however long the two versions are. */}
-        <div className={styles.choices}>
-          {failed && <Hint tone="error">{text.failed}</Hint>}
-          <div role="alert">{conflict.id !== first && <Hint tone="warning">{text.changed}</Hint>}</div>
-          {signIn && (
-            <div role="alert">
-              <Hint tone="warning">{messages.sync.signInNeeded}</Hint>
-              <Link to={signIn}>{messages.sync.signIn}</Link>
-            </div>
-          )}
-          <Button look="main" busy={busy === 'mine'} onClick={() => void keep('mine')}>
-            {text.keepMine}
-          </Button>
-          <Button busy={busy === 'theirs'} onClick={() => void keep('theirs')}>
-            {text.keepTheirs}
-          </Button>
-        </div>
-      </div>
+      </Suspense>
     </Dialog>
   );
 }
+
+const Comparing = () => (
+  <Skeleton label={text.comparing}>
+    <Bone />
+    <Bone />
+    <Bone length="half" />
+  </Skeleton>
+);
 
 /** Someone's own app is only what they said about it, so that is shown too. */
 const about = ({ slug, category, summary }: MyRack['items'][number]['app']) =>

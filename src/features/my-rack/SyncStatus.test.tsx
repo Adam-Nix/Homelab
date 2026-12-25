@@ -112,15 +112,15 @@ describe('SyncStatus', () => {
       return <SyncStatus state={{ ...state, conflict, resolveConflict }} />;
     }
     const { user } = show((state) => <Clash state={state} />);
-    await user.click(screen.getByRole('button', { name: 'Keep this device’s' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep this device’s' }));
     expect(screen.getByText('Your choice is made.')).toHaveFocus();
   });
 
-  it('copes with a clash while changes still wait, and says so', () => {
+  it('copes with a clash while changes still wait, and says so', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     open({ waiting: 1, conflict: { mine: rack, theirs: rack } });
+    expect(await screen.findByRole('button', { name: 'Keep this device’s' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('1 change waiting to be sent');
-    expect(screen.getByRole('button', { name: 'Keep this device’s' })).toBeInTheDocument();
   });
 
   it('copes with a new change while an earlier refusal is still on screen', () => {

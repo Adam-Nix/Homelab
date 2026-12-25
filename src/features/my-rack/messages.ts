@@ -137,6 +137,7 @@ export const messages = {
   },
   conflict: {
     title: 'Two versions of your rack',
+    comparing: 'Comparing the two',
     body: 'Changes made here and changes made somewhere else can’t both be kept. Choose one.',
     mine: 'This device',
     theirs: 'Your account',

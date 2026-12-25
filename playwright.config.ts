@@ -24,7 +24,8 @@ export default defineConfig({
   timeout: process.env.CI ? 60_000 : 30_000,
   workers: process.env.CI ? 2 : 3,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
-  use: { baseURL, locale: 'en-IE', timezoneId: 'Europe/Dublin' },
+  // A picture of every page a failed test had open. The written report covers only the first.
+  use: { baseURL, locale: 'en-IE', timezoneId: 'Europe/Dublin', screenshot: 'only-on-failure' },
   projects: Object.entries(all)
     .filter(([name]) => engines.includes(name))
     .map(([name, use]) => ({ name, use })),

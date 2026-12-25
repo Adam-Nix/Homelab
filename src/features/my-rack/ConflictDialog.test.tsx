@@ -11,7 +11,7 @@ const version = (visibility: MyRack['visibility']) =>
   ({ items: [], stopped: [], hardware: [], finish: 'charcoal', visibility }) as unknown as MyRack;
 
 describe('ConflictDialog', () => {
-  it('tells apart versions that differ only in why something stopped or in a machine’s size', () => {
+  it('tells apart versions that differ only in why something stopped or in a machine’s size', async () => {
     const app = { id: 'a', slug: 'a', name: 'Alpha', category: 'media' };
     const with_ = (note: string, memoryGb: number) =>
       ({
@@ -26,10 +26,12 @@ describe('ConflictDialog', () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText('Ate memory')).toBeInTheDocument();
+    expect(await screen.findByText('Ate memory')).toBeInTheDocument();
     expect(screen.getByText('Too slow')).toBeInTheDocument();
-    expect(screen.getByText(/16 GB memory, 2 TB storage/)).toBeInTheDocument();
-    expect(screen.getByText(/32 GB memory/)).toBeInTheDocument();
+    // What differs names the machines as well, so each is looked for in its own version.
+    const version_ = (name: string) => screen.getByRole('heading', { name }).closest('section');
+    expect(version_('This device')).toHaveTextContent(/16 GB memory, 2 TB storage/);
+    expect(version_('Your account')).toHaveTextContent(/32 GB memory/);
   });
 
   it('says when the question has changed, and shows the way in when the session has ended', () => {
