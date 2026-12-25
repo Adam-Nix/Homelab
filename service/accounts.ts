@@ -39,10 +39,9 @@ export async function signOutElsewhere(
   { id, email }: Pick<Person, 'id' | 'email'>,
   current: CurrentSession | null = null,
 ): Promise<void> {
-  await db.rows('delete from sessions where person_id = $1 and token_hash is distinct from $2', [
-    id,
-    current?.hash ?? null,
-  ]);
+  // Whatever they are changing right now finishes first, and what comes after finds no session.
+  await db.rows('select 1 from people where id = $1 for no key update', [id]);
+  if (email) await db.rows('delete from email_links where email = $1', [email]);
   // With no e-mail address a passkey is the only way in. The first one was made by whoever joined, so
   // it stays, and nobody who got in later can shut them out this way.
   await db.rows(
@@ -50,7 +49,11 @@ export async function signOutElsewhere(
        and ($2::text is not null or id <> (select id from passkeys where person_id = $1 order by created_at, id limit 1))`,
     [id, email, current?.passkeyId ?? null],
   );
-  if (email) await db.rows('delete from email_links where email = $1', [email]);
+  // Last, so that it also ends one that a link or a passkey was starting at this very moment.
+  await db.rows('delete from sessions where person_id = $1 and token_hash is distinct from $2', [
+    id,
+    current?.hash ?? null,
+  ]);
 }
 
 export const searchText = (person: { handle: string; displayName: string; bio: string }) =>

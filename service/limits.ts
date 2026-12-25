@@ -15,6 +15,8 @@ export const limits = {
   handleChecks: [60, MINUTE],
   visitorReads: [300, MINUTE],
   memberReads: [600, MINUTE],
+  /** Counted for each session, so that nobody else in an account can use up its owner's. */
+  signOutsElsewhere: [10, MINUTE],
   changes: [120, MINUTE],
   imports: [10, HOUR],
   follows: [60, HOUR],

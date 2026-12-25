@@ -87,6 +87,8 @@ export async function viewerOf(db: Db, request: Request, lock: boolean): Promise
     [hashOf(secret), new Date()],
   );
   if (!row) return null;
+  // While this waited for its turn, the session may have been ended from another device.
+  if (lock && !(await currentSession(db, request))) return null;
   const { csrf, ...person } = row;
   return { person, csrf };
 }

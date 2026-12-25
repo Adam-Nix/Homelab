@@ -181,4 +181,17 @@ describe('signing out everywhere else', () => {
     expect(await screen.findByText('Every other device is signed out.')).toBeVisible();
     expect(client.getQueryData(keys.settings)).toMatchObject({ data: { passkeys: 1 } });
   });
+
+  it('can no longer be called off once it is on its way', async () => {
+    answer({ signOutElsewhere: () => new Promise(() => undefined) });
+    const user = userEvent.setup();
+    renderScreen(<SignOutElsewhere hasEmail />);
+    const button = () => screen.getByRole('button', { name: 'Sign out everywhere else' });
+    await user.click(button());
+    await user.click(button());
+    const stay = screen.getByRole('button', { name: 'Leave them signed in' });
+    await vi.waitFor(() => expect(stay).toHaveAttribute('aria-disabled', 'true'));
+    await user.click(stay);
+    expect(stay).toBeVisible();
+  });
 });

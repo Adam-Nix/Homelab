@@ -1,3 +1,4 @@
+import { MOST } from '~/rules/most';
 import { notFound, taken, invalidField } from '~/rules/problems';
 import { token } from '~/rules/random';
 import type { PersonRecord } from '../records';
@@ -32,12 +33,15 @@ function wantOf(me: PersonRecord, id: string) {
 export const wantRoutes = [
   on('listWants', member, ({ me }) => ({ items: wantsView(me) })),
 
-  on('addWant', member, ({ me, body }) => {
+  on('addWant', { ...member, again: ({ me }) => ({ items: wantsView(me) }) }, ({ me, body }) => {
     if (!usableApp(me, body.appId)) throw invalidField('appId', 'That app is not one we know.');
     if (me.rack.items.some((item) => item.app.id === body.appId)) {
       throw taken('That app is already in your rack.');
     }
     if (!me.wants.some((want) => want.appId === body.appId)) {
+      if (me.wants.length >= MOST) {
+        throw invalidField('appId', `This list holds ${MOST} apps at most.`);
+      }
       const from = body.from ? store().people.get(body.from) : undefined;
       me.wants.unshift({
         id: `want_${token(12)}`,
@@ -54,7 +58,7 @@ export const wantRoutes = [
     return { items: wantsView(me) };
   }),
 
-  on('installWant', member, ({ me, params }) => {
+  on('installWant', { ...member, again: ({ me }) => myRackView(me) }, ({ me, params }) => {
     const want = wantOf(me, params.id);
     if (me.rack.items.some((item) => item.app.id === want.appId)) {
       me.wants.splice(me.wants.indexOf(want), 1);

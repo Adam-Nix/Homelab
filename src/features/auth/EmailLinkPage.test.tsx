@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/react-query';
 import { keys } from '~/api/queries';
-import { ApiError, problemTypes } from '~/api/errors';
+import { ApiError, OfflineError, problemTypes } from '~/api/errors';
 import { countWaiting } from '~/offline/private-data';
 import { answer, renderScreen } from '../../../tests/support/screen';
 import { EmailLinkPage } from './EmailLinkPage';
@@ -85,6 +85,21 @@ describe('finishing with an email link', () => {
     expect(
       await screen.findByRole('heading', { name: /used or has run out/ }, { timeout: 3000 }),
     ).toBeVisible();
+  });
+
+  it('keeps focus on the button while it looks again', async () => {
+    let fail: (reason: unknown) => void = () => undefined;
+    const look = vi.fn(() => new Promise((_, reject) => (fail = reject)));
+    const user = open(mara, 0, vi.fn(), look as unknown as ReturnType<typeof opens>);
+    await vi.waitFor(() => expect(look).toHaveBeenCalled());
+    fail(new OfflineError('down'));
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    await vi.waitFor(() => expect(again).toBeEnabled());
+    look.mockImplementation(() => new Promise(() => undefined));
+    await user.click(again);
+    await vi.waitFor(() => expect(again).toHaveAttribute('aria-busy', 'true'));
+    expect(again).toBeEnabled();
+    expect(again).toHaveFocus();
   });
 
   it('moves to the heading when the link turns out to be used', async () => {

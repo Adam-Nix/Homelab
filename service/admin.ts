@@ -1,7 +1,7 @@
 /** For whoever runs the server: what no page on the site can do. */
 import { type Config, readConfig } from './config';
 import { signOutElsewhere } from './accounts';
-import { type Db, direct, first } from './db';
+import { type Db, first, transaction } from './db';
 import { FIFTEEN_MINUTES, type Link, makeLink } from './email-links';
 import { createPool } from './start';
 
@@ -83,7 +83,7 @@ export async function main(args: string[]): Promise<void> {
   const config = readConfig(process.env);
   const pool = createPool(config.databaseUrl);
   try {
-    console.log(await admin(direct(pool), config, args));
+    console.log(await transaction(pool, { readOnly: false }, (db) => admin(db, config, args)));
   } finally {
     await pool.end();
   }

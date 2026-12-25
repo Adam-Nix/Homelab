@@ -234,7 +234,7 @@ async function answerMatch(
     const viewer = await viewerOf(db, request, !readOnly);
     if (!readOnly && viewer && request.headers.get('X-CSRF-Token') !== viewer.csrf) throw notAllowed();
     checkAccess(route.access, viewer);
-    if (readOnly && viewer) limiter.attempt('memberReads', viewer.person.id);
+    if (readOnly && viewer) limiter.attempt('memberReads', `${viewer.person.id} ${address}`);
     if (readOnly && !viewer) limiter.attempt('visitorReads', address);
     const input = readInput(match, url, text);
     const me = viewer?.person ?? null;
@@ -247,7 +247,8 @@ async function answerMatch(
       earlier = await earlierReply(db, me, key, fingerprint);
       if (earlier && earlier.body !== '') return respond(earlier, new Headers(shared));
     }
-    if (!readOnly && me) limiter.attempt('changes', me.id);
+    if (operation === 'signOutElsewhere' && viewer) limiter.attempt('signOutsElsewhere', viewer.csrf);
+    else if (!readOnly && me) limiter.attempt('changes', me.id);
     if (endpoint.ifMatch && me && !earlier) {
       const wanted = request.headers.get('If-Match');
       if (!wanted) throw matchRequired();

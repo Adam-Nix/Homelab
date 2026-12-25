@@ -183,6 +183,63 @@ describe('sending edits', () => {
     expect((await record()).refused).toEqual([]);
   });
 
+  it('asks before writing over what changed elsewhere while the reply was lost', async () => {
+    const { store, loaded } = await open();
+    net.lose = 'addItem';
+    await store.submit(add('immich'), loaded);
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    await theyWrite('Jellyfin', 'Theirs');
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict?.rack.items.map((item) => item.note)).toEqual(['', '', 'Theirs']);
+    expect((await server()).items[2]?.note).toBe('Theirs');
+    expect((await record()).edits.map((one) => one.edit.kind)).toEqual(['note']);
+    await store.resolve('mine');
+    expect((await server()).items.map((item) => item.note)).toEqual(['', '', 'Mine']);
+  });
+
+  it('does not ask a second time after a choice, when only the reply was lost', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    const first = await store.submit(add('immich'), loaded);
+    await store.submit(note(idOf(first.rack, 'Immich'), 'Photos'), loaded);
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    await theyWrite('Jellyfin', 'Theirs');
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict).not.toBeNull();
+    net.lose = 'addItem';
+    await store.resolve('mine');
+    expect((await record()).edits.length).toBeGreaterThan(1);
+    await store.sync();
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await record()).edits).toEqual([]);
+    expect((await server()).items.map((item) => item.note)).toEqual(['Photos', '', 'Mine']);
+  });
+
+  it('carries on after a lost reply when nothing clashes, also where the app has gone again', async () => {
+    const { store, loaded } = await open();
+    net.lose = 'addItem';
+    const first = await store.submit(add('immich'), loaded);
+    net.down = true;
+    await store.submit(note(idOf(loaded.data, 'Jellyfin'), 'Mine'), loaded);
+    await store.submit(note(idOf(first.rack, 'Immich'), 'Photos'), loaded);
+    await theyWrite('Nextcloud', 'Theirs');
+    net.down = false;
+    await store.sync();
+    expect((await record()).edits).toEqual([]);
+    expect((await server()).items.map((item) => item.note)).toEqual(['Photos', 'Theirs', 'Mine']);
+
+    net.lose = 'addItem';
+    await store.submit(add('gitea'), await me.api.getMyRack());
+    const { data, etag } = await elsewhere.api.getMyRack();
+    await elsewhere.api.removeItem({ params: { id: idOf(data, 'Gitea') }, ifMatch: etag ?? '' });
+    await store.sync();
+    expect((await record()).edits).toEqual([]);
+    expect(names(await server())).toEqual(['Immich', 'Nextcloud', 'Jellyfin']);
+  });
+
   it('recognises a removal whose reply was lost', async () => {
     const { store, loaded } = await open();
     net.lose = 'removeItem';

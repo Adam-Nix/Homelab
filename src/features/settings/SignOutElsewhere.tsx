@@ -52,7 +52,8 @@ export function SignOutElsewhere({ hasEmail }: { hasEmail: boolean }) {
           {text.action}
         </Button>
         {asking && (
-          <Button data-safe="" onClick={() => ask(false)}>
+          // Too late once it has been asked for.
+          <Button data-safe="" aria-disabled={out.isPending} onClick={() => !out.isPending && ask(false)}>
             {text.stay}
           </Button>
         )}

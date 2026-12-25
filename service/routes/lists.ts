@@ -1,3 +1,4 @@
+import { MOST } from '~/rules/most';
 import type { Following, HiddenPeople, Want } from '~/api/contract/account';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { PersonRef } from '~/api/contract/racks';
@@ -6,7 +7,7 @@ import { token } from '~/rules/random';
 import { type Db, first, one } from '../db';
 import { notify } from '../notify';
 import { type Person, byHandle, visiblePerson } from '../people';
-import { MOST, checkRoom, putOnTop, touch, usableApp } from '../rack-edits';
+import { checkRoom, putOnTop, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { myRackView } from '../views';
 

@@ -42,6 +42,8 @@ export function EmailLinkPage() {
     gcTime: 0,
   });
   const opens = look.data?.data;
+  /** The look failed once. Its error goes while it is tried again, and the button must not. */
+  const lookedInVain = !opens && look.errorUpdateCount > 0;
 
   const spent = [open.error, look.error].some((error) => error instanceof ApiError && error.status === 422);
   const gone = useRef<HTMLDivElement>(null);
@@ -88,15 +90,15 @@ export function EmailLinkPage() {
           <Button
             look="main"
             icon="key"
-            busy={open.isPending || open.isSuccess}
+            busy={open.isPending || open.isSuccess || (lookedInVain && look.isFetching)}
             // Not offered until it is known whose account it is, and what pressing it would cost.
-            disabled={!hydrated || waiting === null || (!opens && !look.error)}
+            disabled={!hydrated || waiting === null || (!opens && !lookedInVain)}
             onClick={() => {
               if (opens) open.mutate(token);
               else void look.refetch();
             }}
           >
-            {look.error
+            {lookedInVain
               ? text.lookAgain
               : typeof waiting === 'number' && waiting > 0
                 ? text.finishAndDelete(waiting)

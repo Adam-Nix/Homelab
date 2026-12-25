@@ -12,7 +12,7 @@ export const Slug = z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,63}$/));
  * lines of their own. Marks that turn the direction of what follows go too.
  */
 const oneLine = z.overwrite<string>((text) =>
-  text.replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\s\p{Cc}]+/gu, ' '),
+  text.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\s\p{Cc}]+/gu, ' '),
 );
 export const DisplayName = z.string().check(oneLine, z.trim(), z.minLength(2), z.maxLength(40));
 export const AppName = z.string().check(oneLine, z.trim(), z.minLength(1), z.maxLength(40));

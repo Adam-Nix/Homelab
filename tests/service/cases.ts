@@ -178,7 +178,7 @@ export function serviceCases(service: TestedService): void {
     it('keeps names on one line, and running the usual way', async () => {
       const me = browser();
       await me.join('liner');
-      const body = { displayName: ' Bo\r\nVisit\u2028my \u202Esite ' };
+      const body = { displayName: ' Bo\r\nVisit\u2028my \u202Esi\u200Fte ' };
       expect((await me.api.editSettings({ body })).data.displayName).toBe('Bo Visit my site');
     });
 
@@ -453,6 +453,10 @@ export function serviceCases(service: TestedService): void {
       expect((await me.api.getMyRack()).data.items).toHaveLength(1);
       const other = me.api.addItem({ body: { appId: 'app_immich' }, ifMatch }, options);
       expect((await refusal(other)).status).toBe(422);
+      // A repeat is answered with the rack as it is by then.
+      const later = await me.add('immich');
+      const now = await me.api.addItem({ body: { appId: 'app_jellyfin' }, ifMatch }, options);
+      expect(now).toEqual(later);
       const bare = await me.raw('/v1/me/wants', { method: 'POST', body: '{}' });
       expect(bare.status).toBe(403);
     });

@@ -24,6 +24,18 @@ Nobody found a way into somebody else's account or data without that person's ow
 | Slow senders could hold a connection for five minutes                                                         | About one minute at most                                                              |
 | Two addresses in `SITE_ORIGIN` gave broken picture links on the site                                          | It uses the first                                                                     |
 
+## What the fourth reviewer found in the fixes
+
+All of it is fixed, and each has a test that fails without its fix.
+
+| What went wrong                                                                                                                                                                       | Now                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Since replies are no longer stored, a repeated request is answered with the newest rack. A device that lost a reply could then write over a change from another device without asking | It asks, as it does after any other clash                                           |
+| Something an intruder had asked for a moment before "Sign out everywhere else" was still carried out after it                                                                         | The session is looked at again once it is their turn                                |
+| An intruder could use up the account's limits, so that the owner couldn't reach the button                                                                                            | It has a limit of its own for each session, and reading is counted for each address |
+| A name from before that broke the new rules made every page with it fail                                                                                                              | The update puts old names in order                                                  |
+| "Try again" on a sign-in link dropped the keyboard's place, and signing out could seem to be called off when it was too late                                                          | Both buttons wait where they are                                                    |
+
 ## Set up with care
 
 - With a Cloudflare tunnel, remove the open port. [The guide](../deploy-truenas.md#open-it-from-outside-your-home) says why.

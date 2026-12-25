@@ -5,7 +5,7 @@ import type { PersonRecord } from '../records';
 import { addItem, importItems, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
 import { screen } from '~/rules/screen';
-import { MOST_STOPPED } from '~/rules/stopped';
+import { MOST_STOPPED } from '~/rules/most';
 import { store } from '../store';
 import { myRackView } from '../views';
 
@@ -51,12 +51,12 @@ export const myRackRoutes = [
     return myRackView(me);
   }),
 
-  on('addItem', member, ({ me, body }) => {
+  on('addItem', { ...member, again: ({ me }) => myRackView(me) }, ({ me, body }) => {
     addItem(me, body);
     return myRackView(me);
   }),
 
-  on('importItems', member, ({ me, body }) => {
+  on('importItems', { ...member, again: ({ me }) => myRackView(me) }, ({ me, body }) => {
     importItems(me, body.items);
     return myRackView(me);
   }),

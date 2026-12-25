@@ -16,7 +16,7 @@ import {
 } from '~/rules/problems';
 import type { PersonRecord } from './records';
 import { viewerOf, type Viewer } from './session';
-import { store } from './store';
+import { type StoredResponse, store } from './store';
 
 type Parsed<K extends OperationId, P extends 'params' | 'query' | 'body'> =
   Endpoints[K] extends Record<P, infer S extends z.ZodMiniType> ? z.output<S> : undefined;
@@ -94,24 +94,25 @@ async function readInput(endpoint: Endpoint, request: Request, params: unknown) 
   };
 }
 
-/** The stored reply to an earlier use of this key, if there was one. */
-function earlierReply(key: string, fingerprint: string) {
+/** What is kept of an earlier use of this key, if there was one. */
+function earlierUse(key: string, fingerprint: string) {
   const { replies } = store();
   const stored = replies.get(key);
   if (!stored || Date.now() - stored.at > 86_400_000) return null;
   if (stored.fingerprint !== fingerprint) {
     throw invalid([{ field: 'Idempotency-Key', message: 'This key was already used for something else.' }]);
   }
-  return new HttpResponse(stored.body, { status: stored.status, headers: stored.headers });
+  return stored;
 }
 
 /**
  * Builds the handler for one operation in the contract. It checks who is asking
- * and what was sent, then checks the reply against the contract too.
+ * and what was sent, then checks the reply against the contract too. `again` is
+ * the answer to a repeat of what is done already: a rack or a list as it is now.
  */
 export function on<K extends OperationId, A extends Access>(
   operation: K,
-  { access }: { access: A },
+  { access, again }: { access: A; again?: (context: Context<K, A>) => Output<K> },
   answer: (context: Context<K, A>) => Output<K>,
 ): Route {
   const endpoint: Endpoint = endpoints[operation];
@@ -129,24 +130,27 @@ export function on<K extends OperationId, A extends Access>(
       const me = viewer?.person ?? null;
 
       let replayKey: string | null = null;
+      let earlier: StoredResponse | null = null;
       const fingerprint = `${operation} ${new URL(request.url).pathname} ${read.text}`;
       if (endpoint.idempotent) {
         const key = request.headers.get('Idempotency-Key');
         if (!key || key.length > 200 || !me) throw badRequest('Idempotency-Key', 'This header is needed.');
         replayKey = `${me.handle} ${key}`;
-        const earlier = earlierReply(replayKey, fingerprint);
-        if (earlier) return earlier;
+        earlier = earlierUse(replayKey, fingerprint);
+        if (earlier && !again) {
+          return new HttpResponse(earlier.body, { status: earlier.status, headers: earlier.headers });
+        }
       }
 
-      if (endpoint.ifMatch && me) {
+      if (endpoint.ifMatch && me && !earlier) {
         const match = request.headers.get('If-Match');
         if (!match) throw matchRequired();
         if (match !== etagOf(me)) throw rackChanged();
       }
 
       const headers = new Headers({ 'Cache-Control': 'private, no-cache', Vary: 'Cookie' });
-      let status = 200;
-      const output = answer({
+      let status = earlier?.status ?? 200;
+      const output = (earlier && again ? again : answer)({
         request,
         ...input,
         me,
@@ -171,7 +175,7 @@ export function on<K extends OperationId, A extends Access>(
       const body = checked.data === null ? null : JSON.stringify(checked.data);
       if (body === null) status = 204;
       else headers.set('Content-Type', 'application/json');
-      if (replayKey) {
+      if (replayKey && !earlier) {
         store().replies.set(replayKey, {
           fingerprint,
           status,

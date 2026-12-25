@@ -1,5 +1,6 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem } from '~/api/contract/racks';
+import { MOST } from '~/rules/most';
 import { invalidField, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
 import { screen } from '~/rules/screen';
@@ -117,9 +118,6 @@ export async function putOnTop(
   await db.rows('delete from wants where person_id = $1 and app_id = $2', [me.id, app.id]);
   if (creditedTo) await notify(change, creditedTo, 'copied', me, app.id);
 }
-
-/** As many as anybody could mean, and few enough to draw. */
-export const MOST = 500;
 
 const refuseBeyond = (count: number) => {
   if (count > MOST) throw invalidField('appId', `A rack holds ${MOST} apps at most.`);

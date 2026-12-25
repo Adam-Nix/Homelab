@@ -228,19 +228,20 @@ Two more protections for a small community. Racks are counted once a night and n
 
 Everything in one IPv6 network (/64) counts as one IP. Answers 429 with `Retry-After` and `retryAfterSeconds`. The figures are in `service/limits.ts`. They are counted in memory, which is enough for one service.
 
-| What                | Limit                                                     |
-| ------------------- | --------------------------------------------------------- |
-| Sign-in links       | 5 an hour per address, 20 an hour per IP                  |
-| Joining by e-mail   | 100 links an hour for everybody together                  |
-| Passkey attempts    | 30 in 10 minutes per IP                                   |
-| New accounts        | 20 an hour per IP                                         |
-| Handle checks       | 60 a minute per IP                                        |
-| Reports             | 5 an hour per person (the practice service does this one) |
-| Rack edits          | 120 a minute per person                                   |
-| Imports             | 10 an hour per person                                     |
-| Follows             | 60 an hour per person                                     |
-| Reading, signed out | 300 a minute per IP                                       |
-| Reading, signed in  | 600 a minute per person                                   |
+| What                        | Limit                                                     |
+| --------------------------- | --------------------------------------------------------- |
+| Sign-in links               | 5 an hour per address, 20 an hour per IP                  |
+| Joining by e-mail           | 100 links an hour for everybody together                  |
+| Passkey attempts            | 30 in 10 minutes per IP                                   |
+| New accounts                | 20 an hour per IP                                         |
+| Handle checks               | 60 a minute per IP                                        |
+| Reports                     | 5 an hour per person (the practice service does this one) |
+| Rack edits                  | 120 a minute per person                                   |
+| Imports                     | 10 an hour per person                                     |
+| Follows                     | 60 an hour per person                                     |
+| Reading, signed out         | 300 a minute per IP                                       |
+| Reading, signed in          | 600 a minute per person and IP                            |
+| Signing out everywhere else | 10 a minute per session, and not counted as a change      |
 
 What one person can store has an end as well: 500 apps in a rack, 500 to try, the last 200 they stopped using, and the 20 devices they last turned messages on for.
 

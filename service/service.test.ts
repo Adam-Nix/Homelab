@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { type Endpoint, endpoints } from '~/api/contract/endpoints';
 import { ORIGIN, browserFor } from '~/mock/test-browser';
 import { refusal } from '../tests/service/cases';
@@ -165,6 +166,41 @@ describe('the database', () => {
     process.off('uncaughtException', note);
     expect(lost).toEqual([]);
     expect((await browser().api.getSession()).data.role).toBe('visitor');
+  });
+
+  it('puts names from before in order, so that no reply fails over them', async () => {
+    const me = browser();
+    await me.join('older');
+    await me.add('jellyfin');
+    const [id = ''] = await list(`select id from people where handle = 'older'`);
+    await run(`update people set display_name = E'x\\u202E' where id = $1`, [id]);
+    await run(
+      `update people set display_name = E'Bo\\r\\n Visit\\u3000me', search = E'bo\\r\\n visit me\\nbo\\n' where handle = 'bo'`,
+    );
+    await run(
+      `insert into apps (id, created_by, name, category, cable, search_name, search)
+       values ('own_1', $1, E'\\u202E', 'other', 'grey', '', ''), ('own_2', $1, E'Caf\\u00E9\\n app', 'other', 'grey', E'cafe\\n app', E'cafe\\n app ')`,
+      [id],
+    );
+    await run(
+      'insert into wants (id, person_id, app_id, saved_at) values ($2, $1, $2, now()), ($3, $1, $3, now())',
+      [id, 'own_1', 'own_2'],
+    );
+    const sql = await readFile(new URL('./migrations/002-account-safety.sql', import.meta.url), 'utf8');
+    await run(sql.slice(sql.indexOf('create function one_line')));
+
+    expect((await me.api.getSettings()).data.displayName).toBe('older');
+    expect((await browser().api.getRack({ params: { handle: 'bo' } })).data.owner.displayName).toBe(
+      'Bo Visit me',
+    );
+    expect((await browser().api.exploreRacks({ query: { q: 'visit me' } })).data.items).toHaveLength(1);
+    const wants = (await me.api.listWants()).data.items.map((one) => one.app.name);
+    expect(wants.sort()).toEqual(['App', 'Café app']);
+    // Still found without its accent, so it is not added a second time.
+    const same = { custom: { name: 'Cafe app', category: 'other' as const } };
+    await me.api.installWant({ params: { id: 'own_2' } });
+    const twice = me.api.addItem({ body: same, ifMatch: await me.etag() });
+    expect((await refusal(twice)).status).toBe(409);
   });
 
   it('is left alone by a second start', async () => {
@@ -762,6 +798,23 @@ describe('the owner’s commands', () => {
     expect(await command('sign-out', 'nobody')).toBe('Nobody has that handle.');
   });
 
+  it('leaves nothing running that somebody had just asked for', async () => {
+    const me = browser();
+    await me.join('robbed');
+    const [id = ''] = await list(`select id from people where handle = 'robbed'`);
+    let change: Promise<unknown> = Promise.resolve();
+    await transaction(pool, { readOnly: false }, async (db) => {
+      await admin(db, { origins: [ORIGIN], mail: null, port: 0, databaseUrl: '' }, ['sign-out', 'robbed']);
+      change = refusal(me.api.editSettings({ body: { displayName: 'Still here' } }));
+      // It has to be waiting for its turn, or this would show nothing.
+      await vi.waitFor(async () =>
+        expect(await list('select pid from pg_locks where not granted')).not.toEqual([]),
+      );
+    });
+    expect(await change).toMatchObject({ status: 401 });
+    expect(await list('select display_name from people where id = $1', [id])).not.toContain('Still here');
+  });
+
   it('choose moderators and show a hidden rack again', async () => {
     const me = browser();
     await me.join('helper');
@@ -815,6 +868,28 @@ describe('limits', () => {
     for (let index = 0; index < 120; index += 1) await follow();
     expect((await refusal(follow())).status).toBe(429);
   });
+});
+
+describe('limits and an intruder', () => {
+  const at = (address: string) => browser({ 'X-Forwarded-For': address });
+
+  it('never keep an owner from putting somebody out', async () => {
+    const [owner, intruder] = [at('203.0.113.1'), at('203.0.113.2')];
+    await owner.join('owner');
+    await intruder.signIn('owner@new.test');
+    const follow = () => intruder.api.followApp({ params: { slug: 'jellyfin' } });
+    for (let index = 0; index < 120; index += 1) await follow();
+    expect((await refusal(follow())).status).toBe(429);
+    for (let index = 0; index < 600; index += 1) {
+      services.limiter.attempt('memberReads', `${await ownerId()} 203.0.113.2`);
+    }
+    expect((await refusal(intruder.api.getSettings())).status).toBe(429);
+
+    expect((await owner.api.getSettings()).data.passkeys).toBe(0);
+    await owner.api.signOutElsewhere();
+    expect((await intruder.api.getSession()).data.role).toBe('visitor');
+  });
+  const ownerId = async () => (await list(`select id from people where handle = 'owner'`))[0];
 });
 
 describe('the log', () => {

@@ -3,7 +3,8 @@ import type { ApiClient, ApiResult } from '~/api/client';
 import type { MyRack } from '~/api/contract/racks';
 import { ApiError, MalformedResponseError, OfflineError } from '~/api/errors';
 import { applyEdit, idsFor } from './apply-edit';
-import { dependents, keepPlaces, newAliases, renamed } from './ids';
+import { alike } from './compare';
+import { dependents, keepPlaces, newAliases, renamed, withRealIds } from './ids';
 import { meet } from './meet';
 import { messages } from './messages';
 import type { EditQueue, QueuedEdit, ServerCopy } from './queue';
@@ -75,16 +76,26 @@ async function settle(
 ): Promise<SyncEnd | null> {
   if (notOurs(context, reply)) return { state: 'sign-in' };
   if (context.cancelled()) return { state: 'done' };
+  // Tried before, so it may have been done then. The reply is the rack as it is now, and can hold what
+  // another device changed in between.
+  const repeated = head.attempted === true && (head.edit.kind === 'add' || head.edit.kind === 'import');
   await context.queue.update(context.handle, (record) => {
     const base = record.server?.rack ?? reply.data;
     const predicted = applyEdit(base, head.edit, new Date(head.createdAt), idsFor(head.key));
     const aliases = newAliases(predicted, reply.data);
+    const edits = record.edits
+      .filter((one) => one.key !== head.key)
+      .map((one) => ({ ...one, edit: renamed(one.edit, aliases) }));
+    const mine = withRealIds(predicted, aliases);
+    // With the old version the next edit is refused, and then checked against those changes.
+    const server =
+      repeated && edits.length > 0 && record.server && !alike(mine, reply.data)
+        ? { ...record.server, rack: mine }
+        : { rack: keepPlaces(predicted, reply.data, aliases), etag: reply.etag ?? '' };
     return {
       ...record,
-      server: { rack: keepPlaces(predicted, reply.data, aliases), etag: reply.etag ?? '' },
-      edits: record.edits
-        .filter((one) => one.key !== head.key)
-        .map((one) => ({ ...one, edit: renamed(one.edit, aliases) })),
+      server,
+      edits,
       aliases: { ...record.aliases, ...aliases },
       notBefore: 0,
     };
