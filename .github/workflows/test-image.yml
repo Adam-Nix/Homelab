@@ -47,4 +47,11 @@ jobs:
       - name: Publish
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:test"
+          docker push "$IMAGE:test" && exit
+          # Docker only says "denied". The registry itself says why.
+          name=${IMAGE#ghcr.io/}
+          pass=$(curl -s --user "$GITHUB_ACTOR:$GH_TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:$name:pull,push" | jq -r .token)
+          echo "::add-mask::$pass"
+          curl -s -H "Authorization: Bearer $pass" "https://ghcr.io/v2/$name/tags/list" | jq -c '.errors // .'
+          curl -s -X POST -H "Authorization: Bearer $pass" "https://ghcr.io/v2/$name/blobs/uploads/" | jq -c '.errors // .'
+          exit 1
