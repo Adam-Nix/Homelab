@@ -11,9 +11,13 @@ import {
   test,
 } from './pwa-server';
 
+/** The answer that nobody is signed in. It can be saved again after signing out, and is about no one. */
+const saysNobody = ({ path, body }: { path: string; body: string }) =>
+  path === '/v1/session' && body.startsWith('{"person":null,"role":"visitor","csrfToken":""');
+
 const privateOnes = async (page: Parameters<typeof savedEntries>[0]) =>
   (await savedEntries(page)).filter(
-    ({ cache }) => cache.startsWith('private-') && cache !== 'private-account',
+    (one) => one.cache.startsWith('private-') && one.cache !== 'private-account' && !saysNobody(one),
   );
 
 /** The saved answer about who is here. A visitor's can be there before the sign-in one is. */
