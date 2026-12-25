@@ -1,0 +1,21 @@
+@layer components {
+  /*
+   * As tall as its row. The box needs this around it: straight in a grid, a sticky box
+   * travels down the whole grid and covers whatever is under it.
+   */
+  .room {
+    align-self: stretch;
+    min-inline-size: 0;
+  }
+
+  @container main (inline-size >= 36rem) {
+    .box {
+      position: sticky;
+      z-index: 1;
+      inset-block-start: var(--s4);
+      max-block-size: calc(100dvb - 2 * var(--s4));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+}

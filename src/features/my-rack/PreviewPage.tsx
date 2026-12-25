@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useSite } from '~/app/site';
+import { Beside } from '~/components/Beside';
 import { ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { useMediaQuery } from '~/components/hydration';
@@ -63,11 +64,11 @@ export function PreviewPage({ state }: { state: MyRackState }) {
         {items.length === 0 && <p>{text.empty}</p>}
       </div>
       {open && !phone && (
-        <div className={page.details}>
+        <Beside className={page.details}>
           <Drawer id={detailsId} title={open.app.name} onClose={() => setOpenKey(null)}>
             {details}
           </Drawer>
-        </div>
+        </Beside>
       )}
       {open && phone && (
         <Dialog shape="sheet" title={open.app.name} onClose={() => setOpenKey(null)}>

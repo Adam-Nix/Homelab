@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
 import { useSite } from '~/app/site';
+import { Beside } from '~/components/Beside';
 import { Dialog } from '~/components/Dialog';
 import { InstallOffer } from '~/features/pwa/InstallOffer';
 import { HiddenNotice } from '~/features/rack/HiddenNotice';
@@ -104,11 +105,11 @@ export function EditorPage({ state }: { state: MyRackState }) {
         {items.length >= worthInstalling && <InstallOffer />}
       </div>
       {open && !drawer.phone && (
-        <div className={styles.details}>
+        <Beside className={styles.details}>
           <Drawer key={openKey} id={detailsId} title={open.app.name} onClose={drawer.close}>
             {details}
           </Drawer>
-        </div>
+        </Beside>
       )}
       {open && drawer.phone && (
         <Dialog shape="sheet" title={open.app.name} onClose={drawer.close}>

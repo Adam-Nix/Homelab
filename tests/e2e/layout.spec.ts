@@ -395,3 +395,49 @@ test.describe('what the review of the whole site found', () => {
     });
   }
 });
+
+/** The box about an open app stays in view beside a long rack, but only as far as the rack goes. */
+for (const path of ['/', '/@ada', '/my-rack']) {
+  test(`the open app never slides over what is under it on ${path}`, async ({ page, context }) => {
+    if (path === '/my-rack') await signIn(context, 'ada');
+    await arrive(page, context, path);
+    await hydrated(page);
+    for (const size of [
+      [768, 1024],
+      [1024, 768],
+      [1366, 768],
+      [2560, 1080],
+    ] as const) {
+      await resize(page, size);
+      await page.evaluate(() => scrollTo(0, 0));
+      const unit = page.locator('button[aria-expanded]', { hasText: 'Jellyfin' }).first();
+      if ((await unit.getAttribute('aria-expanded')) !== 'true') await unit.click();
+      const box = page.getByRole('heading', { name: 'Jellyfin', exact: true }).first();
+      await expect(box).toBeVisible();
+      const covered = await box.evaluate(async (heading) => {
+        let stuck: Element | null = heading;
+        while (stuck && getComputedStyle(stuck).position !== 'sticky') stuck = stuck.parentElement;
+        if (!stuck) return ['nothing here stays in view'];
+        // Whatever stands beside it, at any level up to the page itself.
+        const others: Element[] = [];
+        for (let at: Element | null = stuck; at && at.tagName !== 'MAIN'; at = at.parentElement)
+          others.push(...[...(at.parentElement?.children ?? [])].filter((one) => one !== at));
+        if (others.length === 0) return ['nothing to compare with'];
+        const found = new Set<string>();
+        for (let top = 0; top < document.documentElement.scrollHeight; top += 60) {
+          scrollTo({ top, behavior: 'instant' });
+          await new Promise(requestAnimationFrame);
+          const over = stuck.getBoundingClientRect();
+          for (const other of others) {
+            const under = other.getBoundingClientRect();
+            const across = Math.min(over.right, under.right) - Math.max(over.left, under.left);
+            const down = Math.min(over.bottom, under.bottom) - Math.max(over.top, under.top);
+            if (across > 1 && down > 1) found.add(other.textContent.slice(0, 30));
+          }
+        }
+        return [...found];
+      });
+      expect(covered, size.join('×')).toEqual([]);
+    }
+  });
+}

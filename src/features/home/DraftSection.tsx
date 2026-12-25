@@ -106,7 +106,7 @@ export function DraftSection() {
         {blocked && <Hint tone="warning">{messages.rack.blocked}</Hint>}
         <FinishChoice value={draft.finish} onChange={(finish) => change({ type: 'finish', finish })} />
       </div>
-      <div className={styles.controls}>
+      <div className={styles.controls} data-open={open && !phone ? true : undefined}>
         {open && (
           <Suspense fallback={null}>
             <UnitEditor

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Beside } from '~/components/Beside';
 import { Button } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { TextArea } from '~/components/Field';
@@ -43,11 +44,11 @@ export default function UnitEditor({ id, draft, appId, phone, change, onClose }:
       <div id={id}>{body}</div>
     </Dialog>
   ) : (
-    <div ref={beside} className={styles.beside}>
+    <Beside boxRef={beside}>
       <Drawer id={id} title={item.app.name} onClose={onClose}>
         {body}
       </Drawer>
-    </div>
+    </Beside>
   );
 }
 

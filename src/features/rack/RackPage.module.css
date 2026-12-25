@@ -103,13 +103,16 @@
       max-inline-size: 30rem;
     }
 
+    /* With the drawer open the rest goes underneath, so that the drawer has the rack's height. */
+    .page[data-open] .rack,
     .details {
-      position: sticky;
-      z-index: 1;
-      inset-block-start: var(--s4);
-      max-block-size: calc(100dvb - 2 * var(--s4));
-      overflow-y: auto;
-      overscroll-behavior: contain;
+      grid-row: 2;
+    }
+
+    .page[data-open] .context {
+      grid-row: 3;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -131,6 +134,7 @@
     }
 
     .page[data-open] .context {
+      grid-row: 2;
       grid-column: 3;
       grid-template-columns: minmax(0, 1fr);
     }
@@ -145,8 +149,10 @@
 
     .who,
     .rack,
+    .page[data-open] .rack,
     .details,
-    .context {
+    .context,
+    .page[data-open] .context {
       grid-row: 1;
     }
 

@@ -71,6 +71,11 @@
     max-inline-size: 34rem;
   }
 
+  /* The open app has all the room beside the rack to move in, and none below it to cover. */
+  .controls[data-open] {
+    grid-template-rows: 1fr;
+  }
+
   .add {
     display: grid;
     gap: var(--s3);
