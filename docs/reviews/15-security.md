@@ -21,7 +21,7 @@ Nobody found a way into somebody else's account or data without that person's ow
 | The key of a private link could be saved on the device inside a sign-in address                               | Such pages are never saved                                                            |
 | A name could put a link of its own into the README badge that others copy                                     | It is written as plain text                                                           |
 | Whoever took the handle `ada` would have appeared on the home page, and anybody could be `admin` or `support` | The example is for sample people only, and such names can't be taken                  |
-| Slow senders could hold a connection for five minutes                                                         | About one minute at most                                                              |
+| Slow senders could hold a connection for five minutes                                                         | About a minute and a half at most                                                     |
 | Two addresses in `SITE_ORIGIN` gave broken picture links on the site                                          | It uses the first                                                                     |
 
 ## What the fourth reviewer found in the fixes

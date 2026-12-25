@@ -13,6 +13,8 @@ const harmless = [
   /\/fonts\/\S+ preloaded with link preload was not used within a few seconds/,
   // Safari: a page change cut short a request to our own server.
   /^\/localhost:\d+\/\S+ due to access control checks/,
+  // Safari: the page or its worker was closed while it copied a reply. WebKit's source says it only then.
+  /^Context is stopped$/,
 ];
 
 /** Lets through messages a test has brought about on purpose. */

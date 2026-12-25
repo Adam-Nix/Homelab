@@ -446,8 +446,13 @@ test('a choice sends nothing once the account has changed under the question', a
   await page.getByRole('button', { name: `Forget ${second?.app.name}` }).click();
   await page.getByRole('button', { name: 'Forget it for good' }).click();
   await elsewhere(context, 'PATCH', `/stopped/${stopped?.id}`, { reason: null, note: 'edited elsewhere' });
+  let asked = Date.now();
+  page.on('request', () => (asked = Date.now()));
   await context.setOffline(false);
   await expect(question(page)).toBeVisible();
+  // Edits made one after another are sent one after another, and each looks at the account again. One
+  // that is late would show the newer version before the choice, which then counts.
+  await expect.poll(() => Date.now() - asked, { timeout: 15_000 }).toBeGreaterThan(1500);
 
   const catalogue = await context.request.get('/v1/apps?q=jellyfin&limit=1');
   const [app] = ((await catalogue.json()) as { items: { id: string; name: string }[] }).items;
