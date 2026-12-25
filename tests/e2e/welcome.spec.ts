@@ -62,7 +62,7 @@ test('someone who came to follow a rack is offered the way back to it', async ({
   await page.goto('/@ada');
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Follow', exact: true }).click();
-  await page.getByRole('link', { name: 'Make your rack' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Create an account' }).click();
   await signUp(page);
   for (const step of ['Carry on|Skip this step', 'Skip this step', 'Skip this step']) {
     await page.getByRole('button', { name: new RegExp(`^(${step})$`) }).click();

@@ -1,8 +1,8 @@
 import { Suspense, useState, type SubmitEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useSession } from '~/app/session';
 import { useSite } from '~/app/site';
-import { Button } from '~/components/Button';
+import { Button, ButtonLink } from '~/components/Button';
 import { TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { lazyPart } from '~/components/lazy-part';
@@ -16,7 +16,7 @@ import { messages } from './messages';
 import { signInMessages } from './sign-in-messages';
 import { passkeysSupported } from './passkey-support';
 import { PracticeMode } from './PracticeMode';
-import { safePath } from './safe-path';
+import { safePath, signUpPath } from './safe-path';
 import { useEmailLink } from './use-email-link';
 import { useFocusNext } from './use-focus-next';
 import { usePasskeySignIn } from './use-passkey-sign-in';
@@ -126,10 +126,12 @@ export function SignInPage() {
       </div>
       <div className={styles.aside}>
         <p>{text.aside}</p>
-        <p>
-          {text.newHere}{' '}
-          <Link to={next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up'}>{text.create}</Link>
-        </p>
+        {!send.sent && (
+          <div className={styles.newHere}>
+            <p>{text.newHere}</p>
+            <ButtonLink to={signUpPath(next)}>{text.create}</ButtonLink>
+          </div>
+        )}
         {mock && !send.sent && <PracticeMode next={next} />}
       </div>
     </div>

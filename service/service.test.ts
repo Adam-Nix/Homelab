@@ -664,7 +664,9 @@ describe('the owner’s commands', () => {
       body: { token: tokenIn(await command('link', 'home@new.test')) },
     });
     expect(back.data.isNew).toBe(false);
-    expect(await command('link', 'stranger@new.test')).toMatch(/Nobody with that address/);
+    // Asking on the sign-in page leaves nothing behind, so the answer names the page that does.
+    await browser().api.sendEmailLink({ body: { email: 'stranger@new.test' } });
+    expect(await command('link', 'stranger@new.test')).toMatch(/Nobody with that address[^]*\/sign-up/);
   });
 
   it('put somebody else out of an account', async () => {

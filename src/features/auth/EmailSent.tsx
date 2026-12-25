@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '~/components/Button';
 import { Hint } from '~/components/Notice';
 import { Time } from '~/components/Time';
@@ -6,6 +7,8 @@ import styles from './auth.module.css';
 import { describeError } from './describe-error';
 import { messages } from './messages';
 import { PracticeMode } from './PracticeMode';
+import { signUpPath } from './safe-path';
+import { signInMessages } from './sign-in-messages';
 import type { useEmailLink } from './use-email-link';
 
 const text = messages.sent;
@@ -44,6 +47,13 @@ export default function EmailSent({ send, sent, onChangeAddress }: EmailSentProp
         <p>
           {lasts} <Time iso={sent.expiresAt} format="time" />.
         </p>
+        {/* Said to everyone, so that it gives away nothing about the address. */}
+        {!sent.input.signUp && (
+          <p>
+            {signInMessages.onlyKnown} {signInMessages.newHere}{' '}
+            <Link to={signUpPath(sent.input.next)}>{signInMessages.create}</Link>
+          </p>
+        )}
         <div className={styles.row}>
           {sent.mailed && (
             <Button

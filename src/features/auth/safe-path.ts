@@ -26,3 +26,7 @@ export function safePath(next: string | null | undefined, fallback = fallbackPat
   if (resolved.origin !== 'https://here.invalid' || resolved.pathname.startsWith('//')) return fallback;
   return next;
 }
+
+/** The page that makes an account, and where to go after it. */
+export const signUpPath = (next?: string | null) =>
+  next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up';

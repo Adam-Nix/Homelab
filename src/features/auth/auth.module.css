@@ -88,6 +88,12 @@
     align-content: start;
   }
 
+  .newHere {
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+  }
+
   /* Deliberately unlike the panels: it is not part of the real product. */
   .practice {
     display: grid;

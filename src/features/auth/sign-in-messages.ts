@@ -8,6 +8,7 @@ export const signInMessages = {
   email: 'Email address',
   send: 'Email me a sign-in link',
   newHere: 'New here?',
-  create: 'Make your rack',
+  create: 'Create an account',
+  onlyKnown: 'This works only for an address that already has an account.',
   aside: 'No passwords to remember and no puzzles to solve.',
 };

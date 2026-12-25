@@ -27,7 +27,7 @@ async function link(db: Db, { origins }: Config, address: string): Promise<strin
     [email, new Date()],
   );
   if (!known && !waiting) {
-    return 'Nobody with that address has joined or asked to in the last fifteen minutes. Sign up on the site first.';
+    return `Nobody with that address has an account, or has filled in the sign-up form in the last fifteen minutes.\nThe sign-in form is not enough. Fill this one in first, then run this again:\n\n${origins.map((origin) => `  ${origin}/sign-up`).join('\n')}\n`;
   }
   const path = await makeLink(
     db,

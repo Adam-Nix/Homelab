@@ -60,5 +60,8 @@ describe('the sent screen', () => {
     expect(screen.getByText(/nothing was sent/)).toHaveTextContent('jo@example.com');
     expect(screen.queryByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
     expect(screen.queryByText(/on its way/)).not.toBeInTheDocument();
+    // Someone without an account gets the same page, so it says where to make one.
+    expect(screen.getByText(/only for an address that already has an account/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/sign-up');
   });
 });
