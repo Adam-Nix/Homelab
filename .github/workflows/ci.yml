@@ -38,11 +38,12 @@ jobs:
 
   browsers:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -50,10 +51,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard ${{ matrix.part }}/3
         env: { BROWSERS: '${{ matrix.browser }}' }
       - name: Take pictures of the whole site
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 1 }}
         run: |
           PORT=4180 API_MODE=mock MOCK_DELAY=0 node server/index.ts &
           sleep 3
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
-          name: playwright-${{ matrix.browser }}
+          name: playwright-${{ matrix.browser }}-${{ matrix.part }}
           path: |
             playwright-report
             test-results
