@@ -44,12 +44,14 @@ test('the owner of a hidden rack is told, and nobody else', async ({ page }) => 
   await signOut(page);
   await signIn(page, 'bo');
 
+  // As the page wakes up, the hidden holder that the server sent it in can still be there.
+  const seen = page.getByText(notice).filter({ visible: true });
   await page.goto('/my-rack');
-  await expect(page.getByText(notice)).toBeVisible();
+  await expect(seen).toBeVisible();
   await expect(page.getByRole('link', { name: 'source repository' })).toBeVisible();
 
   await page.goto('/@bo');
-  await expect(page.getByText(notice)).toBeVisible();
+  await expect(seen).toBeVisible();
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share this rack' });
   await expect(dialog.getByText(notice)).toBeVisible();
