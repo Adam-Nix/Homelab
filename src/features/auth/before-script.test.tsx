@@ -142,7 +142,7 @@ describe('before the script is ready', () => {
 
   it('says an invite code does not work, in the page itself', () => {
     const page = served(<JoinPage code="NOPE99" failure={404} />);
-    expect(page.querySelector('h1')?.textContent).toBe('This invite code doesn’t work');
+    expect(page.querySelector('h1')?.textContent).toBe('This invite link doesn’t work');
   });
 
   it('does not blame the connection for a fault on our side', () => {

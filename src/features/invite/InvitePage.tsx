@@ -25,7 +25,7 @@ export function InvitePage() {
       <section className={styles.panel} aria-labelledby="yours">
         <h2 id="yours">{messages.yours}</h2>
         <CopyField label={messages.link} value={url} action={messages.copyLink} />
-        <CopyField label={messages.code} value={code} action={messages.copyCode} />
+        <p>{messages.how}</p>
         {canShare && (
           <Button
             icon="share"
