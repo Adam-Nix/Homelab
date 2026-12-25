@@ -398,6 +398,8 @@ for (const [sizeName, size] of Object.entries(sizes)) {
         });
       });
       await open(page, '/my-rack/add');
+      // Leaving before the list of apps is kept would mean asking for it without a connection.
+      await expect.poll(() => savedPaths(page)).toContain('private-data /v1/apps?limit=60');
       await open(page, '/my-rack');
       await expect(unit(page, 'Jellyfin')).toBeVisible();
       await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
