@@ -371,6 +371,13 @@ test.describe('what the review of the whole site found', () => {
       await arrive(page, context, path);
       // React would put back text that changed before it had started.
       await hydrated(page, '[data-unit]');
+      // Opening and closing one shows that it has finished, and not only begun.
+      const live = page.locator('button[aria-expanded]', { hasText: 'Syncthing' }).first();
+      const was = (await live.getAttribute('aria-expanded')) ?? 'false';
+      await live.click();
+      await expect(live).not.toHaveAttribute('aria-expanded', was);
+      await live.click();
+      await expect(live).toHaveAttribute('aria-expanded', was);
       // Syncthing is new, so its unit has the least room. The words are longer than any of Ada's.
       // Held on to, because its name changes under the test.
       const unit = await page.getByRole('button', { name: /^Syncthing/ }).elementHandle();
