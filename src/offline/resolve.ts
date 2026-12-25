@@ -1,3 +1,4 @@
+import { newId } from '~/rules/new-id';
 import type { MyRack } from '~/api/contract/racks';
 import { applyEdit, idsFor } from './apply-edit';
 import { converge } from './converge';
@@ -41,7 +42,7 @@ export function keepMine(base: ServerCopy, theirs: ServerCopy, edits: QueuedEdit
   };
   return converge(ends, (edit) => ({
     handle: first.handle,
-    key: crypto.randomUUID(),
+    key: newId(),
     edit,
     etag: theirs.etag,
     chosen: true,

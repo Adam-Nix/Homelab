@@ -1,3 +1,4 @@
+import { newId } from '~/rules/new-id';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { browserApi } from '~/api/browser-client';
 import type { ApiResult } from '~/api/client';
@@ -149,7 +150,12 @@ function createStore(handle: string, client: QueryClient) {
     try {
       const cancelled = () => !alive();
       const end = await onlyOneTab(queue, handle, () => flush({ handle, queue, api, cancelled, confirmed }));
-      if (!end || cancelled()) return;
+      if (cancelled()) return;
+      if (!end) {
+        // Another tab is sending, or was closed while it did. Either way this one looks again.
+        schedule({ state: 'waiting' });
+        return;
+      }
       // A choice still to be made is not forgotten because the connection dropped.
       const conflict =
         end.state === 'conflict' ? end.theirs : end.state === 'done' ? null : snapshot.conflict;
@@ -176,7 +182,7 @@ function createStore(handle: string, client: QueryClient) {
 
   async function submit(edit: RackEdit, base: ApiResult<MyRack>): Promise<EditOutcome> {
     if (!marks.mayKeep(handle)) throw signedOut();
-    const key = crypto.randomUUID();
+    const key = newId();
     const add = (record: AccountRecord): AccountRecord => {
       const server = baseFor(base, record);
       const entry: QueuedEdit = {

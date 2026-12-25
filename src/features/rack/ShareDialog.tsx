@@ -28,10 +28,13 @@ export function CopyField({ label, value, action }: { label: string; value: stri
       <Button
         icon={state === 'copied' ? 'check' : 'link'}
         onClick={() => {
-          navigator.clipboard.writeText(value).then(
-            () => setState('copied'),
-            () => setState('failed'),
-          );
+          // On a plain http address there is no clipboard at all, which counts as a refusal.
+          Promise.resolve()
+            .then(() => navigator.clipboard.writeText(value))
+            .then(
+              () => setState('copied'),
+              () => setState('failed'),
+            );
         }}
       >
         {action}

@@ -1,3 +1,4 @@
+import { newId } from '~/rules/new-id';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem, Change, MyRack, RackItem, StoppedItem } from '~/api/contract/racks';
 import { appKey, fold } from './identity';
@@ -10,7 +11,7 @@ export interface LocalStopped extends StoppedItem {
 
 export type NewId = () => string;
 
-const randomId: NewId = () => `local-${crypto.randomUUID()}`;
+const randomId: NewId = () => `local-${newId()}`;
 
 /** Ids that come out the same every time the same waiting edit is applied. */
 export function idsFor(key: string): NewId {

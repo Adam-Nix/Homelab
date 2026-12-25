@@ -1,10 +1,11 @@
+import { newId } from '~/rules/new-id';
 import type { AppRef, Category } from '~/api/contract/catalogue';
 import type { AddItem } from '~/api/contract/racks';
 
 /** An app typed in by hand, as it is shown until the service gives it a real ID. */
 export function customApp(name: string, category: Category, summary: string): AppRef {
   return {
-    id: `new-${crypto.randomUUID()}`,
+    id: `new-${newId()}`,
     slug: null,
     name: name.trim(),
     summary: summary.trim(),

@@ -1,3 +1,4 @@
+import { newId } from '~/rules/new-id';
 import type { ApiClient, ApiResult, CallOptions } from './client';
 import { type Endpoint, type OperationId, endpoints } from './contract/endpoints';
 import { Problem } from './contract/primitives';
@@ -59,7 +60,7 @@ export function createHttpClient(options: HttpClientOptions): ApiClient {
     if (input.body !== undefined) headers.set('Content-Type', 'application/json');
     if (input.ifMatch) headers.set('If-Match', input.ifMatch);
     if (endpoint.idempotent) {
-      headers.set('Idempotency-Key', callOptions.idempotencyKey ?? crypto.randomUUID());
+      headers.set('Idempotency-Key', callOptions.idempotencyKey ?? newId());
     }
 
     const request = new Request(buildUrl(options.baseUrl, endpoint, input), {

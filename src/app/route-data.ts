@@ -1,3 +1,4 @@
+import { newId } from '~/rules/new-id';
 import type { DehydratedState, QueryClient } from '@tanstack/react-query';
 import { data } from 'react-router';
 import { ApiError, OfflineError } from '~/api/errors';
@@ -16,7 +17,7 @@ export function toRouteFailure(error: unknown) {
   if (error instanceof ApiError) {
     const failure: RouteFailure = {
       kind: 'refused',
-      reference: error.problem.reference ?? crypto.randomUUID().slice(0, 8),
+      reference: error.problem.reference ?? newId().slice(0, 8),
       problemType: error.problem.type,
     };
     return data(failure, { status: error.status });
@@ -24,7 +25,7 @@ export function toRouteFailure(error: unknown) {
   const offline = error instanceof OfflineError;
   const failure: RouteFailure = {
     kind: offline ? 'offline' : 'broken',
-    reference: crypto.randomUUID().slice(0, 8),
+    reference: newId().slice(0, 8),
   };
   return data(failure, { status: offline ? 503 : 502 });
 }

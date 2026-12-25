@@ -15,8 +15,9 @@ const all = {
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  // These start a practice server of their own, so here they would only be run twice.
-  testIgnore: database ? /(hidden|offline|pwa)\.spec\.ts$/ : [],
+  // The first three start a practice server of their own, so here they would only be run twice. The
+  // last opens a second address, and the real service takes changes from one alone.
+  testIgnore: database ? /(hidden|offline|pwa|plain-http)\.spec\.ts$/ : [],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

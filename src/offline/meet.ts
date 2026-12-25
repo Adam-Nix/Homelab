@@ -1,4 +1,5 @@
 /** What to do when the service's copy of the rack has moved on since an edit was made. */
+import { newId } from '~/rules/new-id';
 import type { MyRack } from '~/api/contract/racks';
 import { applyEdit, idsFor } from './apply-edit';
 import { alike, alreadyDone, collides, runningAs } from './compare';
@@ -43,7 +44,7 @@ function absorbNotes(reply: MyRack, head: QueuedEdit): QueuedEdit[] | 'clash' | 
   // A different request from the one first made, so each needs a key of its own.
   return [...others, ...notes].map((one) => ({
     ...head,
-    key: crypto.randomUUID(),
+    key: newId(),
     edit: one,
     attempted: false,
   }));
