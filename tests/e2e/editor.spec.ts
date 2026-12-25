@@ -345,6 +345,8 @@ test('after the session ends, the question shows and keeps the words as they are
   await context.clearCookies();
   await context.setOffline(false);
   await page.reload();
+  // It asks who is here more than once. An answer from after signing in again would send the change.
+  await page.waitForLoadState('networkidle');
   // The words not needed for sending are taken off the device first.
   await expect
     .poll(
