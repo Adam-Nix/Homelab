@@ -2,6 +2,7 @@
 import { currentEpoch, forgetAccount, handleIn, noteAccount, readAccount } from './account';
 import { fakeCaches } from './fake-caches';
 import { keeping } from './plugins';
+import { keep as keepCopy, saved } from './store';
 
 beforeEach(() => vi.stubGlobal('caches', fakeCaches()));
 afterEach(() => vi.unstubAllGlobals());
@@ -59,6 +60,29 @@ describe('whose copies these are', () => {
     expect(await keep()).toBeInstanceOf(Response);
     await forgetAccount(nothing);
     expect(await keep()).toBeNull();
+  });
+
+  it('leaves the saved copy alone when a fresh answer breaks off half-way', async () => {
+    const address = 'https://rack.example/v1/session';
+    const broken = () =>
+      new Response(
+        new ReadableStream({
+          start: (controller) => controller.enqueue(new TextEncoder().encode('{"person":')),
+          pull: (controller) => controller.error(new TypeError('The connection was lost.')),
+        }),
+      );
+    const copy = async () => (await saved('private-data', address))?.text();
+    await keepCopy('private-data', address, new Response('good'));
+
+    await keepCopy('private-data', address, broken());
+    expect(await copy()).toBe('good');
+
+    const plugin = keeping('private-data', { max: 5 });
+    const [state, request] = [{}, new Request(address)];
+    const event = new Event('fetch') as ExtendableEvent; // The plugin never reads it.
+    await plugin.handlerWillStart?.({ request, state, event });
+    expect(await plugin.cacheWillUpdate?.({ request, response: broken(), state, event })).toBeNull();
+    expect(await copy()).toBe('good');
   });
 
   it('marks an answer only when it comes from the saved copy', async () => {

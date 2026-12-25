@@ -32,10 +32,15 @@ export async function discard(cacheName: string, key: RequestInfo) {
   }
 }
 
-/** Keeps a copy. When that fails the older one goes too, as it is out of date now. */
+/**
+ * Keeps a copy. When it cannot be written the older one goes too, as it is out of date now. When the
+ * answer itself breaks off half-way, nothing changes.
+ */
 export async function keep(cacheName: string, key: RequestInfo, response: Response) {
+  const whole = await stamp(response).catch(() => null);
+  if (!whole) return;
   try {
-    await (await caches.open(cacheName)).put(key, await stamp(response));
+    await (await caches.open(cacheName)).put(key, whole);
   } catch {
     await discard(cacheName, key);
   }

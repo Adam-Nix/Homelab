@@ -52,9 +52,12 @@ export function keeping(cacheName: string, options: Keeping): WorkboxPlugin {
     cacheWillUpdate: async ({ request, response, state }) => {
       const wanted = isStorable(response) && state?.epoch === currentEpoch();
       if (!wanted || !(allow?.(request) ?? true)) return null;
-      // Out first: if the new one cannot be written, the old one must not stay.
+      // Read to its end first. One that breaks off half-way is no answer, and the copy there was stays.
+      const whole = await stamp(response).catch(() => null);
+      if (!whole || state.epoch !== currentEpoch()) return null;
+      // Then out with the old one: if the new one cannot be written, it must not stay.
       await discard(cacheName, key ? key(request.url) : request);
-      return stamp(response);
+      return whole;
     },
     cacheDidUpdate: async ({ request, state }) => {
       const cache = await caches.open(cacheName);
