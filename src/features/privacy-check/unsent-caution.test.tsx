@@ -21,6 +21,7 @@ it('says the rack is still public until the change is sent, and only then that i
   vi.mocked(useUnsentVisibility).mockReturnValue({
     told: false,
     was: 'public',
+    conflict: false,
     signInNeeded: false,
     kept: true,
   });
@@ -30,6 +31,7 @@ it('says the rack is still public until the change is sent, and only then that i
   vi.mocked(useUnsentVisibility).mockReturnValue({
     told: true,
     was: 'public',
+    conflict: false,
     signInNeeded: true,
     kept: false,
   });

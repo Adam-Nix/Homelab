@@ -16,18 +16,15 @@ Last updated 25 December 2026.
 ## Left
 
 - The improvement rounds in section 15 of the brief stopped after the fifth of at most six, because the owner asked to finish. Two clean rounds in a row were never reached. They are written up in [reviews](reviews).
-- The first start on a real TrueNAS server. The checks on GitHub start the same file, but on another system.
 - Checks that need a person and real devices: iPhones and Android phones, screen readers, a real pushed message, a passkey on a real device. The steps are in [Accessibility checks](accessibility-manual-tests.md).
 
 ## Known problems
 
-- When two devices disagree about who can see a rack, only My rack, Settings and the first run say that a choice is needed. "See it as others do" and Share say only that the change is not sent.
-- With that question open in two tabs, the second tab can say "nothing was sent" after the first has answered it, and its buttons can then replace the first answer.
-- After a change of yours, pages saved for use offline are gone until you next open them.
-- In the first run, going back shows a choice about who can see the rack that was ticked but skipped.
+- One Firefox check on GitHub (`messages.spec.ts`, a list with no saved copy says so soon) was once slower than its two seconds. The cause was not found.
 
 ## Known and accepted
 
+- After a change of yours, saved pages are gone for a few seconds, and only the newest twelve are fetched again.
 - A note on a stopped app can only be reported through the rack it was in, not from the app's page.
 - The review queue can miss a report that arrives while it is open, until the next decision or a reload.
 - Undoing the removal of a want-to-try entry puts it back with today's date.

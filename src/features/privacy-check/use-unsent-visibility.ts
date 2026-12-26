@@ -38,6 +38,8 @@ export function useUnsentVisibility() {
     told: slow === key || snapshot.tried.includes(key),
     /** What others still see. */
     was: snapshot.record.server?.rack.visibility,
+    /** It was not sent because the rack also changed elsewhere, and the person has to choose. */
+    conflict: snapshot.conflict !== null,
     signInNeeded: snapshot.signInNeeded,
     kept: snapshot.durable && snapshot.unwritten.length === 0,
   };

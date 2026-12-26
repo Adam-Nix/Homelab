@@ -15,7 +15,7 @@ It is small either way. There are three containers: the site, the service that s
 
 ## As a TrueNAS app
 
-For TrueNAS 24.10 or newer. The checks on GitHub start this same file, sign somebody in, restart it, and move it to a new database from a backup. The menu names come from the TrueNAS documentation, and nobody has tried the steps on a real server yet.
+For TrueNAS 24.10 or newer. The checks on GitHub start this same file, sign somebody in, restart it, and move it to a new database from a backup. The steps have been followed once on a real server, behind a Cloudflare tunnel. Menus move, so a name may differ.
 
 ### Install it
 
@@ -26,8 +26,17 @@ For TrueNAS 24.10 or newer. The checks on GitHub start this same file, sign some
 5. Change the lines marked `CHANGE` before you save:
    - `SITE_ORIGIN`: exactly what you will type to open the site, such as `http://192.168.1.20:30300`. If it is wrong, nobody can sign in, and the log of `service` says which address to put there.
    - The password, in **both** places. Use a long one of letters and digits.
-   - `/mnt/tank/homelab-db`: the path of the dataset from step 3.
+   - `/mnt/tank/homelab-db`: the path of the dataset from step 3. Keep it on **one line** with what follows: `- /mnt/tank/homelab-db:/var/lib/postgresql/data`. Split over two lines, the app still starts, but the database is outside the dataset and every save of the app begins an empty one.
 6. Press Save. The first start takes a minute or two. Then open the address.
+7. Check that the database is in the dataset, before anybody makes an account. In **System → Shell**, with your own path:
+
+   ```bash
+   sudo ls /mnt/tank/homelab-db
+   ```
+
+   It must list files such as `PG_VERSION`. If it is empty, look at the line under `volumes` again.
+
+TrueNAS sorts the file and drops its comments when you save. Only the spaces at the start of each line matter: `db`, `service`, `web` and `tunnel` have two. If one line is off, it is quicker to paste the whole file again than to look for it.
 
 ### Make your account
 
@@ -57,12 +66,26 @@ Do the same to sign in again later or to let a friend in. You stay signed in for
 ### Open it from outside your home
 
 1. In Cloudflare, make the Access application for the address first, and let only the people you name in.
-2. **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared**. Call it `homelab`. Cloudflare shows a command with a long token at its end: copy only the token. It works like a password.
-3. Give the tunnel a public hostname: your address, type **HTTP**, and `web:3000`.
+2. **Networking → Tunnels → Create a tunnel**, or **Zero Trust → Networks → Tunnels** in an older menu. Call it `homelab`. Cloudflare shows a command with a long token at its end. Use the copy button, as the screen hides part of it, and keep only the token, from `eyJ` on, those letters included. It works like a password.
+3. Give the tunnel a route, also called a published application or public hostname: your address, and `http://web:3000`.
 4. In TrueNAS, edit the app. Take the `#` off the `tunnel` part at the end and paste the token in, set `SITE_ORIGIN` to the new address with `https://`, take the `#` off `TRUST_PROXY`, and remove `ports` with the line under it.
 5. Save, and open the new address.
 
 **Remove `ports`, and don't only leave it unused.** `TRUST_PROXY` tells the site to believe what the proxy says about who is visiting. With the port still open, anybody on your home network could say so too, and get round both the limits and Cloudflare's sign-in. To get the port back, undo step 4 completely.
+
+**If something is wrong:**
+
+- **The tunnel stays inactive.** `sudo docker logs --tail 15 ix-homelab-tunnel-1` says why. "Provided Tunnel token is not valid" means that part of the token is missing.
+- **The address can't be found, only at home.** AdGuard Home, the router or a VPN remembers that it did not exist. Clear the DNS cache there, then run `ipconfig /flushdns` on the PC.
+- **Cloudflare's code never arrives.** It says that a code was sent even to an address that is not on your list, so look for a typing mistake in the policy and in what you typed.
+
+### Let people sign in with Google
+
+Cloudflare's codes can be slow to arrive. A Google button needs none, and your Access policy still decides who gets in.
+
+1. In Google Cloud, open **Google Auth Platform → Clients → Create client → Web application**. With `yourteam` as in the address of Cloudflare's sign-in page, the origin is `https://yourteam.cloudflareaccess.com` and the redirect address is `https://yourteam.cloudflareaccess.com/cdn-cgi/access/callback`.
+2. Under **Audience**, publish the app, or only its test users can sign in.
+3. In Cloudflare: **Zero Trust → Integrations → Identity providers → Add new → Google**. Paste in the ID and the secret, and press **Test**.
 
 ### Back it up
 

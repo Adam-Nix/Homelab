@@ -42,7 +42,13 @@ it('says, before and after saving, what switching to public would show', async (
 });
 
 const waitingFor = (signInNeeded: boolean) => {
-  vi.mocked(useUnsentVisibility).mockReturnValue({ told: true, was: 'public', signInNeeded, kept: true });
+  vi.mocked(useUnsentVisibility).mockReturnValue({
+    told: true,
+    was: 'public',
+    conflict: false,
+    signInNeeded,
+    kept: true,
+  });
   vi.mocked(useMyRack).mockReturnValue({
     rack: { owner: { handle: 'jo' }, visibility: 'link', linkKey: 'k', items: [] },
     queued: [{ kind: 'rack', input: { visibility: 'link' } }],

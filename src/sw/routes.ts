@@ -12,6 +12,7 @@ import {
   readAccount,
   supersede,
 } from './account';
+import { bringBack, pagesLost } from './bring-back';
 import { cacheNames, storedAtHeader } from './names';
 import {
   type Kind,
@@ -82,19 +83,23 @@ export async function warmOwnRack() {
   ]);
 }
 
+function savingData() {
+  const { connection } = navigator as { connection?: { saveData?: boolean } }; // Not in every browser.
+  return connection?.saveData ?? false;
+}
+
 /**
  * Makes a page that has been shown whole on this device, however it was reached:
  * the page itself and what it asks for. Only what is missing is fetched, and not
  * for someone saving data.
  */
 export async function keepPage(path: string) {
-  const { connection } = navigator as { connection?: { saveData?: boolean } }; // Not in every browser.
   const url = new URL(path, self.location.origin);
   const whole = wholeOf(url.pathname);
   const storeAt = (address: URL, mode: string) =>
     storeFor({ method: 'GET', url: address, mode }, self.location.origin);
   // An address that is itself a way in is left alone altogether.
-  if (connection?.saveData || !whole || !storeAt(url, 'navigate')) return;
+  if (savingData() || !whole || !storeAt(url, 'navigate')) return;
   if (!(await readAccount())) await checkAccount();
   const account = await readAccount();
   // Your own pages answer a visitor with a refusal, so there is nothing to ask for.
@@ -112,6 +117,21 @@ export async function keepPage(path: string) {
       return store ? fetchAndKeep({ path: address, ...store, startedIn, gone }) : Promise.resolve();
     }),
   );
+}
+
+/** Fetches the pages that your last change deleted, now that they can be had as they are after it. */
+export async function restorePages() {
+  if (savingData()) return;
+  const fetchPage = async (path: string) => {
+    const startedIn = currentEpoch();
+    const url = new URL(path, self.location.origin);
+    const store = storeFor({ method: 'GET', url, mode: 'navigate' }, self.location.origin);
+    if (store) await fetchAndKeep({ path, ...store, startedIn });
+    // What it asks for as well, where it is one of the pages worth having whole.
+    await keepPage(path);
+    return startedIn === currentEpoch();
+  };
+  await bringBack(fetchPage, async () => (await readAccount())?.handle ?? null);
 }
 
 /**
@@ -267,10 +287,19 @@ async function afterChange(path: string, reply: Response) {
   if (person) await dropRack(person);
   // Lists, settings, following and the session are all cheap to fetch again.
   await discardWhere(cacheNames.data, (url) => url.pathname !== '/v1/me/rack');
+  const own = (await readAccount())?.handle;
+  const pages = [...(await (await caches.open(cacheNames.pages)).keys())];
   await caches.delete(cacheNames.pages);
   const aboutRack = /^\/v1\/me\/(rack(\/.*)?|wants\/[^/]+\/install|settings)$/.test(path);
+  if (own) {
+    if (aboutRack) {
+      const racks = await (await caches.open(cacheNames.rackPages)).keys();
+      pages.push(...racks.filter(({ url }) => handleOf(url) === own.toLowerCase()));
+    }
+    const paths = pages.map(({ url }) => new URL(url)).map((url) => `${url.pathname}${url.search}`);
+    pagesLost(own, paths);
+  }
   if (!aboutRack) return;
-  const own = (await readAccount())?.handle;
   if (own) await dropRack(own);
   // A change to your rack answers with the whole rack: keep that as the saved copy.
   const body: unknown = await reply
@@ -323,7 +352,8 @@ export function watchChanges() {
         if (!response.ok) return response;
         await afterChange(url.pathname, response.clone()).catch(() => undefined);
         // Routes are only ever matched for fetch events.
-        (event as FetchEvent).waitUntil(checkAccount().catch(() => undefined));
+        const settled = checkAccount().then(restorePages);
+        (event as FetchEvent).waitUntil(settled.catch(() => undefined));
         return response;
       },
       method,

@@ -54,7 +54,10 @@ seconds after a page is shown, when the browser is idle, the page asks the worke
 half is missing (`src/sw/pages.ts` lists them: your own pages and rack pages). Each is fetched once,
 under the same rules as any saved copy, and not at all when data saving is on. A visitor's own pages
 are not asked for. Each fetch is kept only where the same request from a page would be (`storeFor` in
-`src/sw/policy.ts`). After a change of yours deletes copies, they return when the page is next shown.
+`src/sw/policy.ts`). A change of yours
+deletes saved pages, because they show how things were before it. Three seconds after your last change the
+worker fetches the newest twelve again, one at a time (`src/sw/bring-back.ts`). Older ones return when
+they are next shown, and so do all of them when data saving is on.
 
 A page served from a saved copy has `<meta name="saved-at">` added to its head; the stylesheet shows the
 "saved on this device" notice only then, so no device clock is involved.

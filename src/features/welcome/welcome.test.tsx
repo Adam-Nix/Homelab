@@ -365,6 +365,15 @@ describe('first run', () => {
     expect(screen.getByRole('heading', { name: 'Who can see it' })).toHaveFocus();
   });
 
+  it('does not show a skipped choice about who can see the rack as if it was made', async () => {
+    const { user } = open([], '/welcome?step=3');
+    await user.click(screen.getByRole('radio', { name: /^Private/ }));
+    await user.click(screen.getByRole('button', { name: 'Skip this step' }));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('radio', { name: /^Public/ })).toBeChecked();
+    expect(edit).not.toHaveBeenCalled();
+  });
+
   it('puts focus on the first hardware field that is wrong', async () => {
     const { user } = open([], '/welcome?step=2');
     await user.type(screen.getByRole('textbox', { name: /Memory/ }), 'lots');

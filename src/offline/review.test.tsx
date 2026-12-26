@@ -15,6 +15,7 @@ import { type QueuedEdit, dropQueue, openQueue } from './queue';
 import { rackChangedElsewhere } from './rack-changed';
 import type { RackEdit } from './rack-edit';
 import { reloadPage } from './reload';
+import { keepMine, questionId } from './resolve';
 import { accountStore, baseFor, forgetStores } from './store';
 import { useAccountGuard } from './use-account-guard';
 import { flush } from './sync';
@@ -369,6 +370,42 @@ it('H: keeping mine gives what was shown as mine, what I never touched included'
   // Nothing here said who may see it, so that stays as the account has it.
   expect(after.visibility).toBe('private');
   expect(after.items.map((item) => item.note)).toEqual(['', 'Mine']);
+});
+
+describe('the same question open in two tabs', () => {
+  /** This tab asks, then the other one answers: it writes this to the storage they share. */
+  async function answeredElsewhere() {
+    const loaded = await mine();
+    const { store } = await queued(note(loaded.data, 'jellyfin', 'Mine'));
+    await write('jellyfin', 'Theirs');
+    await store.sync();
+    const { conflict, record: shown } = store.snapshot();
+    if (!conflict) throw new Error('There is no question to answer.');
+    await (
+      await openQueue()
+    ).update('alice', (kept) => ({
+      ...kept,
+      server: conflict,
+      edits: keepMine(kept.server ?? conflict, conflict, kept.edits),
+    }));
+    return { store, asked: questionId(conflict, shown.edits) };
+  }
+
+  it('is closed once this tab hears of the answer', async () => {
+    const { store } = await answeredElsewhere();
+    expect(store.snapshot().conflict).not.toBeNull();
+    store.refresh();
+    await vi.waitFor(() => expect(store.snapshot().conflict).toBeNull());
+  });
+
+  it('cannot be answered over the first answer in the moment before', async () => {
+    const { store, asked } = await answeredElsewhere();
+    await store.resolve('theirs', asked);
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await record()).edits.map((one) => one.chosen)).toEqual([true]);
+    await store.sync();
+    expect((await theirs()).items.map((item) => item.note)).toContain('Mine');
+  });
 });
 
 describe('I: an app added offline with a note, and added elsewhere too', () => {

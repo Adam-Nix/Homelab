@@ -71,6 +71,8 @@ function createStore(handle: string, client: QueryClient) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   const listeners = new Set<() => void>();
+  /** The edits the open question is about. An answer, here or in another tab, replaces or removes them all. */
+  let about: string[] = [];
   /** Edits whose caller is still here to be told the outcome. */
   const awaited = new Set<string>();
   const born = generation;
@@ -86,8 +88,8 @@ function createStore(handle: string, client: QueryClient) {
     const refused = record.refused.filter((one) => !awaited.has(one.key));
     publish({
       record: { ...record, refused },
-      // Nothing left waiting means there is nothing left to choose between.
-      conflict: record.edits.length > 0 ? snapshot.conflict : null,
+      // With none of its edits left, the question has been answered.
+      conflict: record.edits.some((one) => about.includes(one.key)) ? snapshot.conflict : null,
     });
   };
 
@@ -159,6 +161,7 @@ function createStore(handle: string, client: QueryClient) {
       // A choice still to be made is not forgotten because the connection dropped.
       const conflict =
         end.state === 'conflict' ? end.theirs : end.state === 'done' ? null : snapshot.conflict;
+      if (end.state === 'conflict') about = end.about;
       publish({ conflict, signInNeeded: end.state === 'sign-in' });
       schedule(end);
     } catch (error) {
@@ -246,19 +249,25 @@ function createStore(handle: string, client: QueryClient) {
     const queue = await openQueue();
     const made = await onlyOneTab(queue, handle, async () => {
       let done = false;
-      const changed: { to?: ServerCopy } = {};
+      const changed: { to?: ServerCopy; about: string[] } = { about: [] };
       await inTurn((kept) => {
         const theirs = fromResult(reply);
         const base = whole(kept.server ?? theirs, reply.data);
         if (questionId(theirs, kept.edits) !== asked) {
+          // Answered in another tab: that answer stands, and there is nothing to ask again.
+          if (!kept.edits.some((one) => asked.includes(one.key))) return kept;
           changed.to = { ...theirs, rack: keepPlaces(base.rack, reply.data) };
+          changed.about = kept.edits.map((one) => one.key);
           return kept;
         }
         done = true;
         const edits = keep === 'mine' ? keepMine(base, theirs, kept.edits) : [];
         return { ...kept, server: theirs, edits };
       });
-      if (changed.to && snapshot.record.edits.length > 0) publish({ conflict: changed.to });
+      if (changed.to && snapshot.record.edits.length > 0) {
+        about = changed.about;
+        publish({ conflict: changed.to });
+      }
       return done;
     });
     if (!made || !alive()) return;

@@ -11,6 +11,7 @@ import page from '~/features/rack/RackPage.module.css';
 import { Drawer, UnitDetails } from '~/features/rack/UnitDetails';
 import { itemKey } from '~/features/rack/rack-item';
 import { messages as rackMessages } from '~/features/rack/messages';
+import { ChooseVersion } from '~/features/privacy-check/ChooseVersion';
 import { useUnsentVisibility } from '~/features/privacy-check/use-unsent-visibility';
 import type { MyRackState } from '~/offline/rack-edit';
 import { messages } from './messages';
@@ -34,7 +35,8 @@ export function PreviewPage({ state }: { state: MyRackState }) {
       <header className={page.who}>
         <h1>{messages.previewTitle}</h1>
         {/* Nothing is claimed while a change is on its way. */}
-        {(!unsent || unsent.told) && (
+        {unsent?.conflict && <ChooseVersion />}
+        {(!unsent || (unsent.told && !unsent.conflict)) && (
           <Hint tone={visibility === 'public' && !unsent ? 'quiet' : 'warning'}>
             {unsent ? text.unsent : text[visibility]}
           </Hint>

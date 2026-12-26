@@ -418,6 +418,33 @@ test('a slow network never shows the state before your own change', async ({ pag
   proxy.close();
 });
 
+test('saved pages come back after a change of yours, as they are after it', async ({
+  page,
+  context,
+  own,
+}) => {
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.goto('/my-rack/preview');
+  await page.goto('/@mara');
+  await page.goto('/settings');
+  await page.goto('/about');
+  const pages = [
+    'private-pages /my-rack/preview',
+    'private-rack-pages /@mara',
+    'private-pages /settings',
+    'private-pages /about',
+  ];
+  await expect.poll(() => savedPaths(page)).toEqual(expect.arrayContaining(pages));
+
+  expect(await change(page, 'PATCH', '/v1/me/settings', { bio: 'Written just now' })).toBe(200);
+  expect(await savedPaths(page)).not.toContain('private-pages /about');
+  await expect.poll(() => savedPaths(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(pages));
+  await goOffline(context, own);
+  await page.goto('/my-rack/preview');
+  await expect(page.getByText('Written just now')).toBeVisible();
+});
+
 test('an invite code is neither kept nor repeated', async ({ page, context, own }) => {
   await openControlled(page, '/help');
   await page.goto('/join/SECRETCODE1');

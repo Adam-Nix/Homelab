@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Settings } from '~/api/contract/account';
 import { ApiError, OfflineError } from '~/api/errors';
@@ -152,11 +152,12 @@ describe('signing out', () => {
   it('says when something could not be removed, and tries again', async () => {
     vi.mocked(clearPrivateData).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     renderScreen(<Leaving why="deleted" />);
-    expect(
-      await screen.findByRole('heading', { name: 'Some of your data is still on this device' }),
-    ).toHaveFocus();
+    const kept = await screen.findByRole('heading', { name: 'Some of your data is still on this device' });
+    // Focus comes just after the heading does.
+    await waitFor(() => expect(kept).toHaveFocus());
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('heading', { name: 'Your account is deleted' })).toHaveFocus();
+    const done = await screen.findByRole('heading', { name: 'Your account is deleted' });
+    await waitFor(() => expect(done).toHaveFocus());
     expect(document.title).toMatch(/^Your account is deleted · /);
   });
 });

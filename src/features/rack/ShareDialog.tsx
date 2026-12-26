@@ -10,6 +10,7 @@ import styles from './ShareDialog.module.css';
 import HiddenWords from './HiddenWords';
 import { messages } from './dialog-messages';
 import { messages as rackMessages } from './messages';
+import { ChooseVersion } from '../privacy-check/ChooseVersion';
 import { useUnsentVisibility } from '../privacy-check/use-unsent-visibility';
 
 const text = messages.shareDialog;
@@ -79,7 +80,11 @@ export default function ShareDialog({
   if (unsent) {
     return (
       <Dialog title={text.title} onClose={onClose}>
-        {unsent.told && <Hint tone="warning">{text.unsent}</Hint>}
+        {unsent.conflict ? (
+          <ChooseVersion onFollow={onClose} />
+        ) : (
+          unsent.told && <Hint tone="warning">{text.unsent}</Hint>
+        )}
       </Dialog>
     );
   }

@@ -24,7 +24,7 @@ export type SyncEnd =
   | { state: 'done' }
   | { state: 'waiting'; retryAfterMs?: number }
   | { state: 'sign-in' }
-  | { state: 'conflict'; theirs: ServerCopy };
+  | { state: 'conflict'; theirs: ServerCopy; about: string[] };
 
 function send(api: ApiClient, { edit, key }: QueuedEdit, server: ServerCopy) {
   const ifMatch = server.etag;
@@ -111,15 +111,17 @@ async function catchUp(context: SyncContext, head: QueuedEdit, api: ApiClient): 
   if (reply.savedAt) return { state: 'waiting' };
   if (notOurs(context, reply)) return { state: 'sign-in' };
   if (context.cancelled()) return { state: 'done' };
-  const met: { conflict: ServerCopy | null } = { conflict: null };
+  const met: { conflict: ServerCopy | null; about: string[] } = { conflict: null, about: [] };
   // Worked out on the record as it is when written, so an edit queued meanwhile is not lost.
   await context.queue.update(context.handle, (record) => {
     if (!record.edits.some((one) => one.key === head.key)) return record;
     const { conflict, change } = meet(record, head, reply.data, reply.etag ?? '');
+    const next = change(record);
     met.conflict = conflict;
-    return change(record);
+    met.about = next.edits.map((one) => one.key);
+    return next;
   });
-  if (met.conflict) return { state: 'conflict', theirs: met.conflict };
+  if (met.conflict) return { state: 'conflict', theirs: met.conflict, about: met.about };
   context.confirmed(reply, true);
   return null;
 }

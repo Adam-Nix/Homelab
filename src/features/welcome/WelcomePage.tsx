@@ -155,7 +155,14 @@ export function WelcomePage() {
             <Button look="main" type="submit" form={formId} busy={busy} disabled={!hydrated}>
               {messages.save}
             </Button>
-            <Button disabled={!hydrated} onClick={() => go(step + 1)}>
+            <Button
+              disabled={!hydrated}
+              onClick={() => {
+                // What was ticked and then skipped was never saved, so coming back must not show it.
+                setChosen(null);
+                go(step + 1);
+              }}
+            >
               {messages.skip}
             </Button>
           </>
