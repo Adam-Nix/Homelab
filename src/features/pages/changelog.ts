@@ -8,6 +8,14 @@ export interface Release {
 /** Newest first. */
 export const releases: readonly Release[] = [
   {
+    date: '2026-12-27',
+    title: 'A calmer look',
+    changes: [
+      'The site is now grey instead of yellow, in light and dark, so the racks stand out more.',
+      'Pages you saved for reading offline come back after you change something.',
+    ],
+  },
+  {
     date: '2026-12-24',
     title: 'First version',
     changes: [

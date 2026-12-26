@@ -16,16 +16,18 @@ A person's server is drawn as a rack.
 
 Tokens are in `src/design/tokens.css`. `src/design/contrast.test.ts` measures every pairing in both themes, all four finishes and high contrast.
 
-| Token         | Light                           | Dark      | Why                                                                |
-| ------------- | ------------------------------- | --------- | ------------------------------------------------------------------ |
-| `--ground`    | `#ffd22e`                       | `#2a2306` | Patch-cable yellow, flat. Shell and key moments only               |
-| `--panel`     | `#ffffff`                       | `#3a310c` | Long reading and dense lists, so the yellow does not tire the eyes |
-| `--ink`       | `#17150c`                       | `#fff3c4` | Warm black and warm white, tinted towards the ground               |
-| `--ink-quiet` | `#4f4830`                       | `#d6c88f` | Secondary text. 6.3:1 on yellow                                    |
-| `--action`    | `#1447d4`                       | `#9db8ff` | The one strong blue: links, main buttons, focus. 5.0:1 on yellow   |
-| hardware      | `#24262b`, `#363940`, `#454952` | same      | Chassis, faceplate, lit faceplate                                  |
+| Token         | Light                           | Dark      | Why                                                                     |
+| ------------- | ------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `--ground`    | `#d3d8de`                       | `#14171b` | The grey of a network switch, flat. The cables and racks are the colour |
+| `--panel`     | `#ffffff`                       | `#22272e` | Long reading and dense lists                                            |
+| `--ink`       | `#14171c`                       | `#eef1f5` | Near black and near white, tinted towards the ground                    |
+| `--ink-quiet` | `#434a55`                       | `#b9c1cc` | Secondary text. 6.2:1 on grey                                           |
+| `--action`    | `#1447d4`                       | `#9db8ff` | The one strong blue: links, main buttons, focus. 5.1:1 on grey          |
+| hardware      | `#24262b`, `#363940`, `#454952` | same      | Chassis, faceplate, lit faceplate                                       |
 
-What measuring changed from the brief: the charcoal chassis vanishes on the dark ground (1.03:1), so racks get a visible outline in dark mode. Yellow is the focus colour on hardware, where blue would fail, and swaps to ink on the beige finish, where yellow would fail.
+The ground was patch-cable yellow, as the brief asked, until December 2026. The owner found it too strong and chose this grey from four.
+
+What measuring changed: the charcoal chassis vanishes on the dark ground (1.19:1), so racks get a visible outline in dark mode. On hardware the focus colour is the light blue, as the strong one would fail there. It swaps to ink on the beige finish, where light blue would fail.
 
 Cable tabs come in ten colours, all at least 3:1 against every dark faceplate. On beige they get an ink edge instead.
 

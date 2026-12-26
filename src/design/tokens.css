@@ -8,32 +8,32 @@
   :root {
     color-scheme: light dark;
 
-    /* Shell: patch-cable yellow. Panels carry long reading and dense lists. */
-    --ground: light-dark(#ffd22e, #2a2306);
-    --panel: light-dark(#ffffff, #3a310c);
-    --panel-sunk: light-dark(#f6f1e0, #4a3f14);
-    --ink: light-dark(#17150c, #fff3c4);
-    --ink-quiet: light-dark(#4f4830, #d6c88f);
-    --edge: light-dark(#756b45, #a3935a);
-    --line: light-dark(#17150c33, #fff3c433);
+    /* Shell: the grey of a network switch, so the cables are the colour. Panels carry long reading and dense lists. */
+    --ground: light-dark(#d3d8de, #14171b);
+    --panel: light-dark(#ffffff, #22272e);
+    --panel-sunk: light-dark(#edf0f3, #2f353e);
+    --ink: light-dark(#14171c, #eef1f5);
+    --ink-quiet: light-dark(#434a55, #b9c1cc);
+    --edge: light-dark(#626a77, #8a94a3);
+    --line: light-dark(#14171c33, #eef1f533);
     --action: light-dark(#1447d4, #9db8ff);
     --action-strong: light-dark(#0e36a6, #bccfff);
     --on-action: light-dark(#ffffff, #111b3d);
     --danger: light-dark(#a3170f, #ffb0a3);
     --good: light-dark(#1c6b2c, #9be3a5);
     --focus: var(--action);
-    --scrim: #0b0a04b3;
+    --scrim: #090b0eb3;
 
     /* Hardware. The charcoal finish; the others are in the finishes block. */
     --rack-chassis: #24262b;
-    --rack-outline: light-dark(#24262b, #a3935a);
+    --rack-outline: light-dark(#24262b, #8a94a3);
     --rack-hole: #0b0c0e;
     --unit-face: #363940;
     --unit-lit: #454952;
     --unit-ink: #f4f4f1;
     --unit-quiet: #c9ccd3;
     --unit-vent: #17181c;
-    --unit-focus: #ffd22e;
+    --unit-focus: #9db8ff;
     --host-face: #ddd9cc;
     --host-ink: #17150c;
     --tab-edge: #0000;
@@ -100,7 +100,7 @@
     color-scheme: dark;
   }
 
-  /* Rack finishes. Yellow stops working as a focus colour on beige, so it swaps to ink. */
+  /* Rack finishes. Light blue stops working as a focus colour on beige, so it swaps to ink. */
   [data-finish='beige'] {
     --rack-chassis: #b9ae90;
     --rack-outline: light-dark(#756b45, #b9ae90);
@@ -142,11 +142,11 @@
    * way to share one block between a media query and a selector, so it is written twice.
    */
   :root[data-contrast='more'] {
-    --ground: light-dark(#ffdf5e, #000000);
+    --ground: light-dark(#eceff3, #000000);
     --panel: light-dark(#ffffff, #000000);
-    --panel-sunk: light-dark(#ffffff, #1a1603);
+    --panel-sunk: light-dark(#ffffff, #15181c);
     --ink: light-dark(#000000, #ffffff);
-    --ink-quiet: light-dark(#2b2718, #fff3c4);
+    --ink-quiet: light-dark(#23272e, #e6eaf0);
     --edge: light-dark(#000000, #ffffff);
     --line: light-dark(#000000, #ffffff);
     --action: light-dark(#0a2f96, #c4d5ff);
@@ -161,7 +161,7 @@
     --unit-ink: #ffffff;
     --unit-quiet: #ffffff;
     --unit-vent: #000000;
-    --unit-focus: #ffd22e;
+    --unit-focus: #9db8ff;
     --host-face: #ffffff;
     --host-ink: #000000;
     --tab-edge: #ffffff;
@@ -170,11 +170,11 @@
 
   @media (prefers-contrast: more) {
     :root:not([data-contrast='standard']) {
-      --ground: light-dark(#ffdf5e, #000000);
+      --ground: light-dark(#eceff3, #000000);
       --panel: light-dark(#ffffff, #000000);
-      --panel-sunk: light-dark(#ffffff, #1a1603);
+      --panel-sunk: light-dark(#ffffff, #15181c);
       --ink: light-dark(#000000, #ffffff);
-      --ink-quiet: light-dark(#2b2718, #fff3c4);
+      --ink-quiet: light-dark(#23272e, #e6eaf0);
       --edge: light-dark(#000000, #ffffff);
       --line: light-dark(#000000, #ffffff);
       --action: light-dark(#0a2f96, #c4d5ff);
@@ -189,7 +189,7 @@
       --unit-ink: #ffffff;
       --unit-quiet: #ffffff;
       --unit-vent: #000000;
-      --unit-focus: #ffd22e;
+      --unit-focus: #9db8ff;
       --host-face: #ffffff;
       --host-ink: #000000;
       --tab-edge: #ffffff;

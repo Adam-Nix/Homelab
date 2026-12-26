@@ -5,8 +5,8 @@ import type { Finish } from '~/api/contract/racks';
  * A picture is drawn outside any stylesheet, so it repeats the light-theme
  * colours from src/design/tokens.css. A test keeps the two in step.
  */
-export const ground = '#ffd22e';
-export const ink = '#17150c';
+export const ground = '#d3d8de';
+export const ink = '#14171c';
 
 export interface Hardware {
   chassis: string;

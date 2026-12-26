@@ -1,5 +1,5 @@
 /**
- * Draws the mark, three rack units with cable tabs on a yellow ground, and
+ * Draws the mark, three rack units with cable tabs on a grey ground, and
  * renders every icon from it. Run after changing the drawing and commit the result:
  * `node scripts/build-icons.ts`.
  */
@@ -8,8 +8,8 @@ import { Resvg } from '@resvg/resvg-js';
 
 // The same colours as src/design/tokens.css, which an image file cannot read.
 const colour = {
-  ground: '#ffd22e',
-  ink: '#17150c',
+  ground: '#d3d8de',
+  ink: '#14171c',
   chassis: '#24262b',
   face: '#363940',
   vent: '#17181c',
@@ -31,7 +31,7 @@ function unit(y: number, tab: string) {
 const rack =
   rect(80, 104, 352, 304, colour.chassis, 12) + colour.tabs.map((tab, i) => unit(124 + i * 92, tab)).join('');
 
-/** `corner` rounds the yellow square; `scale` pulls the rack inside a mask's safe circle. */
+/** `corner` rounds the grey square; `scale` pulls the rack inside a mask's safe circle. */
 function mark({ corner = 0, scale = 1 } = {}) {
   const centred = `translate(256 256) scale(${scale}) translate(-256 -256)`;
   return svg(512, `${rect(0, 0, 512, 512, colour.ground, corner)}<g transform="${centred}">${rack}</g>`);
