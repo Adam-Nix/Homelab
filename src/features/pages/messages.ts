@@ -3,7 +3,6 @@ export const messages = {
     title: 'Changelog',
     intro: 'What has changed, newest first.',
   },
-  draft: 'Draft. A lawyer has not reviewed this yet.',
   help: {
     shortcutsTitle: 'Keyboard shortcuts',
     shortcutsNote:

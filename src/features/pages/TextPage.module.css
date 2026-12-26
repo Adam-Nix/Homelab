@@ -20,15 +20,6 @@
     line-height: 1.45;
   }
 
-  .draft {
-    display: flex;
-    gap: var(--s2);
-    align-items: center;
-    padding: var(--s2) var(--s3);
-    border: 2px dashed var(--ink);
-    font-weight: var(--weight-strong);
-  }
-
   .panel {
     padding: var(--s2) var(--s5);
     border-radius: var(--corner);

@@ -7,7 +7,6 @@ export type Block =
 export interface Page {
   title: string;
   intro?: string;
-  draft?: boolean;
   sections: { title: string; id?: string; blocks: Block[] }[];
 }
 
@@ -99,7 +98,6 @@ export const about: Page = {
 
 export const privacy: Page = {
   title: 'Privacy',
-  draft: true,
   intro: 'What is kept, where it is kept, and how to get it out or remove it.',
   sections: [
     {
@@ -177,7 +175,6 @@ export const privacy: Page = {
 
 export const terms: Page = {
   title: 'Terms',
-  draft: true,
   intro: `The rules for using ${name}, in plain words.`,
   sections: [
     {
