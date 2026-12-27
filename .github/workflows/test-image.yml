@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: The full commit to build. Its `service` check has to have passed.
+        description: The full commit to build. Its `tests` check has to have passed.
         required: true
 
 permissions:
@@ -28,14 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: '${{ inputs.commit }}', fetch-depth: 0 }
-      - name: Refuse a commit that is not on master or whose service does not work
+      - name: Refuse a commit that is not on master or whose tests failed
         run: |
           [ "$(git rev-parse HEAD)" = "$COMMIT" ]
           git merge-base --is-ancestor "$COMMIT" origin/master
           runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?per_page=100" \
             --jq '.check_runs[] | "\(.name): \(.conclusion)"' | sort -u)
           echo "$runs"
-          grep -qx 'service: success' <<< "$runs"
+          grep -qx 'tests: success' <<< "$runs"
       - name: Build
         run: docker build --tag "$IMAGE:test" .
       - uses: actions/setup-node@v5

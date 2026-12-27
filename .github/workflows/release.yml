@@ -28,8 +28,7 @@ jobs:
             --jq '.check_runs[] | select(.name != "image") | "\(.name): \(.conclusion)"' | sort -u)
           echo "$runs"
           passed() { grep -cE "^$1: success$" <<< "$runs" || true; }
-          if grep -qv ': success$' <<< "$runs" ||
-            [ "$(passed check)" != 1 ] || [ "$(passed windows)" != 1 ] || [ "$(passed service)" != 1 ] || [ "$(passed 'browsers .*')" != 9 ]; then
+          if grep -qv ': success$' <<< "$runs" || [ "$(passed tests)" != 1 ]; then
             echo "::error::Not every check of this commit has passed"
             exit 1
           fi

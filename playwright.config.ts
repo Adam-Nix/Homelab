@@ -5,7 +5,7 @@ const baseURL = `http://localhost:${port}`;
 // With this set, the tests run on the real service. **It empties that database**, so its name has to
 // have "test" in it. Build the service for it with `npx vite build -c vite.service.config.ts --mode trial`.
 const database = process.env.E2E_DATABASE_URL;
-// CI runs all three engines. Locally, set BROWSERS to whichever are installed.
+// "Full check" on GitHub runs all three engines. Locally, set BROWSERS to whichever are installed.
 const engines = (process.env.BROWSERS ?? 'chromium').split(',');
 const all = {
   chromium: devices['Desktop Chrome'],

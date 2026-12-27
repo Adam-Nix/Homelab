@@ -11,7 +11,7 @@ Last updated 25 December 2026.
 - The contract, a practice service with made-up people, and the OpenAPI file.
 - [The service itself](backend-handoff.md): accounts, passkeys, racks and everything else, kept in PostgreSQL. The same cases test it and the practice service, and the browser tests run on both.
 - A release action that stores a tested image, and a [guide for TrueNAS](deploy-truenas.md).
-- Unit, component and browser tests, and checks on GitHub in Chromium, Firefox and Safari's engine, and on Windows.
+- Unit, component and browser tests. GitHub runs a short check of about 11 minutes on every push to `master`, and a release needs it. **Full check**, started by hand, adds every browser test in Chromium, Firefox and Safari's engine, Windows and Lighthouse, in about 90 minutes. The free minutes are shared with the owner's other repositories, so run all the Chromium tests on your own machine before pushing, and the full check before a big change.
 
 ## Left
 
@@ -21,6 +21,7 @@ Last updated 25 December 2026.
 ## Known problems
 
 - One Firefox check on GitHub (`messages.spec.ts`, a list with no saved copy says so soon) was once slower than its two seconds. The cause was not found.
+- Now and then a page never finishes loading in Firefox on GitHub, last on `/sign-in` in December 2026. It has been a different page each time, and the cause was not found.
 
 ## Known and accepted
 

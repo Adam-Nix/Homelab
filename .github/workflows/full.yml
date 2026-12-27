@@ -1,0 +1,109 @@
+name: Full check
+# Every browser test in Chromium, Firefox and Safari's engine, all of them again on the real service,
+# Windows and Lighthouse. About 90 minutes of the free ones, so only ever started by hand:
+# Actions > Full check > Run workflow. Do it before a big change goes out and before opening the site to strangers.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run budget:lighthouse
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: lighthouse
+          path: .lighthouseci/reports
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run build
+      - run: npm run test:e2e -- --shard ${{ matrix.part }}/3
+        env: { BROWSERS: '${{ matrix.browser }}' }
+      - name: Take pictures of the whole site
+        if: ${{ !cancelled() && matrix.part == 1 }}
+        run: |
+          PORT=4180 API_MODE=mock MOCK_DELAY=0 node server/index.ts &
+          sleep 3
+          npm run screenshots
+        env:
+          { BROWSER: '${{ matrix.browser }}', BASE: 'http://localhost:4180', OUT: test-results/screenshots }
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-${{ matrix.browser }}-${{ matrix.part }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: homelab_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 3s --health-retries 20
+    env:
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/homelab_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx vite build -c vite.service.config.ts --mode trial
+      - name: Browser tests on the real service
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-service
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
