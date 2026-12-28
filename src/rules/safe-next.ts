@@ -6,5 +6,5 @@ export function safeNext(next: string | undefined): string {
     next[1] !== '/' &&
     next[1] !== '\\' &&
     !/\p{Cc}/u.test(next);
-  return fine ? next : '/my-rack';
+  return fine ? next : '/my-homelab';
 }

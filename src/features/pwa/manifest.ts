@@ -23,7 +23,7 @@ export function manifest({ share }: { share: boolean }) {
     short_name: appConfig.shortName,
     description: appConfig.description,
     lang: 'en-IE',
-    start_url: '/my-rack?source=app',
+    start_url: '/my-homelab?source=app',
     scope: '/',
     display: 'standalone',
     theme_color: appConfig.themeColour.light,
@@ -36,8 +36,8 @@ export function manifest({ share }: { share: boolean }) {
       png('/icons/maskable-512.png', 512, 'maskable'),
     ],
     shortcuts: [
-      shortcut('My rack', '/my-rack', 'rack'),
-      shortcut('Add an app', '/my-rack/add', 'add'),
+      shortcut('My homelab', '/my-homelab', 'rack'),
+      shortcut('Add an app', '/my-homelab/add', 'add'),
       shortcut('Explore', '/explore', 'explore'),
     ],
     // Written by scripts/take-manifest-screenshots.ts.

@@ -58,7 +58,7 @@ test('a message with Undo keeps its words wide and lets the buttons wrap below',
   await page.waitForLoadState('networkidle');
   await hydrated(page, '[data-unit]');
   await page.locator('[data-unit]').first().click();
-  await page.getByRole('button', { name: 'Take out of rack' }).click();
+  await page.getByRole('button', { name: 'Take out of homelab' }).click();
   const undo = page.getByRole('button', { name: 'Undo' });
   await expect(undo).toBeVisible();
   await doubleText(page);

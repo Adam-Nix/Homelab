@@ -21,12 +21,12 @@ async function newOwner(page: Page, context: BrowserContext) {
   await page.goto('/welcome');
   await hydrated(page);
   await page.getByRole('button', { name: 'Vaultwarden' }).click();
-  await expect(page.getByRole('button', { name: 'Make my rack link-only' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make my homelab link-only' })).toBeVisible();
 }
 
-const linkOnly = (page: Page) => page.getByRole('button', { name: 'Make my rack link-only' });
-const done = (page: Page) => page.getByText('Your rack is now only for people with your private link.');
-const stillPublic = (page: Page) => page.getByText('Your rack stays public until it is.');
+const linkOnly = (page: Page) => page.getByRole('button', { name: 'Make my homelab link-only' });
+const done = (page: Page) => page.getByText('Your homelab is now only for people with your private link.');
+const stillPublic = (page: Page) => page.getByText('Your homelab stays public until it is.');
 
 test('link-only is not called done until the service has it', async ({ page, context }) => {
   allow(
@@ -34,7 +34,7 @@ test('link-only is not called done until the service has it', async ({ page, con
     /ERR_INTERNET_DISCONNECTED|OfflineError|Failed to fetch|NetworkError|Load failed|WebKit encountered an internal error/,
   );
   await newOwner(page, context);
-  await page.goto('/my-rack');
+  await page.goto('/my-homelab');
   await page.waitForLoadState('networkidle');
   await hydrated(page);
   await context.setOffline(true);
@@ -53,7 +53,7 @@ test('after the session has ended, settings says so and shows the way in', async
   await hydrated(page);
   await context.clearCookies();
   await linkOnly(page).click();
-  const section = page.getByRole('region', { name: 'Who can see your rack' });
+  const section = page.getByRole('region', { name: 'Who can see your homelab' });
   await expect(section.getByText('others still see the old setting')).toBeVisible();
   await expect(section.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await expect(done(page)).toBeHidden();

@@ -44,7 +44,7 @@ export const messages = {
     untickAll: 'Untick all',
     add: (count: number) => (count === 0 ? 'Add ticked apps' : `Add ${apps(count)}`),
     none: 'Tick at least one app first.',
-    owned: 'Already in your rack',
+    owned: 'Already in your homelab',
     ownedNote: (count: number) =>
       `${plural(count, { one: 'app is', other: 'apps are' })} already there, so we’ve left ${count === 1 ? 'it' : 'them'} out.`,
     unmatched: 'Images we don’t recognise',
@@ -53,10 +53,10 @@ export const messages = {
     byHandName: (image: string) => `Add by hand: ${image}`,
     again: 'Start again',
   },
-  done: (count: number) => `Added ${apps(count)} to your rack.`,
+  done: (count: number) => `Added ${apps(count)} to your homelab.`,
   doneWaiting: (count: number) => `Added ${apps(count)}. They’ll be sent later.`,
   failed: 'The apps weren’t added. Your ticks are still here, so try again.',
-  back: 'Back to your rack',
+  back: 'Back to your homelab',
   linkFailed: 'That wasn’t saved. Try again in a moment.',
   nothingShared: 'Nothing was shared with us. Paste your file here.',
 } as const;

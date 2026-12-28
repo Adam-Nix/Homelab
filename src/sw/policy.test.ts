@@ -67,7 +67,7 @@ describe('what may be kept', () => {
   });
 
   it('files a page under its address without the parts that do not change it', () => {
-    expect(pageKey(`${origin}/my-rack?source=app`)).toBe(`${origin}/my-rack`);
+    expect(pageKey(`${origin}/my-homelab?source=app`)).toBe(`${origin}/my-homelab`);
     expect(pageKey(`${origin}/@mara?app=immich`)).toBe(`${origin}/@mara`);
     expect(pageKey(`${origin}/explore?app=immich`)).toBe(`${origin}/explore?app=immich`);
   });

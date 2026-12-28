@@ -53,7 +53,7 @@ export function useEnter() {
       await enterSession(client, signed.session);
       const back = safePath(next ?? signed.next);
       // The first run keeps where they were heading, and offers it at the end.
-      const first = back === '/my-rack' ? '/welcome' : `/welcome?next=${encodeURIComponent(back)}`;
+      const first = back === '/my-homelab' ? '/welcome' : `/welcome?next=${encodeURIComponent(back)}`;
       const to = signed.isNew ? first : back;
       await navigate(to, { replace: true });
     },

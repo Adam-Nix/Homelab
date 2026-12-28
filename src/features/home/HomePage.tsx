@@ -15,7 +15,7 @@ export function HomePage() {
         <h1>{appConfig.tagline}</h1>
         {person ? (
           <div className={styles.signedIn}>
-            <ButtonLink look="main" icon="rack" to="/my-rack">
+            <ButtonLink look="main" icon="rack" to="/my-homelab">
               {messages.yours.action}
             </ButtonLink>
             <p>{messages.yours.text}</p>

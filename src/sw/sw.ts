@@ -9,7 +9,7 @@ import { cacheNames } from './names';
 import { readPageMessage, sameOriginPath } from './messages';
 import { endPushSubscription, handlePush } from './push';
 import { forgetAccount } from './account';
-import { checkAccount, handleRequests, keepPage, shellCache, watchChanges } from './routes';
+import { checkAccount, handleRequests, keepPage, sendOnMoved, shellCache, watchChanges } from './routes';
 import { handleShare, takeHeld } from './share';
 import { saved } from './store';
 
@@ -93,6 +93,7 @@ registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
   async ({ request }) => (await saved(cacheNames.previousAssets, request)) ?? fetch(request),
 );
+sendOnMoved();
 handleShare();
 watchChanges();
 handleRequests();

@@ -85,9 +85,9 @@ it('stays on a rack that cannot be compared', () => {
 });
 
 it.each([
-  ['a link-only rack', { visibility: 'link' }],
+  ['a link-only homelab', { visibility: 'link' }],
   ['someone you blocked', { viewer: { isBlocked: true } }],
-  ['your own rack', { viewer: { isOwner: true } }],
+  ['your own homelab', { viewer: { isOwner: true } }],
 ])('offers no following or comparing on %s', (_, options) => {
   show(rack('ada', options));
   expect(screen.queryByRole('button', { name: /^Follow/ })).not.toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { people, plural, racks } from '~/messages/plural';
 
-const otherRacks = (count: number) => plural(count, { one: 'other rack', other: 'other racks' });
+const otherRacks = (count: number) => plural(count, { one: 'other homelab', other: 'other homelabs' });
 
 const list = (names: string[]) => new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);
 
@@ -39,17 +39,19 @@ export const messages = {
       const counted = (number: number) => (mine ? otherRacks(number) : racks(number));
       const running = `${counted(basis)} ${basis === 1 ? 'runs' : 'run'} it.`;
       return count === 0
-        ? `: no new racks this week. ${running}`
+        ? `: no new homelabs this week. ${running}`
         : `: ${counted(count)} added it this week. ${running}`;
     },
   },
   short: {
     title: 'Not enough to count yet',
-    rule: (minimum: number) => `We only show a figure when at least ${minimum} racks are behind it.`,
-    similar: 'So far there aren’t that many setups like yours.',
-    apps: (names: string[], mine: boolean) => `Too few ${mine ? 'other racks' : 'racks'} run ${list(names)}.`,
-    emptyRack: 'Your rack is empty. Setups count as similar when they share at least two apps with yours.',
-    fewApps: 'Setups count as similar when they share at least two apps with yours, so adding more can help.',
+    /** In place of all the figures, while there are none to show. */
+    later: (minimum: number) =>
+      `What setups like yours added and dropped turns up here once at least ${minimum} homelabs are behind it.`,
+    rule: (minimum: number) => `We only show a figure when at least ${minimum} homelabs are behind it.`,
+    apps: (names: string[], mine: boolean) =>
+      `Too few ${mine ? 'other homelabs' : 'homelabs'} run ${list(names)}.`,
+    emptyRack: 'Your homelab is empty. Setups count as similar when they share at least two apps with yours.',
     add: 'Add apps',
   },
   people: {

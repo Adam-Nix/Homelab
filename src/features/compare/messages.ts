@@ -8,7 +8,7 @@ export const messages = {
   summary: (shared: number) => (shared === 0 ? 'No apps in common yet.' : `${apps(shared)} in common.`),
   appCount: apps,
   shared: 'In common',
-  noShared: 'These two racks don’t share an app yet.',
+  noShared: 'These two homelabs don’t share an app yet.',
   only: (name: string) => `Only ${name}`,
   onlyYou: 'Only you',
   noneOnly: (name: string, other: string) => `${name} runs nothing that ${other} doesn’t.`,
@@ -19,14 +19,14 @@ export const messages = {
   forYou: (from: string) => `For you, from ${from}`,
   noSuggestions: 'Nothing to suggest from this side.',
   self: {
-    title: 'That’s the same rack twice',
+    title: 'That’s the same homelab twice',
     body: (handle: string) =>
-      `@${handle} has everything in common with @${handle}. Choose a different rack for one side.`,
-    see: 'See this rack',
-    metaTitle: 'Compare racks',
+      `@${handle} has everything in common with @${handle}. Choose a different homelab for one side.`,
+    see: 'See this homelab',
+    metaTitle: 'Compare homelabs',
   },
   change: {
-    title: 'Compare other racks',
+    title: 'Compare other homelabs',
     first: 'First handle',
     second: 'Second handle',
     submit: 'Compare',
@@ -34,6 +34,6 @@ export const messages = {
   },
   missing: {
     title: 'There’s nothing to compare here',
-    body: 'One of these racks isn’t here or isn’t public. Check the handles and try again.',
+    body: 'One of these homelabs isn’t here or isn’t public. Check the handles and try again.',
   },
 } as const;

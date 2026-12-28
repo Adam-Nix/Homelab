@@ -84,10 +84,10 @@ export function AddApp({ state }: { state: MyRackState }) {
       <header className={styles.head}>
         <h1>{text.title}</h1>
         <div className={styles.actions}>
-          <ButtonLink to="/my-rack" icon="back">
+          <ButtonLink to="/my-homelab" icon="back">
             {text.rack}
           </ButtonLink>
-          <ButtonLink look="plain" to="/my-rack/import">
+          <ButtonLink look="plain" to="/my-homelab/import">
             {text.import}
           </ButtonLink>
         </div>

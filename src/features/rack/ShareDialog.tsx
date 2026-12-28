@@ -121,7 +121,7 @@ export default function ShareDialog({
           <a
             className={styles.download}
             href={`/og/${owner.handle}.png`}
-            download={`${owner.handle}-rack.png`}
+            download={`${owner.handle}-homelab.png`}
           >
             {text.image}
           </a>

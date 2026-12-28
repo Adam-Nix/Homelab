@@ -13,7 +13,7 @@ const help = `Use one of these:
   member <handle>         Take that away again.
   sign-out <handle>       End every session they have, and remove their passkeys and devices.
                           For an account somebody else has got into.
-  unhide <handle>         Show a rack that a moderator has hidden.
+  unhide <handle>         Show a homelab that a moderator has hidden.
 `;
 
 async function link(db: Db, { origins }: Config, address: string): Promise<string> {
@@ -32,7 +32,7 @@ async function link(db: Db, { origins }: Config, address: string): Promise<strin
   }
   const path = await makeLink(
     db,
-    waiting ?? { email, signUp: null, next: '/my-rack' },
+    waiting ?? { email, signUp: null, next: '/my-homelab' },
     new Date(Date.now() + FIFTEEN_MINUTES),
   );
   const links = origins.map((origin) => `  ${origin}${path}`).join('\n');
@@ -73,7 +73,7 @@ export async function admin(db: Db, config: Config, [command, who]: string[]): P
     case 'sign-out':
       return signOut(db, who);
     case 'unhide':
-      return change(db, 'hidden_at = null, version = version + 1', who, 'Their rack can be seen again.');
+      return change(db, 'hidden_at = null, version = version + 1', who, 'Their homelab can be seen again.');
     default:
       return help;
   }

@@ -29,7 +29,7 @@ describe('messages from outside', () => {
     const notice = readPush('{"kind":"copied","url":"/notifications","body":"a secret"}', origin);
     expect(notice).toEqual({
       kind: 'copied',
-      body: 'Someone copied an app from your rack.',
+      body: 'Someone copied an app from your homelab.',
       path: '/notifications',
     });
     expect(readPush('{"kind":"followed","url":"https://evil.example"}', origin)?.path).toBe('/notifications');

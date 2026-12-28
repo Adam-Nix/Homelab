@@ -43,15 +43,17 @@ describe('want to try', () => {
   it('says where each idea came from', async () => {
     renderScreen(<WantsPage />);
     expect(await screen.findByRole('link', { name: 'Mara' })).toHaveAttribute('href', '/@mara');
-    expect(screen.getByText('No rack to credit')).toBeVisible();
+    expect(screen.getByText('No homelab to credit')).toBeVisible();
   });
 
   it('moves an installed app to the rack, credits the person and caches the new rack', async () => {
     api.installWant.mockResolvedValue(rackWith('Mara'));
     const client = renderScreen(<WantsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Installed it: Immich' }));
-    expect(await screen.findByText('Immich is at the top of your rack. Mara gets the credit.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'See your rack' })).toHaveAttribute('href', '/my-rack');
+    expect(
+      await screen.findByText('Immich is at the top of your homelab. Mara gets the credit.'),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'See your homelab' })).toHaveAttribute('href', '/my-homelab');
     expect(client.getQueryData(keys.myRack)).toMatchObject({ etag: '"1"' });
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Immich' })).toBeNull());
   });
@@ -151,30 +153,30 @@ describe('want to try', () => {
     );
     renderScreen(<WantsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Installed it: Vaultwarden' }));
-    await screen.findByText('Vaultwarden is at the top of your rack.');
+    await screen.findByText('Vaultwarden is at the top of your homelab.');
   };
 
   it('says gently that a password manager is now listed in public', async () => {
     myRack.visibility = 'public';
     myRack.edit.mockResolvedValue({ status: 'saved' });
     await installSecrets();
-    expect(await screen.findByText(/Your rack is public, so anyone can see/)).toBeVisible();
+    expect(await screen.findByText(/Your homelab is public, so anyone can see/)).toBeVisible();
     expect(screen.getByText('Vaultwarden:')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Make my homelab link-only' }));
     expect(myRack.edit).toHaveBeenCalledWith({ kind: 'rack', input: { visibility: 'link' } });
   });
 
   it('says nothing about it when the rack is private', async () => {
     myRack.visibility = 'private';
     await installSecrets();
-    expect(screen.queryByText(/Your rack is public/)).toBeNull();
+    expect(screen.queryByText(/Your homelab is public/)).toBeNull();
   });
 
   it('keeps the app on the list and says so when installing fails', async () => {
     api.installWant.mockRejectedValue(new Error('down'));
     renderScreen(<WantsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Installed it: Immich' }));
-    expect(await screen.findByText(/Immich wasn’t added to your rack/)).toBeVisible();
+    expect(await screen.findByText(/Immich wasn’t added to your homelab/)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Immich' })).toBeVisible();
   });
 
@@ -192,6 +194,6 @@ describe('want to try', () => {
   it('points to Explore when nothing is saved', async () => {
     api.listWants.mockResolvedValue(answer({ items: [] }));
     renderScreen(<WantsPage />);
-    expect(await screen.findByRole('link', { name: 'Explore racks' })).toHaveAttribute('href', '/explore');
+    expect(await screen.findByRole('link', { name: 'Explore homelabs' })).toHaveAttribute('href', '/explore');
   });
 });

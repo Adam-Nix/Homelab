@@ -2,11 +2,12 @@ import { appConfig } from '~/app.config';
 
 export const messages = {
   signUp: {
-    title: 'Make your rack',
+    title: 'Make your homelab',
     lead: `Two details, then a passkey or an email link. That’s all ${appConfig.name} asks for.`,
-    invited: 'You’re signing up with an invite. You’ll both get the Blueprint and Oxide red rack finishes.',
+    invited:
+      'You’re signing up with an invite. You’ll both get the Blueprint and Oxide red homelab finishes.',
     name: 'Display name',
-    nameHint: 'Shown on your rack. It doesn’t need to be your real name.',
+    nameHint: 'Shown on your homelab. It doesn’t need to be your real name.',
     handle: 'Handle',
     handleHint: (origin: string) =>
       `Your public address: ${origin.replace(/^https?:\/\//, '')}/@handle. Anyone can see it, and it needn’t be a real name.`,

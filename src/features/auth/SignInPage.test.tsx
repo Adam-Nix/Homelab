@@ -32,7 +32,7 @@ describe('signing in', () => {
 
   it.each([
     ['/?why=follow', /^Sign in to follow\./],
-    ['/?why=compare', /^Sign in to compare that rack with yours\./],
+    ['/?why=compare', /^Sign in to compare that homelab with yours\./],
     ['/', /^Use the passkey on this device/],
     ['/?why=Your+account+is+locked', /^Use the passkey on this device/],
     ['/?why=constructor', /^Use the passkey on this device/],

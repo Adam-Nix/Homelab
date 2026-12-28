@@ -15,12 +15,14 @@ export default [
   route('join/:code', 'routes/join.tsx'),
   route('welcome', 'routes/welcome.tsx'),
 
-  ...prefix('my-rack', [
+  ...prefix('my-homelab', [
     index('routes/my-rack.tsx'),
     route('add', 'routes/my-rack-add.tsx'),
     route('import', 'routes/my-rack-import.tsx'),
     route('preview', 'routes/my-rack-preview.tsx'),
   ]),
+  // Where these pages were until December 2026. Links and installed apps still lead there.
+  route('my-rack/*', 'routes/my-rack-moved.ts'),
   route('want-to-try', 'routes/want-to-try.tsx'),
   route('roundup', 'routes/roundup.tsx'),
   route('notifications', 'routes/notifications.tsx'),

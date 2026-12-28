@@ -105,7 +105,7 @@ export const authRoutes = [
     );
     const { email, handle } = person;
     if (isOwn && email) after(() => mailer.send({ to: email, ...passkeyMessage(site, handle) }));
-    return signIn(context, person, '/my-rack', !isOwn, passkey.id);
+    return signIn(context, person, '/my-homelab', !isOwn, passkey.id);
   }),
 
   on('passkeySignInOptions', 'visitor', async ({ db, limiter, address, site }) => {
@@ -129,7 +129,7 @@ export const authRoutes = [
     const known = await checkPasskey(db, site, body);
     const person = known ? await personWhere(db, 'id', known.personId) : undefined;
     if (!person) throw new KeepAndThrow(signInRequired());
-    return signIn(context, person, '/my-rack', false, known?.passkeyId);
+    return signIn(context, person, '/my-homelab', false, known?.passkeyId);
   }),
 
   on('sendEmailLink', 'visitor', async ({ db, body, status, limiter, address, site, mailer, after }) => {

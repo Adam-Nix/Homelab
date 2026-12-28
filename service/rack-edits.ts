@@ -120,7 +120,7 @@ export async function putOnTop(
 }
 
 const refuseBeyond = (count: number) => {
-  if (count > MOST) throw invalidField('appId', `A rack holds ${MOST} apps at most.`);
+  if (count > MOST) throw invalidField('appId', `A homelab holds ${MOST} apps at most.`);
 };
 
 /** Refuses when there is no room for one more. */
@@ -133,7 +133,7 @@ export async function addItem(change: RackChange, input: AddItem): Promise<void>
   const { db, me, now } = change;
   const inRack = await contents(db, me);
   const { app, inRack: already } = await resolveApp(change, input, inRack);
-  if (already) throw taken('That app is already in your rack.');
+  if (already) throw taken('That app is already in your homelab.');
   refuseBeyond(inRack.ids.size + 1);
   await putOnTop(change, app, input.note ?? '', input.creditedTo);
   await touch(db, me.id, now);

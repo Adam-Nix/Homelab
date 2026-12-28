@@ -51,7 +51,7 @@ describe('weekly roundup', () => {
       '6 of 31 setups like yours added Dawarich. You run this',
     );
     expect(screen.getByText('Nobody in those setups stopped using an app this week.')).toBeVisible();
-    expect(screen.getByText(/1 rack added it this week. 23 racks run it./)).toBeVisible();
+    expect(screen.getByText(/1 homelab added it this week. 23 homelabs run it./)).toBeVisible();
     expect(screen.getByText('Nothing new from Tomek.')).toBeVisible();
     expect(screen.getByText(/That’s all for this week/)).toHaveTextContent('31 December 2026');
     expect(screen.queryByText(/only show a figure/)).toBeNull();
@@ -59,22 +59,24 @@ describe('weekly roundup', () => {
 
   it('states the minimum once when there is not enough data, and stays useful', async () => {
     open(little, []);
-    expect(await screen.findByText(/at least 20 racks/)).toBeVisible();
+    expect(await screen.findByText(/at least 20 homelabs/)).toBeVisible();
     expect(screen.getAllByText(/\b20\b/)).toHaveLength(1);
-    expect(screen.getByText(/Your rack is empty/)).toBeVisible();
-    expect(screen.getByText('Too few racks run Frigate.')).toBeVisible();
+    expect(screen.getByText(/Your homelab is empty/)).toBeVisible();
+    expect(screen.getByText('Too few homelabs run Frigate.')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'What they added' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Find someone to follow' })).toHaveAttribute('href', '/explore');
   });
 
-  it('says “other racks” for an app the reader runs, who is not one of those counted', async () => {
+  it('says “other homelabs” for an app the reader runs, who is not one of those counted', async () => {
     open(plenty, [], ['Immich']);
-    expect(await screen.findByText(/1 other rack added it this week. 23 other racks run it./)).toBeVisible();
+    expect(
+      await screen.findByText(/1 other homelab added it this week. 23 other homelabs run it./),
+    ).toBeVisible();
   });
 
-  it('says “other racks” where too few of them run an app of the reader’s', async () => {
+  it('says “other homelabs” where too few of them run an app of the reader’s', async () => {
     open(little, [], ['Frigate']);
-    expect(await screen.findByText('Too few other racks run Frigate.')).toBeVisible();
+    expect(await screen.findByText('Too few other homelabs run Frigate.')).toBeVisible();
   });
 
   it('leaves muted people out of those with nothing new', async () => {

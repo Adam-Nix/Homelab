@@ -2,9 +2,9 @@
 
 See what people run at home, and what they gave up on.
 
-People list the apps on their home server, and the app draws them as a server rack. Browse other racks, compare them with yours, save things to try, and find out why someone stopped using what you were about to install. It never connects to anyone's server.
+People list the apps on their home server, and the app draws them as a server rack. Browse other homelabs, compare them with yours, save things to try, and find out why someone stopped using what you were about to install. It never connects to anyone's server.
 
-This repository holds the site and the service behind it, which keeps accounts and racks in PostgreSQL. For trying things out there is also a practice mode with made-up people, which needs no database.
+This repository holds the site and the service behind it, which keeps accounts and homelabs in PostgreSQL. For trying things out there is also a practice mode with made-up people, which needs no database.
 
 ## Run it
 
@@ -69,7 +69,7 @@ The first time you run browser tests, install the browsers with `npx playwright 
 | `src/offline`      | Changes made without a connection, and how they are sent later                   |
 | `src/sw`           | The service worker                                                               |
 | `server`           | The small web server that ships with the app                                     |
-| `service`          | Accounts, racks and everything else that is saved                                |
+| `service`          | Accounts, homelabs and everything else that is saved                             |
 | `src/rules`        | Rules the service and the practice service share                                 |
 | `deploy`           | Files for running it on a home server                                            |
 

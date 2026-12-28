@@ -120,9 +120,9 @@ describe('ComposeImport', () => {
     });
     const { user } = await paste('services:\n  a: {image: vaultwarden/vaultwarden}');
     const box = await screen.findByRole('checkbox', { name: /Vaultwarden/ });
-    expect(screen.queryByRole('button', { name: 'Make my rack link-only' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make my homelab link-only' })).not.toBeInTheDocument();
     await user.click(box);
-    expect(screen.getByRole('button', { name: 'Make my rack link-only' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make my homelab link-only' })).toBeInTheDocument();
   });
 
   it('keeps the text when the app list cannot be fetched', async () => {

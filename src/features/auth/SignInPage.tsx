@@ -45,7 +45,7 @@ export function SignInPage() {
   const [invalid, setInvalid] = useState(false);
 
   if (session.person && !send.sent) {
-    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />;
+    return <AlreadyIn name={session.person.displayName} next={next ?? '/my-homelab'} />;
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -88,6 +88,7 @@ export function SignInPage() {
                 >
                   {text.passkey}
                 </Button>
+                <p>{text.passkeyHint}</p>
                 <div role="status" className={styles.status}>
                   {passkey.note && (
                     <Hint tone={passkey.note.failed ? 'error' : 'quiet'}>{passkey.note.text}</Hint>

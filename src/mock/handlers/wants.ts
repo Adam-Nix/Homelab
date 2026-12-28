@@ -36,7 +36,7 @@ export const wantRoutes = [
   on('addWant', { ...member, again: ({ me }) => ({ items: wantsView(me) }) }, ({ me, body }) => {
     if (!usableApp(me, body.appId)) throw invalidField('appId', 'That app is not one we know.');
     if (me.rack.items.some((item) => item.app.id === body.appId)) {
-      throw taken('That app is already in your rack.');
+      throw taken('That app is already in your homelab.');
     }
     if (!me.wants.some((want) => want.appId === body.appId)) {
       if (me.wants.length >= MOST) {

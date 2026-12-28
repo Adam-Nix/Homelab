@@ -59,7 +59,7 @@ it('offers the way back after signing in', async () => {
 it('offers somewhere to go from a missing page', async () => {
   show(failure(404));
   await title('There’s nothing at this address');
-  expect(link('Explore racks')).toHaveAttribute('href', '/explore');
+  expect(link('Explore homelabs')).toHaveAttribute('href', '/explore');
 });
 
 it('quotes a reference only when something broke on our side', async () => {
@@ -88,8 +88,8 @@ it('reads an error from the service thrown while showing the page', async () => 
 });
 
 it('uses the route’s own words when given them', async () => {
-  show(failure(404), { missing: { title: 'No rack', body: 'Gone.' } });
-  expect(await title('No rack')).toBeInTheDocument();
+  show(failure(404), { missing: { title: 'No homelab', body: 'Gone.' } });
+  expect(await title('No homelab')).toBeInTheDocument();
 });
 
 it('loads the page again when asked', async () => {

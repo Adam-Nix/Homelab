@@ -47,7 +47,7 @@ export function PreviewPage({ state }: { state: MyRackState }) {
         </hgroup>
         {owner.bio && <p className={page.bio}>{owner.bio}</p>}
         <div>
-          <ButtonLink look="main" to="/my-rack" icon="back">
+          <ButtonLink look="main" to="/my-homelab" icon="back">
             {text.back}
           </ButtonLink>
         </div>

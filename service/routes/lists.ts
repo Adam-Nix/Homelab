@@ -104,7 +104,7 @@ export const listRoutes = [
 
   on('addWant', 'member', async ({ db, me, body, now }) => {
     if (!(await usableApp(db, me, body.appId))) throw invalidField('appId', 'That app is not one we know.');
-    if (await inRack(db, me, body.appId)) throw taken('That app is already in your rack.');
+    if (await inRack(db, me, body.appId)) throw taken('That app is already in your homelab.');
     const { saved } = await one<{ saved: number }>(
       db,
       'select count(*)::int as saved from wants where person_id = $1 and app_id <> $2',

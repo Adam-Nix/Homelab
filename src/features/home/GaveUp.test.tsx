@@ -37,9 +37,9 @@ describe('what people gave up on', () => {
   });
 
   it.each([
-    [['nextcloud', 'plex', 'watchtower'], 'Counted from public racks.'],
+    [['nextcloud', 'plex', 'watchtower'], 'Counted from public homelabs.'],
     [[], /^A figure needs 20 people who stopped/],
-    [['plex'], /^Figures are counted from public racks\. Where fewer than 20 people/],
+    [['plex'], /^Figures are counted from public homelabs\. Where fewer than 20 people/],
   ])('introduces figures for %o', async (withFigures, words) => {
     open(withFigures);
     expect(await screen.findByText(words)).toBeInTheDocument();

@@ -1401,7 +1401,7 @@ export const people: PersonSeed[] = [
   {
     handle: 'hugo',
     displayName: 'Hugo',
-    bio: 'Prefers to keep his rack to himself.',
+    bio: 'Prefers to keep his homelab to himself.',
     joinedDaysAgo: 350,
     visibility: 'private',
     finish: 'charcoal',

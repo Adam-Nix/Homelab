@@ -96,7 +96,7 @@ export const myRackRoutes = [
     const current = await order(db, me);
     const given = new Set(body.itemIds);
     if (body.itemIds.length !== current.length || !current.every((id) => given.has(id))) {
-      throw invalidField('itemIds', 'List every app in your rack once.');
+      throw invalidField('itemIds', 'List every app in your homelab once.');
     }
     await setOrder(db, me, body.itemIds);
     await touch(db, me.id, now);
@@ -134,7 +134,7 @@ export const myRackRoutes = [
       [params.id, me.id],
     );
     if (!stopped) throw notFound();
-    if (stopped.inRack) throw taken('That app is already in your rack.');
+    if (stopped.inRack) throw taken('That app is already in your homelab.');
     await checkRoom(db, me);
     const ids = await order(db, me);
     await db.rows(

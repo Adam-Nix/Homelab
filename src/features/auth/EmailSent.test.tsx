@@ -43,6 +43,12 @@ describe('the sent screen', () => {
     expect(screen.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   });
 
+  it('says what to do when nothing arrives', async () => {
+    await sendOne();
+    expect(screen.getByText(/that address probably has no account yet/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/sign-up');
+  });
+
   it('puts focus in the address field when changing it', async () => {
     const user = await sendOne();
     await user.click(screen.getByRole('button', { name: 'Use a different address' }));

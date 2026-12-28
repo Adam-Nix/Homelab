@@ -61,6 +61,8 @@ test('offline, a list with no saved copy says so soon', async ({ page, context }
     .getByRole('navigation', { name: 'Browse by purpose' })
     .getByRole('link', { name: 'Media' })
     .click();
-  await expect(page.getByRole('heading', { name: 'The racks didn’t load' })).toBeVisible({ timeout: 2000 });
+  await expect(page.getByRole('heading', { name: 'The homelabs didn’t load' })).toBeVisible({
+    timeout: 2000,
+  });
   await expect(page.getByText('Loading the page')).toBeHidden();
 });

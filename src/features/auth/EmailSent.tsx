@@ -50,7 +50,7 @@ export default function EmailSent({ send, sent, onChangeAddress }: EmailSentProp
         {/* Said to everyone, so that it gives away nothing about the address. */}
         {!sent.input.signUp && (
           <p>
-            {signInMessages.onlyKnown} {signInMessages.newHere}{' '}
+            {sent.mailed ? signInMessages.onlyKnown : signInMessages.needsAccount} {signInMessages.newHere}{' '}
             <Link to={signUpPath(sent.input.next)}>{signInMessages.create}</Link>
           </p>
         )}

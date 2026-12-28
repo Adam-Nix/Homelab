@@ -73,7 +73,7 @@ const heading = (page: Page, name: string | RegExp, level = 1) =>
 /** A unit is named "Jellyfin, media, 1 of 3"; Chromium puts a space before the comma. */
 const unit = (page: Page, app: string) =>
   page
-    .getByRole('list', { name: /( runs|rack), \d+ apps?$/ })
+    .getByRole('list', { name: /( runs|homelab), \d+ apps?$/ })
     .getByRole('button', { name: new RegExp(`^${app} ?, `) });
 
 async function open(page: Page, address: string) {
@@ -83,7 +83,7 @@ async function open(page: Page, address: string) {
 }
 
 async function fillSignUp(page: Page, person: Person) {
-  await expect(heading(page, 'Make your rack')).toBeVisible();
+  await expect(heading(page, 'Make your homelab')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.getByRole('textbox', { name: 'Display name' }).fill(person.name);
   await page.getByRole('textbox', { name: 'Handle' }).fill(person.handle);
@@ -91,7 +91,7 @@ async function fillSignUp(page: Page, person: Person) {
   await page.getByRole('button', { name: 'Email me a link' }).click();
   await openSentLink(page, person.email);
   await page.getByRole('button', { name: 'Finish signing in' }).click();
-  await expect(heading(page, 'Set up your rack')).toBeVisible();
+  await expect(heading(page, 'Set up your homelab')).toBeVisible();
 }
 
 async function newAccount(page: Page, journey: number) {
@@ -118,17 +118,17 @@ async function pickFirst(page: Page, app: string) {
   await expect(page.getByRole('option').first()).toHaveAccessibleName(new RegExp(`^${app}`));
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Add to rack' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Add to homelab' })).toBeFocused();
 }
 
 /** Adds catalogue apps the way the "Add an app" page does. The first named ends lowest. */
 async function addApps(page: Page, ...apps: string[]) {
-  await open(page, '/my-rack/add');
+  await open(page, '/my-homelab/add');
   for (const app of apps) {
     await page.getByRole('combobox', { name: 'Find an app' }).fill(app);
     await pickFirst(page, app);
-    await page.getByRole('button', { name: 'Add to rack' }).click();
-    await expect(page.getByText(`${app} is at the top of your rack.`)).toBeVisible();
+    await page.getByRole('button', { name: 'Add to homelab' }).click();
+    await expect(page.getByText(`${app} is at the top of your homelab.`)).toBeVisible();
   }
 }
 
@@ -231,7 +231,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
     test('1: a visitor keeps the practice rack by signing up', async ({ page }) => {
       const person = someone(1);
       await open(page, '/');
-      await expect(page.getByText('This rack is yours to change. No account needed.')).toBeVisible();
+      await expect(page.getByText('This homelab is yours to change. No account needed.')).toBeVisible();
       await page.getByRole('button', { name: 'Uptime Kuma', exact: true }).click();
       await page.getByRole('button', { name: 'Immich', exact: true }).click();
       await unit(page, 'Immich').click();
@@ -242,12 +242,12 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await expect(page.getByText('Note saved on this device.')).toBeVisible();
       await page.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('radio', { name: 'Office beige' }).check();
-      const picked = await rackNames(page, /^Your practice rack/);
+      const picked = await rackNames(page, /^Your practice homelab/);
       expect(picked).toHaveLength(5);
       await axe(page);
 
-      await page.getByRole('link', { name: 'Keep this rack' }).click();
-      await expect(heading(page, 'Make your rack')).toBeVisible();
+      await page.getByRole('link', { name: 'Keep this homelab' }).click();
+      await expect(heading(page, 'Make your homelab')).toBeVisible();
       await axe(page);
       await fillSignUp(page, person);
       await expect(page.getByText('We added the 5 apps you picked before signing up.')).toBeVisible();
@@ -259,9 +259,9 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await expect(heading(page, 'Who can see it', 2)).toBeVisible();
       await axe(page);
       await page.getByRole('button', { name: 'Save and carry on' }).click();
-      await expect(heading(page, 'Your rack', 2)).toBeVisible();
+      await expect(heading(page, 'Your homelab', 2)).toBeVisible();
       await axe(page);
-      await page.getByRole('link', { name: 'Go to your rack' }).click();
+      await page.getByRole('link', { name: 'Go to your homelab' }).click();
 
       await expect(heading(page, person.name)).toBeVisible();
       expect(await rackNames(page, / runs, \d+ apps?$/)).toEqual(picked);
@@ -269,18 +269,18 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await expect(page.getByText('The family photos live here')).toBeVisible();
       await axe(page);
 
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       expect(await rackNames(page, / runs, \d+ apps?$/)).toEqual(picked);
       await expect(page.getByRole('radio', { name: 'Office beige' })).toBeChecked();
       expect(await page.evaluate(() => localStorage.getItem('draft-rack'))).toBeNull();
       // Going back to the first run must not bring the draft in a second time.
       await open(page, '/welcome');
-      await expect(page.getByText('5 apps in your rack.')).toBeVisible();
+      await expect(page.getByText('5 apps in your homelab.')).toBeVisible();
     });
 
     test('2: a compose file becomes a rack that can be shared', async ({ page }) => {
       const person = await newAccount(page, 2);
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await page.getByRole('link', { name: 'Import from Compose' }).first().click();
       await expect(heading(page, 'Import from Docker Compose')).toBeVisible();
       await axe(page);
@@ -306,13 +306,13 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
       await page.getByRole('button', { name: /^Add (3 apps|ticked apps)$/ }).click();
 
-      await expect(heading(page, 'Your rack')).toBeVisible();
+      await expect(heading(page, 'Your homelab')).toBeVisible();
       await expect(page.getByText('3 apps', { exact: true })).toBeVisible();
       for (const app of apps) await expect(unit(page, app)).toBeVisible();
       await axe(page);
 
       await page.getByRole('button', { name: 'Share', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Share this rack' });
+      const dialog = page.getByRole('dialog', { name: 'Share this homelab' });
       const picture = dialog.getByRole('img', { name: `A drawing of what ${person.name} runs` });
       await expect(picture).toBeVisible();
       await expect
@@ -342,7 +342,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
 
       const me = await newAccount(page, 3);
       await open(page, '/explore');
-      await page.getByRole('searchbox', { name: 'Search racks and apps' }).fill(them.name);
+      await page.getByRole('searchbox', { name: 'Search homelabs and apps' }).fill(them.name);
       await page.getByRole('button', { name: 'Search', exact: true }).click();
       const result = page.getByRole('heading', { level: 3 }).getByRole('link', { name: them.name });
       await expect(result).toBeVisible();
@@ -359,14 +359,14 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
       await page.getByRole('button', { name: 'Installed it: Jellyfin' }).click();
       await expect(page.getByText(`${them.name} gets the credit.`)).toBeVisible();
-      await page.getByRole('link', { name: 'See your rack' }).click();
+      await page.getByRole('link', { name: 'See your homelab' }).click();
       await expect(unit(page, 'Jellyfin')).toBeVisible();
 
       await open(owner.page, '/notifications');
       await expect(
         owner.page
           .getByRole('list', { name: 'Notifications, newest first' })
-          .getByText(`${me.name} copied Jellyfin from your rack`),
+          .getByText(`${me.name} copied Jellyfin from your homelab`),
       ).toBeVisible();
       await axe(owner.page);
       await owner.close();
@@ -389,7 +389,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
 
       const person = await newAccount(page, 4);
       await addApps(page, 'Jellyfin', 'Pi-hole');
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await page.evaluate(async () => {
         await navigator.serviceWorker.ready;
         if (navigator.serviceWorker.controller) return;
@@ -397,12 +397,12 @@ for (const [sizeName, size] of Object.entries(sizes)) {
           navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
         });
       });
-      await open(page, '/my-rack/add');
+      await open(page, '/my-homelab/add');
       // Leaving before the list of apps is kept would mean asking for it without a connection.
       await expect.poll(() => savedPaths(page)).toContain('private-data /v1/apps?limit=60');
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await expect(unit(page, 'Jellyfin')).toBeVisible();
-      await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+      await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
       await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
 
       network.cut();
@@ -426,14 +426,14 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await page.getByRole('button', { name: 'Type it in yourself' }).click();
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Backup script');
       await page.getByRole('button', { name: 'Use this app' }).click();
-      await page.getByRole('button', { name: 'Add to rack' }).click();
+      await page.getByRole('button', { name: 'Add to homelab' }).click();
       await expect(page.getByText('Backup script is added. It will be sent later.')).toBeVisible();
-      await page.getByRole('link', { name: 'Back to your rack' }).click();
+      await page.getByRole('link', { name: 'Back to your homelab' }).click();
       await expect(page.getByText('3 changes waiting to be sent')).toBeVisible();
       await axe(page);
 
       await page.reload();
-      await expect(heading(page, 'Your rack')).toBeVisible();
+      await expect(heading(page, 'Your homelab')).toBeVisible();
       await expect(page.getByText('3 changes waiting to be sent')).toBeVisible();
       expect(await rackNames(page, / runs, 3 apps$/)).toEqual(['Backup script', 'Jellyfin', 'Pi-hole']);
       await axe(page);
@@ -446,7 +446,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
 
       const other = await elsewhere(browser, size);
       await signInByEmail(other.page, person.email);
-      await open(other.page, '/my-rack');
+      await open(other.page, '/my-homelab');
       expect(await rackNames(other.page, / runs, 3 apps$/)).toEqual(['Backup script', 'Jellyfin', 'Pi-hole']);
       await unit(other.page, 'Pi-hole').click();
       await expect(other.page.getByRole('textbox', { name: 'Why I run it' })).toHaveValue(
@@ -461,7 +461,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
     test('5: taking apps out, with a reason, without one and with Undo', async ({ page }) => {
       await newAccount(page, 5);
       await addApps(page, 'Jellyfin', 'Pi-hole', 'Immich');
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
 
       await takeOut(page, 'Jellyfin');
       await axe(page);
@@ -473,9 +473,9 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       // The question is left where it is, and they wander off.
       await takeOut(page, 'Pi-hole');
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Explore' }).click();
-      await expect(heading(page, 'Explore racks')).toBeVisible();
-      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }).click();
-      await expect(heading(page, 'Your rack')).toBeVisible();
+      await expect(heading(page, 'Explore homelabs')).toBeVisible();
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My homelab' }).click();
+      await expect(heading(page, 'Your homelab')).toBeVisible();
 
       await takeOut(page, 'Immich');
       const sent = page.waitForResponse((response) => response.url().endsWith('/restore'));
@@ -484,7 +484,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       // The rack redraws before the service has answered. A person is slower than that reload.
       await sent;
 
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await expect(page.getByText('1 app', { exact: true })).toBeVisible();
       await expect(unit(page, 'Immich')).toBeVisible();
       const panel = stoppedPanel(page);
@@ -520,9 +520,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await addApps(page, 'Jellyfin');
       await open(page, '/roundup');
       await expect(heading(page, 'Not enough to count yet', 2)).toBeVisible();
-      await expect(
-        page.getByText('We only show a figure when at least 20 racks are behind it.'),
-      ).toBeVisible();
+      await expect(page.getByText(/turns up here once at least 20 homelabs are behind it/)).toBeVisible();
       await expect(page.getByRole('main').getByText(/\d+ of \d+|\d+ ?%/)).toHaveCount(0);
       await axe(page);
     });
@@ -544,7 +542,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
         expect((await guest.page.request.get(address)).status(), address).toBe(200);
       }
 
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await page.getByRole('radio', { name: /^Private/ }).check();
       await expect(page.getByText('Saved', { exact: true })).toBeVisible();
       await axe(page);
@@ -562,7 +560,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
         };
       };
       const hidden = await seen(person.handle);
-      await expect(heading(guest.page, 'There’s no rack here')).toBeVisible();
+      await expect(heading(guest.page, 'There’s no homelab here')).toBeVisible();
       await axe(guest.page);
       expect(hidden).toEqual(await seen(nobody));
 
@@ -584,7 +582,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
     test('8: the data can be taken away, and then the account deleted', async ({ page }) => {
       const person = await newAccount(page, 8);
       await addApps(page, 'Jellyfin');
-      await open(page, '/my-rack');
+      await open(page, '/my-homelab');
       await unit(page, 'Jellyfin').click();
       await page.getByRole('textbox', { name: 'Why I run it' }).fill('Film night');
       await page.getByRole('button', { name: 'Save note' }).click();
@@ -620,7 +618,7 @@ for (const [sizeName, size] of Object.entries(sizes)) {
       await axe(page);
       allow(page.context(), /status of 404/);
       await open(page, `/@${person.handle}`);
-      await expect(heading(page, 'There’s no rack here')).toBeVisible();
+      await expect(heading(page, 'There’s no homelab here')).toBeVisible();
     });
 
     test('9: with the keyboard alone, sign in, add, move, take out and undo', async ({ page, browser }) => {
@@ -641,17 +639,17 @@ for (const [sizeName, size] of Object.entries(sizes)) {
 
       await press(
         page,
-        page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+        page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My homelab' }),
       );
-      await expect(heading(page, 'Your rack')).toBeVisible();
+      await expect(heading(page, 'Your homelab')).toBeVisible();
       await press(page, page.getByRole('link', { name: 'Add an app' }).first());
       await tabTo(page, page.getByRole('combobox', { name: 'Find an app' }));
       await page.keyboard.type('Jellyfin');
       await pickFirst(page, 'Jellyfin');
       await page.keyboard.press('Enter');
-      await expect(page.getByText('Jellyfin is at the top of your rack.')).toBeVisible();
+      await expect(page.getByText('Jellyfin is at the top of your homelab.')).toBeVisible();
       await axe(page);
-      await press(page, page.getByRole('link', { name: 'Back to your rack' }));
+      await press(page, page.getByRole('link', { name: 'Back to your homelab' }));
       await expect(unit(page, 'Jellyfin')).toBeVisible();
 
       await press(page, page.getByRole('button', { name: 'Change order' }));

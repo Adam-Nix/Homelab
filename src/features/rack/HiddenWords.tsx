@@ -5,7 +5,7 @@ import { Hint } from '~/components/Notice';
 export default function HiddenWords() {
   return (
     <div>
-      <Hint tone="warning">A moderator has hidden your rack. Only you can see it.</Hint>
+      <Hint tone="warning">A moderator has hidden your homelab. Only you can see it.</Hint>
       <p>
         To ask about it, open an issue in the{' '}
         <a href={appConfig.sourceUrl} rel="noopener noreferrer">

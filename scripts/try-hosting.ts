@@ -83,12 +83,12 @@ async function ask(method: string, address: string, body?: unknown, more: Record
 async function checkRack(when: string) {
   const { data } = await ask('GET', '/racks/trial');
   if (!JSON.stringify(data).includes('Kept through a restart.'))
-    throw new Error(`The rack was lost ${when}.`);
+    throw new Error(`The homelab was lost ${when}.`);
   const { data: session } = await ask('GET', '/session');
   if (!JSON.stringify(session).includes('"trial"')) throw new Error(`The person was signed out ${when}.`);
   const page = await (await fetch(`${site}/@trial`)).text();
-  if (!page.includes('Jellyfin')) throw new Error(`The page did not show the rack ${when}.`);
-  console.log(`The rack is there ${when}.`);
+  if (!page.includes('Jellyfin')) throw new Error(`The page did not show the homelab ${when}.`);
+  console.log(`The homelab is there ${when}.`);
 }
 
 try {

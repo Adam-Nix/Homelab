@@ -4,7 +4,7 @@ The subject decides how this looks: server racks, patch panels, cable colours an
 
 ## The picture
 
-A person's server is drawn as a rack.
+A person's server is drawn as a rack. In words it is their homelab ([decision 52](decisions.md)).
 
 - **One app is one unit.** It has a coloured cable tab, a pictogram for its purpose, a name, and a front panel. There are four panels, by what kind of machine the app would be: drive bays for storage and media, ports for networking and smart home, vents for monitoring and development, mesh for the rest. The purpose is also written out, so colour and pattern never carry meaning alone.
 - **The lamp means something.** It is lit when there is a note to read. It is not a status light, because we never connect to anyone's server.

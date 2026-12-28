@@ -52,7 +52,7 @@ Newest last. Each says what was chosen, why, and what it costs.
 37. **Only a rack carries a version (`ETag`).** Settings, want to try and follows are one person's short lists and switches, where the last change winning loses nothing worth a dialog. For the same reason the want-to-try and following lists come whole, not in pages.
 38. **Nobody is asked about push messages on the settings page until they are allowed.** Before that there can be no subscription, and asking crashes a page in WebKit's Linux build.
 39. **Fonts come from the saved copy first, with no check behind it.** The brief suggests using the copy while asking for a newer one. A font's file never changes under the same name here, so asking would only cost data. The catalogue does work that way.
-40. **A person’s page is headed with their name and handle, not “Ada’s rack”.** The owner asked for it. Elsewhere it is “what Ada runs”, or just the name. “Your rack” and “My rack” stay.
+40. **A person’s page is headed with their name and handle, not “Ada’s rack”.** The owner asked for it. Elsewhere it is “what Ada runs”, or just the name.
 41. **Undoing a block brings back your follow, not theirs.** A block ends both, and only your own can be made again for you.
 42. **A change the service fails on three times can be discarded.** It is otherwise sent again later. Only answers that say the service was reached count, so a poor connection never offers it.
 43. **One extra feature so far: "What differs".** When two devices changed the same rack, the question lists the differences in words above the two versions.
@@ -64,3 +64,4 @@ Newest last. Each says what was chosen, why, and what it costs.
 49. **A sign-in link names its account before it is used.** Anyone can ask for a link for their own account and send it to somebody else, who would then add their things to it.
 50. **"Sign out everywhere else" is one button, not a list of devices and passkeys.** Nobody can tell from a list which one is the intruder's. Without an e-mail address the first passkey always stays, or an intruder could shut the owner out with the same button.
 51. **The image runs the real service unless it is told otherwise.** In practice mode anyone can sign in as anyone, so nobody should get there by leaving a setting out.
+52. **What people make here is called a "homelab", not a "rack".** The owner prefers the word. The site is **Homelab** with a capital, somebody’s own is a homelab without one. The drawing is still a server rack, and the code, the database and the service’s addresses still say `rack`: nobody sees those, and changing them would break copies saved on people’s devices. `/my-rack` leads to `/my-homelab` for good.

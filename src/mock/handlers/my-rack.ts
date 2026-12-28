@@ -91,7 +91,7 @@ export const myRackRoutes = [
     const byId = new Map(me.rack.items.map((item) => [item.id, item]));
     const ordered = [...new Set(body.itemIds)].flatMap((id) => byId.get(id) ?? []);
     if (ordered.length !== byId.size || body.itemIds.length !== byId.size) {
-      throw invalidField('itemIds', 'List every app in your rack once.');
+      throw invalidField('itemIds', 'List every app in your homelab once.');
     }
     me.rack.items = ordered;
     touch(me);
@@ -117,7 +117,7 @@ export const myRackRoutes = [
   on('restoreStopped', member, ({ me, params }) => {
     const stopped = found(me.rack.stopped, params.id);
     if (me.rack.items.some((item) => item.app.id === stopped.app.id)) {
-      throw taken('That app is already in your rack.');
+      throw taken('That app is already in your homelab.');
     }
     me.rack.items.splice(Math.min(stopped.was.index, me.rack.items.length), 0, stopped.was.item);
     me.rack.stopped.splice(me.rack.stopped.indexOf(stopped), 1);

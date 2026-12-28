@@ -5,14 +5,14 @@ import { Dialog } from './Dialog';
 const show = () => {
   const onClose = vi.fn();
   const view = render(
-    <Dialog title="Share this rack" onClose={onClose}>
+    <Dialog title="Share this homelab" onClose={onClose}>
       <p>Inside</p>
     </Dialog>,
   );
   return {
     onClose,
     view,
-    dialog: screen.getByRole<HTMLDialogElement>('dialog', { name: 'Share this rack' }),
+    dialog: screen.getByRole<HTMLDialogElement>('dialog', { name: 'Share this homelab' }),
   };
 };
 
@@ -20,7 +20,7 @@ it('is named by its title and opens as a modal', () => {
   const modal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
   show();
   expect(modal).toHaveBeenCalledOnce();
-  expect(screen.getByRole('heading', { name: 'Share this rack' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Share this homelab' })).toBeInTheDocument();
 });
 
 it('asks to close from its button, Escape and the backdrop, and not from inside', async () => {

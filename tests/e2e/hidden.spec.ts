@@ -5,7 +5,7 @@
 import { type Page, expect } from '@playwright/test';
 import { signIn, signOut, test } from './pwa-server';
 
-const notice = 'A moderator has hidden your rack. Only you can see it.';
+const notice = 'A moderator has hidden your homelab. Only you can see it.';
 
 /** A request made as the person signed in on this page. */
 const send = (page: Page, path: string, body: unknown) =>
@@ -46,20 +46,20 @@ test('the owner of a hidden rack is told, and nobody else', async ({ page }) => 
 
   // As the page wakes up, the hidden holder that the server sent it in can still be there.
   const seen = page.getByText(notice).filter({ visible: true });
-  await page.goto('/my-rack');
+  await page.goto('/my-homelab');
   await expect(seen).toBeVisible();
   await expect(page.getByRole('link', { name: 'source repository' })).toBeVisible();
 
   await page.goto('/@bo');
   await expect(seen).toBeVisible();
   await page.getByRole('button', { name: 'Share', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Share this rack' });
+  const dialog = page.getByRole('dialog', { name: 'Share this homelab' });
   await expect(dialog.getByText(notice)).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
   await expect(dialog.getByRole('img')).toHaveCount(0);
 
   await signOut(page);
   await page.goto('/@bo');
-  await expect(page.getByRole('heading', { name: 'There’s no rack here' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'There’s no homelab here' })).toBeVisible();
   await expect(page.getByText(notice)).toHaveCount(0);
 });

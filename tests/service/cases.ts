@@ -127,7 +127,7 @@ export function serviceCases(service: TestedService): void {
     it('signs up and back in by e-mail link, once per link', async () => {
       const me = browser();
       const first = await me.signIn('new@new.test', { handle: 'newbie' });
-      expect(first).toMatchObject({ isNew: true, next: '/my-rack', session: { role: 'member' } });
+      expect(first).toMatchObject({ isNew: true, next: '/my-homelab', session: { role: 'member' } });
       expect((await me.api.getMyRack()).data).toMatchObject({ visibility: 'public', items: [] });
 
       const again = browser();
@@ -202,7 +202,7 @@ export function serviceCases(service: TestedService): void {
     it.each(['//evil.test', '/\\evil.test', 'https://evil.test', '/a\nb', 'my-rack'])(
       'never redirects to %j',
       async (next) => {
-        expect((await browser().signIn('ada@example.test', undefined, next)).next).toBe('/my-rack');
+        expect((await browser().signIn('ada@example.test', undefined, next)).next).toBe('/my-homelab');
       },
     );
 
@@ -701,7 +701,7 @@ export function namingCases(service: TestedService): void {
     ['hidden by a moderator', () => service.hideRack('shy')],
   ] as const;
 
-  describe.each(unseen)('someone whose rack is %s', (_, disappear) => {
+  describe.each(unseen)('someone whose homelab is %s', (_, disappear) => {
     it('leaves the following list and the export, and the follow is kept', async () => {
       const { owner, viewer } = await pair();
       await viewer.api.followPerson({ params: { handle: 'shy' } });

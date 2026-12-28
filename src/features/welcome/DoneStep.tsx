@@ -21,7 +21,7 @@ const text = messages.done;
 function useWayBack() {
   const [search] = useSearchParams();
   const to = safePath(search.get('next'), '');
-  if (!to || to === '/my-rack' || to.startsWith('/welcome')) return null;
+  if (!to || to === '/my-homelab' || to.startsWith('/welcome')) return null;
   // Named by the handle in the path: a display name would take a request only for this.
   const handle = /^\/@([a-z0-9-]+)(?=$|[?#])/.exec(to)?.[1];
   return { to, label: handle ? text.backTo(handle) : text.back };

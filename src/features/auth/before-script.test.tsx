@@ -97,7 +97,7 @@ describe('before the script is ready', () => {
   it.each([
     ['notifications', <NotificationsSection key="n" settings={settings} />],
     ['appearance', <AppearanceSection key="a" />],
-    ['who can see the rack', <VisibilitySection key="v" />],
+    ['who can see the homelab', <VisibilitySection key="v" />],
   ])('%s cannot be changed, so that no click is lost', (_, element) => {
     const fields = [...served(element).querySelectorAll('input')];
     expect(fields.length).toBeGreaterThan(0);

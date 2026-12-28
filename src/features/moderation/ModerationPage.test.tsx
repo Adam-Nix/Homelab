@@ -48,10 +48,10 @@ describe('review queue', () => {
   it('asks before hiding a rack, and only then', async () => {
     renderScreen(<ModerationPage />);
     const mara = await card('Mara');
-    await userEvent.click(mara.getByRole('button', { name: 'Hide the rack' }));
+    await userEvent.click(mara.getByRole('button', { name: 'Hide the homelab' }));
     expect(api.decideReport).not.toHaveBeenCalled();
     const dialog = within(screen.getByRole('dialog', { name: 'Hide what Mara runs?' }));
-    await userEvent.click(dialog.getByRole('button', { name: 'Hide the rack' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Hide the homelab' }));
     expect(api.decideReport).toHaveBeenCalledWith({
       params: { id: 'rep_Mara' },
       body: { action: 'hide-rack' },
@@ -109,11 +109,11 @@ describe('review queue', () => {
     renderScreen(<ModerationPage />);
     const mara = await card('Mara');
     expect(
-      mara.getByText('Nothing to show: the app has left the rack since, or the rack is private now.'),
+      mara.getByText('Nothing to show: the app has left the homelab since, or the homelab is private now.'),
     ).toBeVisible();
     expect(mara.queryByRole('button', { name: 'Clear the text' })).toBeNull();
     expect(mara.getByRole('button', { name: 'Dismiss' })).toBeVisible();
-    expect(mara.getByRole('button', { name: 'Hide the rack' })).toBeVisible();
+    expect(mara.getByRole('button', { name: 'Hide the homelab' })).toBeVisible();
     expect(mara.getByRole('link', { name: 'What Mara runs, if it can still be opened' })).toBeVisible();
   });
 
@@ -122,11 +122,11 @@ describe('review queue', () => {
     renderScreen(<ModerationPage />);
     const mara = await card('Mara');
     await userEvent.click(mara.getByRole('button', { name: 'Dismiss' }));
-    for (const name of ['Dismiss', 'Clear the text', 'Hide the rack']) {
+    for (const name of ['Dismiss', 'Clear the text', 'Hide the homelab']) {
       expect(mara.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
     }
     await userEvent.click(mara.getByRole('button', { name: 'Clear the text' }));
-    await userEvent.click(mara.getByRole('button', { name: 'Hide the rack' }));
+    await userEvent.click(mara.getByRole('button', { name: 'Hide the homelab' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(api.decideReport).toHaveBeenCalledTimes(1);
     const tomek = await card('Tomek');

@@ -48,7 +48,7 @@ function Intro({ page: { app, description, officialUrl, viewer } }: { page: AppP
       {app.caution && <Hint tone="warning">{messages.caution[app.caution]}</Hint>}
       <div className={styles.actions}>
         {viewer.isInRack ? (
-          <ButtonLink to="/my-rack" icon="check">
+          <ButtonLink to="/my-homelab" icon="check">
             {messages.inRack}
           </ButtonLink>
         ) : (

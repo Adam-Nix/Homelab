@@ -129,7 +129,7 @@ test.describe('beside the rack', () => {
     allowStatus(context, 404);
     await open(page, '/@ada');
     const share = button(page, 'Share');
-    const dialog = page.getByRole('dialog', { name: 'Share this rack' });
+    const dialog = page.getByRole('dialog', { name: 'Share this homelab' });
     for (const closeBy of ['Escape', 'button'] as const) {
       await share.press('Enter');
       await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
@@ -180,7 +180,7 @@ test.describe('beside the rack', () => {
 
   test('a visitor is told what the site is, after the rack', async ({ page }) => {
     await open(page, '/@ada');
-    const make = page.getByRole('main').getByRole('link', { name: 'Make your rack' });
+    const make = page.getByRole('main').getByRole('link', { name: 'Make your homelab' });
     await expect(page.getByText('is where people show what they run')).toBeVisible();
     await expect(make).toHaveAttribute('href', '/');
     const rack = await page.getByRole('list', { name: /What Ada runs/ }).boundingBox();
@@ -190,7 +190,7 @@ test.describe('beside the rack', () => {
   test('someone signed in is not told what the site is', async ({ page, context }) => {
     await signIn(context, 'ada');
     await open(page, '/@mara');
-    await expect(page.getByRole('link', { name: 'Make your rack' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Make your homelab' })).toHaveCount(0);
   });
 
   test('follow changes its name, never gains a pressed state, and can be stopped', async ({
@@ -324,7 +324,7 @@ async function refusal(page: Page, path: string) {
   await page.waitForLoadState('networkidle');
   // Leaving while the scripts still arrive would end them with an error.
   await hydrated(page);
-  await expect(heading(page, 'There’s no rack here')).toBeVisible();
+  await expect(heading(page, 'There’s no homelab here')).toBeVisible();
   return {
     status: response?.status(),
     title: await page.title(),
@@ -474,7 +474,7 @@ test.describe('trouble without JavaScript', () => {
   test('a missing rack says so in the page title', async ({ page, context }) => {
     allowStatus(context, 404);
     await page.goto('/@nobody');
-    await expect(page).toHaveTitle('There’s no rack here · Homelab');
+    await expect(page).toHaveTitle('There’s no homelab here · Homelab');
   });
 });
 
@@ -495,7 +495,7 @@ const follow = (page: Page) =>
 
 test.describe('when the service fails', () => {
   for (const { failure, status, title } of failures) {
-    test(`${failure} on arrival says so, and trying again brings the rack`, async ({ page, context }) => {
+    test(`${failure} on arrival says so, and trying again brings the homelab`, async ({ page, context }) => {
       const mend = await forceFailure(context, 'getRack', failure);
       const response = await page.goto('/@ada');
       expect(response?.status()).toBe(status);

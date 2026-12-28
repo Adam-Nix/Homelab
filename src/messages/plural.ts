@@ -12,5 +12,5 @@ export function plural(count: number, forms: Forms) {
 }
 
 export const apps = (count: number) => plural(count, { one: 'app', other: 'apps' });
-export const racks = (count: number) => plural(count, { one: 'rack', other: 'racks' });
+export const racks = (count: number) => plural(count, { one: 'homelab', other: 'homelabs' });
 export const people = (count: number) => plural(count, { one: 'person', other: 'people' });

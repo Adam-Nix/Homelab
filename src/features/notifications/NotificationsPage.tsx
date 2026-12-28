@@ -34,7 +34,7 @@ export function NotificationsPage() {
           icon="bell"
           title={messages.emptyTitle}
           actions={
-            <ButtonLink to="/my-rack" icon="rack">
+            <ButtonLink to="/my-homelab" icon="rack">
               {messages.share}
             </ButtonLink>
           }

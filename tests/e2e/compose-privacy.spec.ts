@@ -105,7 +105,7 @@ function watch(page: Page, context: BrowserContext) {
 }
 
 async function openImport(page: Page) {
-  await page.goto('/my-rack/import', { waitUntil: 'networkidle' });
+  await page.goto('/my-homelab/import', { waitUntil: 'networkidle' });
   return page.getByRole('textbox', { name: 'Your Compose file' });
 }
 
@@ -133,7 +133,7 @@ test('a pasted compose file stays on the device', async ({ page, context, baseUR
   await paste(page, compose);
   await page.getByRole('button', { name: 'Tick all' }).click();
   await page.getByRole('button', { name: 'Add 1 app' }).click();
-  await expect(page).toHaveURL(/\/my-rack$/);
+  await expect(page).toHaveURL(/\/my-homelab$/);
   await expectNoLeak();
 });
 

@@ -83,7 +83,7 @@ export function WantsPage() {
           <div className={styles.installed} ref={notice} tabIndex={-1}>
             <Icon name="check" />
             <p>{installed.text}</p>
-            <ButtonLink to="/my-rack">{text.seeRack}</ButtonLink>
+            <ButtonLink to="/my-homelab">{text.seeRack}</ButtonLink>
           </div>
         )}
       </div>

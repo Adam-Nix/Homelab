@@ -32,7 +32,7 @@ function destinations({ role, unreadNotifications }: Session): Destination[] {
     ];
   }
   return [
-    { to: '/my-rack', icon: 'rack', label: nav.myRack, bar: true },
+    { to: '/my-homelab', icon: 'rack', label: nav.myRack, bar: true },
     { to: '/explore', icon: 'explore', label: nav.explore, bar: true },
     { to: '/want-to-try', icon: 'bookmark', label: nav.wants, bar: true },
     { to: '/roundup', icon: 'roundup', label: nav.roundup, short: nav.roundupShort, bar: true },
@@ -138,7 +138,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <LoadingBar />
       <header className={styles.header} data-print="hide">
-        <Link to={signedIn ? '/my-rack' : '/'} className={styles.brand}>
+        <Link to={signedIn ? '/my-homelab' : '/'} className={styles.brand}>
           <Brand />
         </Link>
         {signedIn && (

@@ -51,7 +51,7 @@ describe('adding an app', () => {
   it('puts the earlier "stopped using" entry back when an add is undone', async () => {
     const { user } = open();
     await choose(user);
-    await user.click(screen.getByRole('button', { name: 'Add to rack' }));
+    await user.click(screen.getByRole('button', { name: 'Add to homelab' }));
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() =>
       expect(edits).toHaveBeenLastCalledWith({

@@ -9,8 +9,8 @@ export function ChooseVersion({ onFollow }: { onFollow?: () => void }) {
   return (
     <div role="alert">
       <Hint tone="warning">
-        Not sent, because your rack was also changed on another device.{' '}
-        <Link to="/my-rack" onClick={onFollow}>
+        Not sent, because your homelab was also changed on another device.{' '}
+        <Link to="/my-homelab" onClick={onFollow}>
           Choose which version to keep
         </Link>
       </Hint>

@@ -1,4 +1,4 @@
-const fallbackPath = '/my-rack';
+const fallbackPath = '/my-homelab';
 /** The longest `next` the service accepts. */
 const longest = 200;
 

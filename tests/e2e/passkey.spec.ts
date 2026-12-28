@@ -39,6 +39,6 @@ test('a passkey made at sign-up signs the same person in again', async ({ page, 
   // Autofill may sign in by itself once a passkey exists, so the button is not always needed.
   const button = page.getByRole('button', { name: 'Sign in with a passkey' });
   await button.click({ timeout: 3000 }).catch(() => undefined);
-  await expect(page).toHaveURL(/\/my-rack$/);
+  await expect(page).toHaveURL(/\/my-homelab$/);
   expect(await signedInAs(page)).toBe(handle);
 });

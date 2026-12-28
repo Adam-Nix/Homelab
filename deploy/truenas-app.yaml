@@ -21,7 +21,7 @@ services:
     security_opt: ['no-new-privileges:true']
     mem_limit: 512m
 
-  # Accounts, racks and everything else that is saved. Only `web` talks to it.
+  # Accounts, homelabs and everything else that is saved. Only `web` talks to it.
   service:
     image: ghcr.io/adam-nix/homelab:latest
     pull_policy: always

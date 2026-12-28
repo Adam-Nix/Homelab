@@ -7,7 +7,7 @@ export const messages = {
   loading: 'Loading the page',
   tryAgain: 'Try again',
   goHome: 'Go to the home page',
-  goExplore: 'Explore racks',
+  goExplore: 'Explore homelabs',
   reference: (code: string) => `If you report this, quote reference ${code}.`,
   sampleData: 'Sample data. Every person here is made up.',
   savedCopy: 'You’re looking at a saved copy from',
@@ -15,7 +15,7 @@ export const messages = {
     label: 'Main',
     more: 'More',
     home: 'Home',
-    myRack: 'My rack',
+    myRack: 'My homelab',
     explore: 'Explore',
     wants: 'Want to try',
     roundup: 'Weekly roundup',
@@ -25,7 +25,7 @@ export const messages = {
     invite: 'Invite someone',
     moderation: 'Review queue',
     signIn: 'Sign in',
-    signUp: 'Make your rack',
+    signUp: 'Make your homelab',
     unread: (count: number) => plural(count, { one: 'new notification', other: 'new notifications' }),
   },
   footer: {
@@ -48,7 +48,7 @@ export const messages = {
     },
     offline: {
       title: 'You’re offline',
-      body: 'This page isn’t saved on this device. Your own rack and the racks you looked at recently still open.',
+      body: 'This page isn’t saved on this device. Your own homelab and the homelabs you looked at recently still open.',
     },
     signedOut: {
       title: 'Sign in to see this page',

@@ -43,7 +43,7 @@ describe('figures', () => {
   it('says once that there is not enough data', () => {
     show(page);
     expect(screen.getAllByText(/enough data/i)).toHaveLength(1);
-    expect(screen.getByText(/at least 20 racks/)).toBeInTheDocument();
+    expect(screen.getByText(/at least 20 homelabs/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
   });
 
@@ -54,10 +54,10 @@ describe('figures', () => {
       oftenWith: { status: 'ok', basis: 36, items: [{ app: app('Immich'), racks: 24 }] },
       movedFrom: { status: 'ok', basis: 21, items: [{ app: app('Plex'), racks: 1 }] },
     });
-    expect(screen.getByText('public racks run this.')).toBeInTheDocument();
-    expect(screen.getByText('24 of 36 racks')).toBeInTheDocument();
-    expect(screen.getByText('Each block is 2 racks.')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Moved here from' })).toHaveTextContent('Plex1 rack');
+    expect(screen.getByText('public homelabs run this.')).toBeInTheDocument();
+    expect(screen.getByText('24 of 36 homelabs')).toBeInTheDocument();
+    expect(screen.getByText('Each block is 2 homelabs.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Moved here from' })).toHaveTextContent('Plex1 homelab');
     expect(screen.getByText(/what people moved to and why people stop/)).toBeInTheDocument();
   });
 

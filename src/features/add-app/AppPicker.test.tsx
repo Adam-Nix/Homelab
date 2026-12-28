@@ -51,7 +51,7 @@ describe('AppPicker', () => {
     await user.type(box, 'jelly');
     const option = await screen.findByRole('option', { name: 'Jellyfin' });
     expect(option).toHaveAttribute('aria-disabled', 'true');
-    expect(option).toHaveTextContent('In your rack');
+    expect(option).toHaveTextContent('In your homelab');
     await user.click(option);
     expect(onPick).not.toHaveBeenCalled();
   });

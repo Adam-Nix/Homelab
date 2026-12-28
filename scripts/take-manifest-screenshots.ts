@@ -20,9 +20,9 @@ const shapes = {
 };
 
 const shots = [
-  { file: 'narrow-1', shape: 'narrow', path: '/my-rack', label: 'Your server drawn as a rack' },
-  { file: 'narrow-2', shape: 'narrow', path: '/explore', label: 'Racks that other people run' },
-  { file: 'wide-1', shape: 'wide', path: '/my-rack', label: 'Your rack with its notes and changes' },
+  { file: 'narrow-1', shape: 'narrow', path: '/my-homelab', label: 'Your homelab and the apps in it' },
+  { file: 'narrow-2', shape: 'narrow', path: '/explore', label: 'Homelabs that other people run' },
+  { file: 'wide-1', shape: 'wide', path: '/my-homelab', label: 'Your homelab with its notes and changes' },
   { file: 'wide-2', shape: 'wide', path: '/explore', label: 'Exploring what other people run' },
 ] as const;
 

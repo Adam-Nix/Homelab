@@ -16,7 +16,7 @@ const rack = {
 const show = (shown: Rack, onClose = () => undefined) => {
   const Stub = createRoutesStub([
     { path: '/', Component: () => <ShareDialog rack={shown} onClose={onClose} /> },
-    { path: '/my-rack', Component: () => null },
+    { path: '/my-homelab', Component: () => null },
   ]);
   render(<Stub />);
 };
@@ -24,7 +24,7 @@ const show = (shown: Rack, onClose = () => undefined) => {
 describe('sharing a rack that a moderator has hidden', () => {
   it('offers no link, picture or badge, and says why', async () => {
     show({ ...rack, hidden: true });
-    expect(await screen.findByText(/A moderator has hidden your rack/)).toBeInTheDocument();
+    expect(await screen.findByText(/A moderator has hidden your homelab/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'source repository', hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { hidden: true })).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { hidden: true })).not.toBeInTheDocument();

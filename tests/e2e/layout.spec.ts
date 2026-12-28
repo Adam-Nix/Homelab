@@ -44,7 +44,7 @@ const ownRoutes = [
   { path: '/moderation', as: 'rowan' as const },
   ...['/settings', '/invite', '/welcome'].map((path) => ({ path, as: 'ada' as const })),
   // Only looked at: nothing here is pressed, so nobody's rack changes.
-  ...['/my-rack', '/my-rack/add', '/my-rack/import', '/my-rack/preview'].map((path) => ({
+  ...['/my-homelab', '/my-homelab/add', '/my-homelab/import', '/my-homelab/preview'].map((path) => ({
     path,
     as: 'ada' as const,
   })),
@@ -209,7 +209,7 @@ test.describe('what the first review found', () => {
     await resize(page, [320, 568]);
     await arrive(page, context, '/@ada');
     await page.getByRole('button', { name: 'Share', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Share this rack' });
+    const dialog = page.getByRole('dialog', { name: 'Share this homelab' });
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
     expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   });
@@ -311,7 +311,7 @@ test.describe('what the accessibility review found', () => {
           return context?.getImageData(6, 6, 1, 1).data.join();
         }, picture.toString('base64'));
       };
-      expect(await fill('Explore')).not.toBe(await fill('My rack'));
+      expect(await fill('Explore')).not.toBe(await fill('My homelab'));
     });
   }
 
@@ -340,7 +340,7 @@ test.describe('what the accessibility review found', () => {
   test('the home rack keeps the width to itself on an upright tablet', async ({ page, context }) => {
     await resize(page, [820, 1180]);
     await arrive(page, context, '/');
-    const rack = await page.getByRole('list', { name: /practice rack/ }).boundingBox();
+    const rack = await page.getByRole('list', { name: /practice homelab/ }).boundingBox();
     const add = await page.getByRole('heading', { name: 'Add an app' }).boundingBox();
     expect(add?.y ?? 0).toBeGreaterThan((rack?.y ?? 0) + (rack?.height ?? 0));
   });
@@ -356,7 +356,7 @@ test.describe('what the review of the whole site found', () => {
 
   test('your own rack keeps its front panels', async ({ page, context }) => {
     await signIn(context, 'ada');
-    await arrive(page, context, '/my-rack');
+    await arrive(page, context, '/my-homelab');
     const panel = page.getByRole('button', { name: /^Jellyfin/ }).locator('[data-face]');
     for (const size of usual) {
       await resize(page, size);
@@ -365,7 +365,7 @@ test.describe('what the review of the whole site found', () => {
     }
   });
 
-  for (const path of ['/@ada', '/my-rack']) {
+  for (const path of ['/@ada', '/my-homelab']) {
     test(`a long word in an app’s name stays whole on ${path}`, async ({ page, context }) => {
       await signIn(context, 'ada');
       await arrive(page, context, path);
@@ -404,9 +404,9 @@ test.describe('what the review of the whole site found', () => {
 });
 
 /** The box about an open app stays in view beside a long rack, but only as far as the rack goes. */
-for (const path of ['/', '/@ada', '/my-rack']) {
+for (const path of ['/', '/@ada', '/my-homelab']) {
   test(`the open app never slides over what is under it on ${path}`, async ({ page, context }) => {
-    if (path === '/my-rack') await signIn(context, 'ada');
+    if (path === '/my-homelab') await signIn(context, 'ada');
     await arrive(page, context, path);
     await hydrated(page);
     for (const size of [

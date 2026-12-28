@@ -67,7 +67,7 @@ beforeEach(() => {
 describe('Explore', () => {
   it('shows racks with real plurals and says how many', async () => {
     open('/explore');
-    expect(await screen.findByText('Showing 2 racks.')).toBeInTheDocument();
+    expect(await screen.findByText('Showing 2 homelabs.')).toBeInTheDocument();
     expect(screen.getByText('1 app')).toBeInTheDocument();
     expect(screen.getByText('3 apps')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Media' })).toHaveAttribute('href', '/explore?purpose=media');
@@ -78,7 +78,7 @@ describe('Explore', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Remove filter Purpose: Media' }));
     await waitFor(() => expect(router.state.location.search).toBe('?size=small'));
     // The router knows before the page is drawn.
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Homelabs' })).toHaveFocus());
     expect(screen.getByRole('combobox', { name: 'Purpose' })).toHaveValue('');
   });
 
@@ -103,10 +103,10 @@ describe('Explore', () => {
   it('loads more only when asked, and focuses the first new rack', async () => {
     exploreRacks.mockResolvedValueOnce(page([rack('ada')], 'next')).mockResolvedValue(page([rack('bo')]));
     open('/explore');
-    expect(await screen.findByText('Showing 1 rack. There are more.')).toBeInTheDocument();
+    expect(await screen.findByText('Showing 1 homelab. There are more.')).toBeInTheDocument();
     expect(exploreRacks).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
-    const results = screen.getByRole('region', { name: 'Racks' });
+    const results = screen.getByRole('region', { name: 'Homelabs' });
     await waitFor(() => expect(within(results).getByRole('link', { name: 'bo' })).toHaveFocus());
   });
 
@@ -114,7 +114,7 @@ describe('Explore', () => {
     const router = open('/explore');
     await userEvent.click(await screen.findByRole('link', { name: 'Media' }));
     await waitFor(() => expect(router.state.location.search).toBe('?purpose=media'));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Homelabs' })).toHaveFocus());
   });
 
   it('moves focus to the results after "Remove that filter"', async () => {
@@ -122,7 +122,7 @@ describe('Explore', () => {
     const router = open('/explore?size=small');
     await userEvent.click(await screen.findByRole('link', { name: 'Remove that filter' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Racks' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Homelabs' })).toHaveFocus());
   });
 
   it('keeps the purposes folded on a narrow screen', () => {
@@ -161,7 +161,7 @@ describe('Explore', () => {
     exploreRacks.mockRejectedValue(new OfflineError('gone'));
     open('/explore');
     await userEvent.type(screen.getByRole('searchbox'), 'dns');
-    expect(await screen.findByRole('heading', { name: 'The racks didn’t load' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The homelabs didn’t load' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('dns');
   });
 
@@ -172,7 +172,7 @@ describe('Explore', () => {
       .mockResolvedValue(page([rack('cy')]));
     open('/explore');
     await userEvent.click(await screen.findByRole('button', { name: 'Show more' }));
-    expect(await screen.findByText(/next racks didn’t load/)).toBeInTheDocument();
+    expect(await screen.findByText(/next homelabs didn’t load/)).toBeInTheDocument();
     const search = screen.getByRole('searchbox');
     search.focus();
     exploreRacks.mockResolvedValue(page([rack('ada'), rack('cy')]));

@@ -202,7 +202,7 @@ services:
     networks: [inside]
     # No ports: only the tunnel can reach it.
 
-  # Accounts, racks and everything else that is saved. Only `web` talks to it.
+  # Accounts, homelabs and everything else that is saved. Only `web` talks to it.
   service:
     image: ghcr.io/adam-nix/homelab:latest
     command: ['node', 'build/service/index.js']

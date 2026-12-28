@@ -36,7 +36,7 @@ async function signUp(context: BrowserContext, apps: number) {
   return handle;
 }
 
-async function open(page: Page, path = '/my-rack') {
+async function open(page: Page, path = '/my-homelab') {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
   await hydrated(page);
@@ -68,16 +68,16 @@ for (const viewport of [
   { width: 1366, height: 768 },
   { width: 1024, height: 600 },
 ]) {
-  test.describe(`a long rack at ${viewport.width} by ${viewport.height}`, () => {
+  test.describe(`a long homelab at ${viewport.width} by ${viewport.height}`, () => {
     test.use({ viewport });
 
-    for (const whose of ['your rack', 'a public rack']) {
+    for (const whose of ['your homelab', 'a public homelab']) {
       test(`the drawer’s Close button is reached and used without moving the page, on ${whose}`, async ({
         page,
         context,
       }) => {
         const handle = await signUp(context, 40);
-        await open(page, whose === 'your rack' ? '/my-rack' : `/@${handle}`);
+        await open(page, whose === 'your homelab' ? '/my-homelab' : `/@${handle}`);
         const unit = units(page).nth(30);
         await unit.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         const at = () => page.evaluate(() => window.scrollY);
@@ -104,7 +104,7 @@ test('the Compose box is the same box, with focus, once the script arrives', asy
     await held;
     await route.continue();
   });
-  await page.goto('/my-rack/import', { waitUntil: 'commit' });
+  await page.goto('/my-homelab/import', { waitUntil: 'commit' });
   const box = page.getByRole('textbox', { name: 'Your Compose file' });
   await expect(box).toHaveAttribute('readonly', '');
   await box.focus();
@@ -158,7 +158,7 @@ for (const [device, viewport] of [
         await noteFromElsewhere(context, 'written elsewhere');
         await context.setOffline(false);
 
-        const question = page.getByRole('dialog', { name: 'Two versions of your rack' });
+        const question = page.getByRole('dialog', { name: 'Two versions of your homelab' });
         await expect(question).toBeVisible();
         await page.reload();
         await expect(question).toBeVisible();
@@ -201,7 +201,7 @@ test('the two-versions buttons stay in view only where there is height to spare'
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await noteFromElsewhere(context, 'written elsewhere');
   await context.setOffline(false);
-  const question = page.getByRole('dialog', { name: 'Two versions of your rack' });
+  const question = page.getByRole('dialog', { name: 'Two versions of your homelab' });
   await expect(question.getByRole('region', { name: 'What differs' })).toBeVisible();
   const keep = question.getByRole('button', { name: 'Keep this device’s' });
 
@@ -270,7 +270,7 @@ function expectClashes(context: BrowserContext) {
   allow(context, /net::ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/);
 }
 
-const question = (page: Page) => page.getByRole('dialog', { name: 'Two versions of your rack' });
+const question = (page: Page) => page.getByRole('dialog', { name: 'Two versions of your homelab' });
 const keepThese = (page: Page) => question(page).getByRole('button', { name: 'Keep this device’s' }).click();
 
 test('keeping this device’s has back what was forgotten elsewhere, and the reason written here', async ({
@@ -495,7 +495,7 @@ test('the app search opens its list when the answer comes after the typing', asy
     await held;
     await route.continue();
   });
-  await page.goto('/my-rack/add');
+  await page.goto('/my-homelab/add');
   const box = page.getByRole('combobox', { name: 'Find an app' });
   await box.fill('Jellyfin');
   await page.waitForTimeout(400);
@@ -525,7 +525,7 @@ test('what is typed in the app search as the page wakes up is kept', async ({ pa
     await held;
     await route.continue();
   });
-  await page.goto('/my-rack/add', { waitUntil: 'commit' });
+  await page.goto('/my-homelab/add', { waitUntil: 'commit' });
   const box = page.getByRole('combobox', { name: 'Find an app' }).or(page.getByLabel('Find an app')).first();
   await expect(box).toHaveAttribute('readonly', '');
   release();

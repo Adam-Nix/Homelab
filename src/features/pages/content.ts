@@ -18,9 +18,9 @@ export const help: Page = {
   intro: 'How the main parts work.',
   sections: [
     {
-      title: 'Your rack',
+      title: 'Your homelab',
       blocks: [
-        'Each app you run is one unit in the rack. New ones go in at the top. Your hardware sits at the bottom.',
+        'Each app you run is one unit in the homelab. New ones go in at the top. Your hardware sits at the bottom.',
         'Open a unit to write why it’s there, move it or take it out. A lit lamp means there is a note to read. It isn’t a status light, because nothing connects to your server.',
       ],
     },
@@ -38,7 +38,7 @@ export const help: Page = {
       ],
     },
     {
-      title: 'Who can see your rack',
+      title: 'Who can see your homelab',
       blocks: [
         {
           list: [
@@ -52,14 +52,14 @@ export const help: Page = {
     {
       title: 'Without an account',
       blocks: [
-        'You can change the rack on the home page without signing up. It stays on your device until you choose to keep it.',
+        'You can change the homelab on the home page without signing up. It stays on your device until you choose to keep it.',
         { link: 'Try it on the home page', to: '/' },
       ],
     },
     {
       title: 'Something wrong?',
       blocks: [
-        'To report a rack, use More, then Report, on its page. To report a problem with the site, open an issue in the source repository.',
+        'To report a homelab, use More, then Report, on its page. To report a problem with the site, open an issue in the source repository.',
         source,
       ],
     },
@@ -73,7 +73,7 @@ export const about: Page = {
     {
       title: 'Why it exists',
       blocks: [
-        'People post their home server setup on a forum and it is gone in a day. A rack here stays put, so others can see what you run and what you stopped running.',
+        'People post their home server setup on a forum and it is gone in a day. A homelab here stays put, so others can see what you run and what you stopped running.',
       ],
     },
     {
@@ -84,7 +84,7 @@ export const about: Page = {
             'It never connects to your server. You type in or paste what you want to show.',
             'No analytics and no advertising.',
             'It never asks for IP addresses, hostnames, domains, ports, exact versions or locations.',
-            `It shows no trend from fewer than ${minimumRacksForFigures} racks.`,
+            `It shows no trend from fewer than ${minimumRacksForFigures} homelabs.`,
           ],
         },
       ],
@@ -108,11 +108,11 @@ export const privacy: Page = {
             'Your handle, display name and bio.',
             'Your email address, if you sign in by email link.',
             'The public half of your passkeys, if you use them. The private half never leaves your device.',
-            'Your rack, hardware summary, notes, the apps you stopped using and why.',
+            'Your homelab, hardware summary, notes, the apps you stopped using and why.',
             'What you follow, your want-to-try list, who you have blocked or muted, and your notifications.',
             'Your invitation code and how many people joined with it.',
             'If you turn on push notifications, the address your browser gives us to send them to.',
-            'Reports you send about other racks.',
+            'Reports you send about other homelabs.',
           ],
         },
         'Searching, and checking whether a handle is free, sends what you typed so that it can be answered. It isn’t kept.',
@@ -122,7 +122,7 @@ export const privacy: Page = {
     {
       title: 'Who can see it',
       blocks: [
-        'You choose: public, link only or private. A public rack can be read by anyone, including search engines, and counts towards figures. It also has a preview picture and a badge. Copies that others have already saved or shared are out of our hands.',
+        'You choose: public, link only or private. A public homelab can be read by anyone, including search engines, and counts towards figures. It also has a preview picture and a badge. Copies that others have already saved or shared are out of our hands.',
       ],
     },
     {
@@ -142,8 +142,8 @@ export const privacy: Page = {
       blocks: [
         {
           list: [
-            'The practice rack from the home page. We don’t receive it unless you keep it with an account.',
-            `Saved copies of pages you opened, including your own rack and up to ${offlineRacks} others, so they open without a connection.`,
+            'The practice homelab from the home page. We don’t receive it unless you keep it with an account.',
+            `Saved copies of pages you opened, including your own homelab and up to ${offlineRacks} others, so they open without a connection.`,
             'Changes you made while offline, until they are sent.',
             'Whether you said no to installing the app, and this browser’s address for push notifications if you turned them on.',
           ],
@@ -155,13 +155,13 @@ export const privacy: Page = {
       title: 'What we don’t do',
       blocks: [
         'No analytics, no advertising, no tracking cookies and no fingerprinting. Fonts and pictures come from this site, not from other companies.',
-        'As with any website, the server that answers you sees your network address. It is not shown to anyone or made part of your rack.',
+        'As with any website, the server that answers you sees your network address. It is not shown to anyone or made part of your homelab.',
       ],
     },
     {
       title: 'Export and deletion',
       blocks: [
-        'In Settings you can download your data as a file, and delete your account. Deleting removes your account, rack and notifications, and takes your name off ideas others credited to you. Only the handle itself is kept, so that nobody else can take over your old address.',
+        'In Settings you can download your data as a file, and delete your account. Deleting removes your account, homelab and notifications, and takes your name off ideas others credited to you. Only the handle itself is kept, so that nobody else can take over your old address.',
         'Whoever runs this site may keep backups. What you deleted can stay in those for up to 30 days.',
         { link: 'Go to Settings', to: '/settings' },
       ],
@@ -180,7 +180,7 @@ export const terms: Page = {
     {
       title: 'Your content',
       blocks: [
-        'What you write stays yours. By putting it in a rack you let this site store it and show it to whoever your visibility setting allows, including in preview pictures and badges for public racks.',
+        'What you write stays yours. By putting it in a homelab you let this site store it and show it to whoever your visibility setting allows, including in preview pictures and badges for public homelabs.',
       ],
     },
     {
@@ -199,7 +199,7 @@ export const terms: Page = {
     {
       title: 'Moderation',
       blocks: [
-        'Anyone signed in can report a rack. A moderator may dismiss the report, clear a note or hide the rack.',
+        'Anyone signed in can report a homelab. A moderator may dismiss the report, clear a note or hide the homelab.',
       ],
     },
     {

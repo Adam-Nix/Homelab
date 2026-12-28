@@ -86,7 +86,7 @@ export function putOnTop(me: PersonRecord, app: AppRef, note: string, from: Pers
 export function addItem(me: PersonRecord, input: AddItem): void {
   screenItem(input);
   const { app, inRack } = resolveApp(me, input);
-  if (inRack) throw taken('That app is already in your rack.');
+  if (inRack) throw taken('That app is already in your homelab.');
   putOnTop(me, app, input.note ?? '', creditable(me, input.creditedTo, app.id));
   touch(me);
 }

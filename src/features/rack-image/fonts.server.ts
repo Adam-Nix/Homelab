@@ -10,6 +10,6 @@ export function fontFiles(from = import.meta.dirname) {
   for (let folder = from; ; folder = path.dirname(folder)) {
     const files = names.map((name) => path.join(folder, 'server', 'fonts', name));
     if (files.every((file) => existsSync(file))) return files;
-    if (folder === path.dirname(folder)) throw new Error('The fonts for rack pictures are missing.');
+    if (folder === path.dirname(folder)) throw new Error('The fonts for homelab pictures are missing.');
   }
 }

@@ -1,7 +1,7 @@
 /** Apart from the rack page's words, so that they come with the dialogs and not before. */
 export const messages = {
   shareDialog: {
-    title: 'Share this rack',
+    title: 'Share this homelab',
     link: 'Link',
     copy: 'Copy link',
     copied: 'Copied',
@@ -13,9 +13,10 @@ export const messages = {
     badgeHelp: 'Paste this into a Markdown file to show how many apps you run.',
     copyBadge: 'Copy badge code',
     unsent:
-      'A change to who can see your rack has not been sent yet, so others still see the old setting. Share it once the change has gone.',
-    privateNote: 'This rack is private, so its link, picture and badge won’t work for anyone else.',
-    linkNote: 'This link has a key in it. Anyone who has it can see your rack. There’s no picture or badge.',
+      'A change to who can see your homelab has not been sent yet, so others still see the old setting. Share it once the change has gone.',
+    privateNote: 'This homelab is private, so its link, picture and badge won’t work for anyone else.',
+    linkNote:
+      'This link has a key in it. Anyone who has it can see your homelab. There’s no picture or badge.',
   },
   reportDialog: {
     title: (name: string) => `Report ${name}`,

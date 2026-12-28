@@ -9,8 +9,8 @@ export default function DraftNote() {
   return (
     <p className={styles.strong}>
       {count === 1
-        ? 'The app in your practice rack comes with you.'
-        : `The ${String(count)} apps in your practice rack come with you.`}
+        ? 'The app in your practice homelab comes with you.'
+        : `The ${String(count)} apps in your practice homelab come with you.`}
     </p>
   );
 }

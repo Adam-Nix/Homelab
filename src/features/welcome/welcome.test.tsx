@@ -147,18 +147,18 @@ describe('first run', () => {
     const immichButton = await screen.findByRole('button', { name: 'Immich' });
     const said = () => screen.getAllByRole('status').map((region) => region.textContent);
     await user.click(immichButton);
-    expect(said()).toContain('Immich added to your rack. 1 app in your rack.');
+    expect(said()).toContain('Immich added to your homelab. 1 app in your homelab.');
     await user.click(immichButton);
-    expect(said()).toContain('Immich taken out. 0 apps in your rack.');
+    expect(said()).toContain('Immich taken out. 0 apps in your homelab.');
     // The count on screen is in no live region, so it cannot be read with the last action.
-    expect(screen.getByText('0 apps in your rack.')).not.toHaveAttribute('role');
+    expect(screen.getByText('0 apps in your homelab.')).not.toHaveAttribute('role');
   });
 
   it('closes the compose box once its apps are in, and says how many', async () => {
     const { user } = open();
     await paste(user);
     await user.click(screen.getByRole('button', { name: 'Add 2 apps' }));
-    const said = await screen.findByText('2 apps added to your rack.');
+    const said = await screen.findByText('2 apps added to your homelab.');
     expect(said.closest('[tabindex]')).toHaveFocus();
     expect(screen.queryByRole('heading', { name: 'Nothing new to add' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start again' })).not.toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('first run', () => {
     await user.click(screen.getByRole('button', { name: 'Add 2 apps' }));
     expect(await screen.findByText(/That didn’t work on our side/)).toBeVisible();
     expect(screen.getByRole('checkbox', { name: /Immich/ })).toBeChecked();
-    expect(screen.queryByText(/added to your rack/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/added to your homelab/)).not.toBeInTheDocument();
   });
 
   it('takes every press while an earlier one is still being saved', async () => {
@@ -208,7 +208,7 @@ describe('first run', () => {
 
   it('does not take out an app that was in the rack already', async () => {
     const { user } = open([jellyfin]);
-    const unit = await screen.findByRole('button', { name: /Jellyfin.*Already in your rack/ });
+    const unit = await screen.findByRole('button', { name: /Jellyfin.*Already in your homelab/ });
     expect(unit).toHaveAttribute('aria-disabled', 'true');
     await user.click(unit);
     expect(edit).not.toHaveBeenCalled();
@@ -244,7 +244,7 @@ describe('first run', () => {
     draft('Reach it on 192.168.1.10');
     const { user } = open();
     const note = await screen.findByRole('textbox', { name: 'Note for Jellyfin' });
-    expect(screen.getByRole('alert')).toHaveTextContent('aren’t in your rack yet');
+    expect(screen.getByRole('alert')).toHaveTextContent('aren’t in your homelab yet');
     await user.click(screen.getByRole('button', { name: 'Try adding them again' }));
     expect(edit).not.toHaveBeenCalled();
     await user.clear(note);
@@ -300,7 +300,7 @@ describe('first run', () => {
     draft('Reach it on 192.168.1.10');
     open([], '/welcome', undefined, 'Written since');
     expect(await screen.findByText(/^Jellyfin kept the note it had/)).toBeVisible();
-    expect(screen.queryByText(/aren’t in your rack yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/aren’t in your homelab yet/)).not.toBeInTheDocument();
     expect(screen.getByText(/This looks like it has a network address/)).toBeVisible();
     expect(edit).not.toHaveBeenCalled();
   });
@@ -308,8 +308,8 @@ describe('first run', () => {
   it('says the apps are in when only a private note is still out', async () => {
     draft('Reach it on 192.168.1.10');
     open([jellyfin]);
-    expect(await screen.findByText(/^Your apps are in your rack\./)).toBeVisible();
-    expect(screen.queryByText(/aren’t in your rack yet/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/^Your apps are in your homelab\./)).toBeVisible();
+    expect(screen.queryByText(/aren’t in your homelab yet/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Leave the notes off' }));
     expect(edit).not.toHaveBeenCalled();
     expect(stored()).toBeNull();
@@ -356,7 +356,7 @@ describe('first run', () => {
 
   it('says the rack is public until step 3', async () => {
     const { user } = open();
-    const said = 'Your rack is public until you change that in step 3.';
+    const said = 'Your homelab is public until you change that in step 3.';
     expect(screen.getByText(said)).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^(Skip this step|Carry on)$/ }));
     expect(screen.getByText(said)).toBeVisible();
@@ -393,14 +393,16 @@ describe('first run', () => {
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', next);
   });
 
-  it.each(['', '?next=%2F%2Felsewhere.example', '?next=https%3A%2F%2Felsewhere.example', '?next=%2Fmy-rack'])(
-    'offers no way back for %j',
-    async (search) => {
-      open([], `/welcome?step=4&${search.slice(1)}`);
-      expect(await screen.findByRole('link', { name: 'Go to your rack' })).toBeVisible();
-      expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
-    },
-  );
+  it.each([
+    '',
+    '?next=%2F%2Felsewhere.example',
+    '?next=https%3A%2F%2Felsewhere.example',
+    '?next=%2Fmy-homelab',
+  ])('offers no way back for %j', async (search) => {
+    open([], `/welcome?step=4&${search.slice(1)}`);
+    expect(await screen.findByRole('link', { name: 'Go to your homelab' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
+  });
 
   it.each([
     ['', 'Your apps'],
@@ -408,7 +410,7 @@ describe('first run', () => {
   ])('titles %j after its step', (search, step) => {
     // Only the address matters to the title.
     const args = { location: { search } } as unknown as Parameters<typeof meta>[0];
-    expect(meta(args)[0]?.title).toMatch(new RegExp(`^${step} · Set up your rack · `));
+    expect(meta(args)[0]?.title).toMatch(new RegExp(`^${step} · Set up your homelab · `));
   });
 });
 
@@ -418,10 +420,10 @@ describe('listing a password manager in public during the first run', () => {
     localStorage.clear();
   });
 
-  const note = 'Vaultwarden: Your rack is public';
+  const note = 'Vaultwarden: Your homelab is public';
   const notes = () =>
     [...document.querySelectorAll('[aria-live="polite"]')].filter((one) => one.textContent.startsWith(note));
-  const linkOnly = () => screen.getByRole('button', { name: 'Make my rack link-only' });
+  const linkOnly = () => screen.getByRole('button', { name: 'Make my homelab link-only' });
 
   it('says so once when it is pressed in the grid, and can make the rack link-only', async () => {
     const { user } = open();

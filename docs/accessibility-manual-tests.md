@@ -19,12 +19,12 @@ Allow about an hour for each screen reader. The first time through, use the one 
 
 ## With each screen reader
 
-### 1. A rack
+### 1. A homelab
 
 Open `/@ada`.
 
-- [ ] The page title and main heading say whose rack it is
-- [ ] The rack is a list with a name and the right number of items
+- [ ] The page title and main heading say whose homelab it is
+- [ ] The homelab is a list with a name and the right number of items
 - [ ] Each unit reads as something like "Jellyfin, media, 1 of 9, has a note, button, collapsed"
 - [ ] Rails, vents, lamps and bays are silent
 - [ ] Opening a unit says it expanded, and its details are the next thing you reach
@@ -37,9 +37,9 @@ Open `/@ada`.
 - [ ] The skip link works as the first stop on every page
 - [ ] Back returns to a sensible place
 
-### 3. Changing your rack
+### 3. Changing your homelab
 
-Open "My rack" as a sample person.
+Open "My homelab" as a sample person.
 
 - [ ] Press "Change order" first. Move down says the new position, such as "Jellyfin, now 2 of 9", and you stay on the button
 - [ ] Taking an app out is announced, and Undo and the question about why can be reached without searching
@@ -49,7 +49,7 @@ Open "My rack" as a sample person.
 ### 4. Adding an app
 
 - [ ] The search box says it is a combo box, and how many matches there are as you type
-- [ ] Arrow keys read each match with its purpose, and say when it is already in your rack
+- [ ] Arrow keys read each match with its purpose, and say when it is already in your homelab
 - [ ] With no match, typing it in yourself is offered and reachable
 
 ### 5. Import from Docker Compose
@@ -76,22 +76,22 @@ Try signing up with a handle that is taken, then with an address that is not an 
 
 ### 8. Offline
 
-Turn the network off, change your rack, then turn it on again.
+Turn the network off, change your homelab, then turn it on again.
 
 - [ ] You are told the change is waiting, and later that it was sent
 - [ ] A saved copy says that it is one
 
 ## Without a screen reader
 
-- [ ] **Keyboard only:** sign up, add three apps, reorder them and share the rack without touching a mouse
+- [ ] **Keyboard only:** sign up, add three apps, reorder them and share the homelab without touching a mouse
 - [ ] **Voice Control or Voice Access:** say "click Follow" and "click Move down". What you see is what you can say
 - [ ] **Switch control:** reach Undo without going through the whole page
 - [ ] **Windows High Contrast:** try a light and a dark theme. The open unit, focus and selected filters are all visible
 - [ ] **Browser zoom at 400%** on a laptop: no sideways scrolling, and nothing covers what you are using
 - [ ] **Largest text in the phone's own settings:** labels in the bottom bar still fit
 - [ ] **On a phone, one hand:** everything needed often is within reach of your thumb, and the keyboard never covers the field you are typing in
-- [ ] **On an iPhone, in the browser and as an installed app:** open an app in your rack, write a note with the keyboard open, scroll the sheet, and swipe back. Nothing jumps, and the notch and home bar cover nothing
-- [ ] **Bright sunlight**, outside: the rack and its labels can be read
+- [ ] **On an iPhone, in the browser and as an installed app:** open an app in your homelab, write a note with the keyboard open, scroll the sheet, and swipe back. Nothing jumps, and the notch and home bar cover nothing
+- [ ] **Bright sunlight**, outside: the homelab and its labels can be read
 
 ## People first
 

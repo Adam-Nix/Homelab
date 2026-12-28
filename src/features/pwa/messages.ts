@@ -3,8 +3,8 @@ import { racks } from '~/messages/plural';
 
 export const messages = {
   install: {
-    title: 'Keep your rack on your home screen',
-    why: `${appConfig.name} then opens like any other app, and your rack still opens with no connection.`,
+    title: 'Keep your homelab on your home screen',
+    why: `${appConfig.name} then opens like any other app, and your homelab still opens with no connection.`,
     add: 'Add to home screen',
     no: 'No thanks',
     added: 'Added to your home screen.',
@@ -13,7 +13,7 @@ export const messages = {
   },
   push: {
     title: 'Push notifications',
-    why: 'Get a message on this device when someone copies an app from your rack, follows you or joins with your invite. Nothing else is sent.',
+    why: 'Get a message on this device when someone copies an app from your homelab, follows you or joins with your invite. Nothing else is sent.',
     on: 'Turn on notifications',
     off: 'Turn off notifications',
     isOn: 'Notifications are on for this device.',
@@ -36,15 +36,15 @@ export const messages = {
     retry: 'Try that page again',
     works: 'What still works',
     worksList: [
-      'Your own rack opens, and changes you make are sent once you’re back online.',
-      'Racks you looked at recently open, as they were when you saw them.',
+      'Your own homelab opens, and changes you make are sent once you’re back online.',
+      'Homelabs you looked at recently open, as they were when you saw them.',
       'Searching, following and signing in need a connection.',
     ],
-    yours: 'Open your rack',
-    racks: 'Racks saved on this device',
-    looking: 'Looking for saved racks',
+    yours: 'Open your homelab',
+    racks: 'Homelabs saved on this device',
+    looking: 'Looking for saved homelabs',
     found: (count: number) => `${racks(count)} saved on this device.`,
-    none: 'No racks are saved on this device yet. Each one you open is kept for next time.',
+    none: 'No homelabs are saved on this device yet. Each one you open is kept for next time.',
     savedOn: 'Saved',
   },
 } as const;

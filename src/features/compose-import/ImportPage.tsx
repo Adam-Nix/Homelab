@@ -37,7 +37,7 @@ export function ImportPage({ state, sharedText, onSharedTextTaken }: ImportPageP
       return;
     }
     say(outcome.status === 'waiting' ? messages.doneWaiting(apps.length) : messages.done(apps.length));
-    await navigate('/my-rack');
+    await navigate('/my-homelab');
   };
 
   return (
@@ -46,7 +46,7 @@ export function ImportPage({ state, sharedText, onSharedTextTaken }: ImportPageP
         <h1>{messages.title}</h1>
         <p>{messages.intro}</p>
         <div>
-          <ButtonLink to="/my-rack" icon="back">
+          <ButtonLink to="/my-homelab" icon="back">
             {messages.back}
           </ButtonLink>
         </div>

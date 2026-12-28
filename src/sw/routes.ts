@@ -27,6 +27,7 @@ import {
 } from './policy';
 import { endPushSubscription } from './push';
 import { wholeOf } from './pages';
+import { movedPath } from '~/rules/moved-path';
 import { dropShared } from './share';
 import { discard, discardWhere, keep, saved, trim } from './store';
 import { keeping } from './plugins';
@@ -79,7 +80,7 @@ export async function warmOwnRack() {
   const startedIn = currentEpoch();
   await Promise.all([
     fetchAndKeep({ path: '/v1/me/rack', ...stores.data, startedIn, again: true }),
-    fetchAndKeep({ path: '/my-rack', ...stores.page, startedIn }),
+    fetchAndKeep({ path: '/my-homelab', ...stores.page, startedIn }),
   ]);
 }
 
@@ -232,6 +233,16 @@ function keepRackData(request: Request, startedIn: number) {
 }
 
 const goneRack = (request: Request) => dropRack(handleOf(request.url));
+
+/** An app installed before the pages moved opens at the old address, also without a connection. */
+export function sendOnMoved() {
+  registerRoute(
+    ({ request, url, sameOrigin }) =>
+      sameOrigin && request.mode === 'navigate' && movedPath(url.pathname) !== null,
+    ({ url }) =>
+      Promise.resolve(Response.redirect(`${url.origin}${movedPath(url.pathname) ?? '/'}${url.search}`, 302)),
+  );
+}
 
 export function handleRequests() {
   const data = dataStrategy(stores.data);

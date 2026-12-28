@@ -13,7 +13,7 @@ export const messages = {
     intro: 'Apps you’ve saved, and where each idea came from.',
     listLabel: (count: number) => plural(count, { one: 'saved app', other: 'saved apps' }),
     from: 'From',
-    noSource: 'No rack to credit',
+    noSource: 'No homelab to credit',
     saved: 'Saved',
     install: 'Installed it',
     restored: (name: string) => `${name} is back on your list`,
@@ -22,15 +22,15 @@ export const messages = {
     removeLabel: (name: string) => `Remove ${name} from your list`,
     installed: (app: string, from: string | null) =>
       from
-        ? `${app} is at the top of your rack. ${from} gets the credit.`
-        : `${app} is at the top of your rack.`,
-    alreadyThere: (app: string) => `${app} was already in your rack, so it’s off this list.`,
+        ? `${app} is at the top of your homelab. ${from} gets the credit.`
+        : `${app} is at the top of your homelab.`,
+    alreadyThere: (app: string) => `${app} was already in your homelab, so it’s off this list.`,
     notInstalled: (name: string) =>
-      `${name} wasn’t added to your rack. It’s still on your list. Try again in a moment.`,
-    seeRack: 'See your rack',
-    linkFailed: 'Your rack is still public. Try again in a moment.',
+      `${name} wasn’t added to your homelab. It’s still on your list. Try again in a moment.`,
+    seeRack: 'See your homelab',
+    linkFailed: 'Your homelab is still public. Try again in a moment.',
     emptyTitle: 'Nothing saved yet',
     emptyBody:
-      'When you see an app in someone’s rack that you’d like to run, press “Want to try”. It waits here.',
+      'When you see an app in someone’s homelab that you’d like to run, press “Want to try”. It waits here.',
   },
 } as const;

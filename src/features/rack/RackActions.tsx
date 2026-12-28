@@ -26,7 +26,7 @@ export function RackActions({ rack, linkKey }: RackActionsProps) {
   return (
     <div className={styles.actions} data-print="hide">
       {viewer.isOwner && (
-        <ButtonLink look="main" to="/my-rack" icon="edit">
+        <ButtonLink look="main" to="/my-homelab" icon="edit">
           {messages.edit}
         </ButtonLink>
       )}

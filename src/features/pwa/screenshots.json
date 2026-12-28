@@ -3,19 +3,19 @@
     "file": "narrow-1",
     "sizes": "1080x1920",
     "form_factor": "narrow",
-    "label": "Your server drawn as a rack"
+    "label": "Your homelab and the apps in it"
   },
   {
     "file": "narrow-2",
     "sizes": "1080x1920",
     "form_factor": "narrow",
-    "label": "Racks that other people run"
+    "label": "Homelabs that other people run"
   },
   {
     "file": "wide-1",
     "sizes": "1920x1080",
     "form_factor": "wide",
-    "label": "Your rack with its notes and changes"
+    "label": "Your homelab with its notes and changes"
   },
   {
     "file": "wide-2",

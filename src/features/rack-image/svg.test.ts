@@ -78,7 +78,7 @@ function characters(font: Buffer) {
 
 describe('rack picture', () => {
   it.each([
-    [0, 'Nothing in the rack yet', '0 apps'],
+    [0, 'Nothing in the homelab yet', '0 apps'],
     [1, 'App 0', '1 app<'],
     [120, 'and 113 more', '120 apps'],
   ])('draws %i apps', (count, expected, label) => {

@@ -39,9 +39,9 @@ export const messages = {
   unfollow: 'Stop following',
   followFailed: 'That didn’t go through. Try again in a moment.',
   compare: 'Compare with mine',
-  edit: 'Change your rack',
+  edit: 'Change your homelab',
   share: 'Share',
-  yoursPrivate: 'Only you can see this page. Change that in your rack’s settings.',
+  yoursPrivate: 'Only you can see this page. Change that in your homelab’s settings.',
   yoursLink: 'Only people with your private link can see this page.',
   changes: {
     title: 'Recent changes',
@@ -58,17 +58,17 @@ export const messages = {
   /** For readers who have no account, many of whom followed a friend’s link. */
   newcomer: {
     what: `${appConfig.name} is where people show what they run on their home servers.`,
-    make: 'Make your rack',
+    make: 'Make your homelab',
   },
   empty: {
-    title: 'Nothing in the rack yet',
+    title: 'Nothing in the homelab yet',
     visitor: (name: string) => `${name} hasn’t added any apps. Follow them to hear when they do.`,
     owner: 'Add the first app and it lands in the top slot.',
     add: 'Add an app',
   },
   sample: 'Made-up person',
   missing: {
-    title: 'There’s no rack here',
+    title: 'There’s no homelab here',
     body: 'The name may be spelled differently, or its owner keeps it private.',
   },
   more: {
@@ -79,7 +79,7 @@ export const messages = {
     unmuteDone: (name: string) => `${name} is no longer muted`,
     block: 'Block',
     unblock: 'Unblock',
-    blockDone: (name: string) => `${name} is blocked and can’t see your rack`,
+    blockDone: (name: string) => `${name} is blocked and can’t see your homelab`,
     unblockDone: (name: string) => `${name} is no longer blocked`,
     report: 'Report',
   },

@@ -58,7 +58,7 @@ export function SignUpPage() {
   if (session.person && !send.sent && !busy) {
     return (
       <Suspense>
-        <AlreadyIn name={session.person.displayName} next={next ?? '/my-rack'} />
+        <AlreadyIn name={session.person.displayName} next={next ?? '/my-homelab'} />
       </Suspense>
     );
   }

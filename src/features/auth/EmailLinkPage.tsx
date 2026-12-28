@@ -105,7 +105,7 @@ export function EmailLinkPage() {
                 : text.finish}
           </Button>
           {person && !open.isSuccess && (
-            <ButtonLink to="/my-rack">{text.stay(person.displayName)}</ButtonLink>
+            <ButtonLink to="/my-homelab">{text.stay(person.displayName)}</ButtonLink>
           )}
           {(open.error ?? look.error) && <Hint tone="error">{describeError(open.error ?? look.error)}</Hint>}
           <noscript>

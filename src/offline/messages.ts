@@ -24,7 +24,7 @@ function what(edit: RackEdit, rack: MyRack): string {
     case 'reorder':
       return 'the new order';
     case 'rack':
-      return 'your rack settings';
+      return 'your homelab settings';
   }
 }
 

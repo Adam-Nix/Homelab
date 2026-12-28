@@ -149,7 +149,7 @@ function EmptyRack({ rack }: { rack: RackData }) {
       title={text.title}
       actions={
         isOwner && (
-          <ButtonLink look="main" to="/my-rack/add" icon="add">
+          <ButtonLink look="main" to="/my-homelab/add" icon="add">
             {text.add}
           </ButtonLink>
         )

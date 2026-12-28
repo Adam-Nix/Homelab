@@ -25,7 +25,7 @@ function open() {
   return userEvent.setup();
 }
 
-const rack = () => screen.getByRole('list', { name: /practice rack/ });
+const rack = () => screen.getByRole('list', { name: /practice homelab/ });
 const unit = (name: string) => within(rack()).getByRole('button', { name: new RegExp(`^${name}`) });
 const names = () => (readDraft()?.items ?? []).map((item) => item.app.name);
 
@@ -45,7 +45,7 @@ describe('home page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Immich' }));
     expect(names()[0]).toBe('Immich');
-    expect(screen.getByRole('button', { name: /Immich, already in the rack/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Immich, already in the homelab/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(names()).not.toContain('Immich');
@@ -60,11 +60,11 @@ describe('home page', () => {
     expect(screen.getByText('Pi-hole is now 1 of 3')).toBeInTheDocument();
     expect(names()[0]).toBe('Pi-hole');
 
-    await user.click(screen.getByRole('button', { name: 'Take out of rack' }));
+    await user.click(screen.getByRole('button', { name: 'Take out of homelab' }));
     expect(names()).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(names()[0]).toBe('Pi-hole');
-    expect(await screen.findByText('Pi-hole is back in your rack.')).toBeInTheDocument();
+    expect(await screen.findByText('Pi-hole is back in your homelab.')).toBeInTheDocument();
   });
 
   it('warns about an address in a note and refuses a password', async () => {
@@ -87,7 +87,7 @@ describe('home page', () => {
 
   it('shows a saved draft, and keeps the starter when asked to', async () => {
     const user = open();
-    await user.click(await screen.findByRole('link', { name: 'Keep this rack' }));
+    await user.click(await screen.findByRole('link', { name: 'Keep this homelab' }));
     expect(names()).toEqual(['Jellyfin', 'Home Assistant', 'Pi-hole']);
   });
 
@@ -118,7 +118,7 @@ describe('home page', () => {
     const user = open();
     await waitFor(() => unit('Jellyfin'));
     await user.click(unit('Jellyfin'));
-    await user.click(await screen.findByRole('button', { name: 'Take out of rack' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Take out of homelab' }, { timeout: 5000 }));
     expect(unit('Home Assistant')).toHaveFocus();
   });
 
@@ -126,7 +126,7 @@ describe('home page', () => {
     const user = open();
     await waitFor(() => unit('Jellyfin'));
     await user.click(unit('Jellyfin'));
-    await user.click(await screen.findByRole('button', { name: 'Take out of rack' }, { timeout: 5000 }));
+    await user.click(await screen.findByRole('button', { name: 'Take out of homelab' }, { timeout: 5000 }));
     expect(unit('Home Assistant')).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
@@ -148,7 +148,7 @@ describe('home page', () => {
     const user = open();
     await user.click(await screen.findByRole('radio', { name: 'Office beige' }));
     expect(screen.getByRole('radio', { name: 'Office beige' })).toBeChecked();
-    await user.click(screen.getByRole('link', { name: 'Keep this rack' }));
+    await user.click(screen.getByRole('link', { name: 'Keep this homelab' }));
     expect(readDraft()).toBeNull();
   });
 
@@ -192,7 +192,7 @@ describe('home page', () => {
       </QueryClientProvider>,
     );
     const page = new DOMParser().parseFromString(html, 'text/html');
-    for (const words of [/yours to change/, /rack is empty|Open an app/]) {
+    for (const words of [/yours to change/, /homelab is empty|Open an app/]) {
       const found = [...page.querySelectorAll('p')].find((one) => words.test(one.textContent));
       // Parsed in another document, which the DOM matchers do not accept.
       expect(found?.hasAttribute('data-needs-script')).toBe(true);

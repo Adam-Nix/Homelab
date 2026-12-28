@@ -53,7 +53,7 @@ export function OfflinePage() {
           </p>
         )}
         {saved?.own && (
-          <ButtonLink look="main" icon="rack" to="/my-rack">
+          <ButtonLink look="main" icon="rack" to="/my-homelab">
             {text.yours}
           </ButtonLink>
         )}

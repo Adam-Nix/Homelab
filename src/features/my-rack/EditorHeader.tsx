@@ -13,18 +13,18 @@ export function EditorHeader({ rack }: { rack: MyRack }) {
       <div className={styles.title}>
         <h1 tabIndex={-1}>{messages.title}</h1>
         <p className={styles.count}>{messages.count(rack.items.length)}</p>
-        <ButtonLink look="plain" to="/my-rack/preview">
+        <ButtonLink look="plain" to="/my-homelab/preview">
           {messages.preview}
         </ButtonLink>
       </div>
       <div className={styles.actions}>
-        <ButtonLink look="main" to="/my-rack/add" icon="add">
+        <ButtonLink look="main" to="/my-homelab/add" icon="add">
           {messages.add}
         </ButtonLink>
         <Button icon="share" onClick={() => setSharing(true)} data-needs-script>
           {messages.share}
         </Button>
-        <ButtonLink to="/my-rack/import" icon="documents">
+        <ButtonLink to="/my-homelab/import" icon="documents">
           {messages.import}
         </ButtonLink>
       </div>

@@ -5,8 +5,8 @@ import { finishNames } from '~/messages/vocabulary';
 export const messages = {
   title: 'Invite someone',
   lead: 'Send your link to someone who runs things at home.',
-  get: `When someone joins with your link, you both get the ${finishNames.blueprint} and ${finishNames.oxide} rack finishes.`,
-  unlocked: 'You have both finishes now. Pick one when you edit your rack.',
+  get: `When someone joins with your link, you both get the ${finishNames.blueprint} and ${finishNames.oxide} homelab finishes.`,
+  unlocked: 'You have both finishes now. Pick one when you edit your homelab.',
   locked: 'Not yours yet.',
   finishes: 'The two finishes',
   blueprint: finishNames.blueprint,
@@ -28,8 +28,8 @@ export const messages = {
     plainTitle: `Join ${appConfig.name}`,
     what: `${appConfig.name} is where people show what they run on their home servers, and what they gave up on. You type in what you want to show. It never connects to your server.`,
     get: (name: string) =>
-      `Sign up with this invite and you and ${name} both get two extra rack finishes: ${finishNames.blueprint} and ${finishNames.oxide}.`,
-    start: 'Make your rack',
+      `Sign up with this invite and you and ${name} both get two extra homelab finishes: ${finishNames.blueprint} and ${finishNames.oxide}.`,
+    start: 'Make your homelab',
     see: (name: string) => `See what ${name} runs`,
     invalidTitle: 'This invite link doesn’t work',
     invalid: 'It may be mistyped or no longer in use. You can still sign up without it.',

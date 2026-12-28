@@ -2,7 +2,7 @@ import { safePath } from './safe-path';
 
 describe('safePath', () => {
   it.each([
-    '/my-rack',
+    '/my-homelab',
     '/',
     '/@mara',
     '/@mara?app=immich',
@@ -25,10 +25,10 @@ describe('safePath', () => {
     'evil.example',
     'javascript:alert(1)',
     'data:text/html,x',
-    ' /my-rack',
+    ' /my-homelab',
     '/\t/evil.example',
     '/\n//evil.example',
-    '/my-rack\u0000',
+    '/my-homelab\u0000',
     '/%2F%2Fevil.example',
     '/%2fevil.example',
     '/%5Cevil.example',
@@ -40,7 +40,7 @@ describe('safePath', () => {
     '/%2e%2e//evil.example',
     `/${'a'.repeat(200)}`,
   ])('refuses %j', (path) => {
-    expect(safePath(path)).toBe('/my-rack');
+    expect(safePath(path)).toBe('/my-homelab');
   });
 
   it('uses the fallback it is given', () => {

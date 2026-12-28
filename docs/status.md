@@ -5,11 +5,11 @@ Last updated 25 December 2026.
 ## Done
 
 - Every screen in section 5 of the brief, working against the mock, on phones and desktops, light and dark.
-- Changing a rack offline and sending the changes later, with a choice when the same rack was changed in two places.
+- Changing a homelab offline and sending the changes later, with a choice when the same homelab was changed in two places.
 - Compose import that reads the file on the device and keeps none of it.
 - Installing as an app, saved copies, and updates that wait for you.
 - The contract, a practice service with made-up people, and the OpenAPI file.
-- [The service itself](backend-handoff.md): accounts, passkeys, racks and everything else, kept in PostgreSQL. The same cases test it and the practice service, and the browser tests run on both.
+- [The service itself](backend-handoff.md): accounts, passkeys, homelabs and everything else, kept in PostgreSQL. The same cases test it and the practice service, and the browser tests run on both.
 - A release action that stores a tested image, and a [guide for TrueNAS](deploy-truenas.md).
 - Unit, component and browser tests. GitHub runs a short check of about 11 minutes on every push to `master`, and a release needs it. **Full check**, started by hand, adds every browser test in Chromium, Firefox and Safari's engine, Windows and Lighthouse, in about 90 minutes. The free minutes are shared with the owner's other repositories, so run all the Chromium tests on your own machine before pushing, and the full check before a big change.
 
@@ -26,11 +26,11 @@ Last updated 25 December 2026.
 ## Known and accepted
 
 - After a change of yours, saved pages are gone for a few seconds, and only the newest twelve are fetched again.
-- A note on a stopped app can only be reported through the rack it was in, not from the app's page.
+- A note on a stopped app can only be reported through the homelab it was in, not from the app's page.
 - The review queue can miss a report that arrives while it is open, until the next decision or a reload.
 - Undoing the removal of a want-to-try entry puts it back with today's date.
 - An app's page has no figure for the hardware it usually runs on.
-- A rack a moderator has hidden can't be shown again from the site, only with a [command](backend-handoff.md#commands).
+- A homelab a moderator has hidden can't be shown again from the site, only with a [command](backend-handoff.md#commands).
 - ESLint is held at version 9 and TypeScript at 6.0 by their plugins (decisions 4 and 5).
 
 ## Start here next time

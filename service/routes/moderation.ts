@@ -44,7 +44,7 @@ async function clearText(db: Db, person: Person, itemId: string | null, now: Dat
        select id from running union all select id from stopped`,
       [itemId, person.id],
     );
-    if (!cleared) throw taken('The app has left the rack, and its note went with it.');
+    if (!cleared) throw taken('The app has left the homelab, and its note went with it.');
   }
   await touch(db, person.id, now);
 }

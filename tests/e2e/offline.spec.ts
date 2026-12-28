@@ -100,7 +100,7 @@ test('the offline page knows you are signed in', async ({ page, context, own }) 
   await page.goto('/want-to-try');
   await expect(page).toHaveURL(/\/offline/);
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My homelab' }),
   ).toBeVisible();
 });
 
@@ -113,8 +113,8 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   const away = () => page.evaluate(() => localStorage.getItem('homelab:signed-out'));
   await openControlled(page, `${proxy.url}/help`);
   await signIn(page, 'mara');
-  await page.goto(`${proxy.url}/my-rack`);
-  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await page.goto(`${proxy.url}/my-homelab`);
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
   await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:account'))).toBe('mara');
 
@@ -129,14 +129,14 @@ test('the offline page is not taken as signing out, and a waiting edit is still 
   await expect(page).toHaveURL(/\/offline/);
   // The saved session answers, so the page has had its say about who is here.
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My rack' }),
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My homelab' }),
   ).toBeVisible();
   await page.waitForTimeout(1000);
   expect(await away()).toBeNull();
   expect(await savedPaths(page)).toEqual(
-    expect.arrayContaining(['private-pages /my-rack', 'private-data /v1/me/rack']),
+    expect.arrayContaining(['private-pages /my-homelab', 'private-data /v1/me/rack']),
   );
-  await page.goto(`${proxy.url}/my-rack`);
+  await page.goto(`${proxy.url}/my-homelab`);
   await expect(page.getByRole('button', { name: /Immich/ })).toBeVisible();
   await expect(page.getByText('1 change waiting to be sent')).toBeVisible();
 
@@ -199,7 +199,27 @@ test('your own rack is saved once you are signed in, before you open it', async 
   await signIn(page, 'mara');
   await page.reload();
   await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
-  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
+});
+
+test('the address your own pages had before leads to them, with and without a connection', async ({
+  page,
+  context,
+  own,
+}) => {
+  // The site itself, before there is a worker.
+  const moved = await page.request.get(`${own.url}/my-rack/add?from=link`, { maxRedirects: 0 });
+  expect(moved.status()).toBe(301);
+  expect(moved.headers().location).toBe('/my-homelab/add?from=link');
+
+  await openControlled(page, '/help');
+  await signIn(page, 'mara');
+  await page.reload();
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
+  await goOffline(context, own);
+  await page.goto('/my-rack');
+  await expect(page).toHaveURL('/my-homelab');
+  await expect(page.getByRole('heading', { level: 1, name: 'Your homelab' })).toBeVisible();
 });
 
 test('signing out clears everything kept about you', async ({ page }) => {
@@ -313,7 +333,7 @@ test('a late session reply does not bring back a signed-out session', async ({ p
   await openControlled(page, `${proxy.url}/help`);
   await signIn(page, 'mara');
   await page.reload();
-  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
   // Read first: the next session answer is the one that is held back.
   const { csrfToken } = await page.evaluate(
     async () => (await (await fetch('/v1/session')).json()) as { csrfToken: string },
@@ -336,7 +356,7 @@ test('no saved copy holds the token that guards changes', async ({ page }) => {
   await openControlled(page, '/help');
   await signIn(page, 'mara');
   await page.reload();
-  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-rack');
+  await expect.poll(() => savedPaths(page)).toContain('private-pages /my-homelab');
   await expect.poll(() => savedSession(page)).toContain('"handle":"mara"');
   await page.goto('/about');
   await expect.poll(() => savedPaths(page)).toContain('private-pages /about');
@@ -370,7 +390,7 @@ test('a rack made private leaves a visitor’s device', async ({ page, context, 
   await expect.poll(async () => (await savedPaths(page)).join()).not.toMatch(/mara/);
   await goOffline(context, own);
   await page.goto('/offline');
-  await expect(page.getByText('No racks are saved on this device yet.')).toBeVisible();
+  await expect(page.getByText('No homelabs are saved on this device yet.')).toBeVisible();
   await owner.context().close();
 });
 
@@ -425,12 +445,12 @@ test('saved pages come back after a change of yours, as they are after it', asyn
 }) => {
   await openControlled(page, '/help');
   await signIn(page, 'mara');
-  await page.goto('/my-rack/preview');
+  await page.goto('/my-homelab/preview');
   await page.goto('/@mara');
   await page.goto('/settings');
   await page.goto('/about');
   const pages = [
-    'private-pages /my-rack/preview',
+    'private-pages /my-homelab/preview',
     'private-rack-pages /@mara',
     'private-pages /settings',
     'private-pages /about',
@@ -441,7 +461,7 @@ test('saved pages come back after a change of yours, as they are after it', asyn
   expect(await savedPaths(page)).not.toContain('private-pages /about');
   await expect.poll(() => savedPaths(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(pages));
   await goOffline(context, own);
-  await page.goto('/my-rack/preview');
+  await page.goto('/my-homelab/preview');
   await expect(page.getByText('Written just now')).toBeVisible();
 });
 
@@ -491,7 +511,7 @@ for (const workers of ['allow', 'block'] as const) {
       if (workers === 'allow') await openControlled(page, '/help');
       else await page.goto('/help');
       await signIn(page, 'mara');
-      await page.goto('/my-rack');
+      await page.goto('/my-homelab');
       await expect(marasOwn(page).first()).toBeVisible();
       await page.goto('/settings');
       await expect(marasOwn(page).first()).toBeVisible();
@@ -504,7 +524,7 @@ for (const workers of ['allow', 'block'] as const) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(marasOwn(page)).toHaveCount(0);
       await page.goBack();
-      await expect(page).toHaveURL('/my-rack');
+      await expect(page).toHaveURL('/my-homelab');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(herRack(page)).toHaveCount(0);
       await context.close();
@@ -531,7 +551,7 @@ for (const next of [null, 'rowan']) {
     });
     await openControlled(page, '/help');
     await signIn(page, 'mara');
-    await page.goto('/my-rack');
+    await page.goto('/my-homelab');
     await expect(page.getByRole('button', { name: /Immich/ })).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('homelab:account'))).toBe('mara');
     await page.goto('/about');
@@ -549,7 +569,7 @@ for (const next of [null, 'rowan']) {
     // A page brought back alive fires no load event, so only the address is waited for.
     // In one step, and without waiting: a page brought back alive fires no load event.
     await page.evaluate((steps) => history.go(steps), next ? -1 : -2);
-    await expect(page).toHaveURL('/my-rack');
+    await expect(page).toHaveURL('/my-homelab');
     if (kept) {
       const cameBack = () => page.evaluate(() => sessionStorage.getItem('came-back-alive')).catch(() => null);
       await expect.poll(cameBack).toBe('yes');
@@ -579,7 +599,7 @@ for (const [name, path, answer, heading] of [
     await signIn(page, 'mara');
     await page.goto(path);
     await expect(title(page)).toHaveText(heading);
-    await nav(page, 'My rack').click();
+    await nav(page, 'My homelab').click();
     await expect.poll(() => savedPaths(page)).toContain('private-data /v1/me/rack');
     await expect.poll(() => savedPaths(page)).toContain(`private-data ${answer}`);
     await goOffline(context, own);
@@ -590,7 +610,7 @@ for (const [name, path, answer, heading] of [
   test(`${path} reached only by its link loads again with no connection`, async ({ page, context, own }) => {
     await openControlled(page, '/help');
     await signIn(page, 'mara');
-    await page.goto('/my-rack');
+    await page.goto('/my-homelab');
     await nav(page, name).click();
     await expect(page).toHaveURL(path);
     await expect(title(page)).toHaveText(heading);
@@ -609,7 +629,7 @@ test('a rack reached through Explore loads again with no connection, and goes on
 }) => {
   await openControlled(page, '/help');
   await signIn(page, 'rowan');
-  await page.goto('/my-rack');
+  await page.goto('/my-homelab');
   await nav(page, 'Explore').click();
   await page.getByRole('link', { name: 'Greta', exact: true }).first().click();
   await expect(title(page)).toHaveText('Greta');

@@ -17,7 +17,7 @@ const note = (visibility: 'public' | 'link') => (
 it('says the rack is still public until the change is sent, and only then that it is done', async () => {
   const user = userEvent.setup();
   const { rerender } = render(note('public'));
-  await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+  await user.click(screen.getByRole('button', { name: 'Make my homelab link-only' }));
   vi.mocked(useUnsentVisibility).mockReturnValue({
     told: false,
     was: 'public',
@@ -36,7 +36,7 @@ it('says the rack is still public until the change is sent, and only then that i
     kept: false,
   });
   rerender(note('link'));
-  const said = screen.getByText(/Your rack stays public until it is/);
+  const said = screen.getByText(/Your homelab stays public until it is/);
   expect(said).toHaveTextContent('Keep this page open until then.');
   expect(said).toHaveFocus();
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible();

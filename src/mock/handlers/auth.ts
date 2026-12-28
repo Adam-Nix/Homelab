@@ -93,7 +93,7 @@ export const authRoutes = [
     const person = isOwn ? me : createAccount({ ...signUp, inviteCode: body.inviteCode }, null);
     person.passkeyIds.push(credentialId);
     passkeys.set(credentialId, person.handle);
-    return signIn(request, header, person, '/my-rack', !isOwn, credentialId);
+    return signIn(request, header, person, '/my-homelab', !isOwn, credentialId);
   }),
 
   on('passkeySignInOptions', visitor, ({ request }) => {
@@ -116,7 +116,7 @@ export const authRoutes = [
     const { credentialId } = checkCredential(request, 'webauthn.get', body);
     const person = store().people.get(store().passkeys.get(credentialId) ?? '');
     if (!person) throw signInRequired();
-    return signIn(request, header, person, '/my-rack', false, credentialId);
+    return signIn(request, header, person, '/my-homelab', false, credentialId);
   }),
 
   on('sendEmailLink', visitor, ({ body, status }) => {

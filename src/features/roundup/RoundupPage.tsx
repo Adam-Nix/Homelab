@@ -21,6 +21,13 @@ export function RoundupPage() {
   const roundup = result.data;
   const { similarSetups, added, leaving } = roundup;
   const mine = new Set(rack.data.items.map((item) => item.app.id));
+  const counted = similarSetups.status === 'ok';
+  const people = (
+    <div className={styles.column}>
+      <People changed={roundup.people} followed={following.data.people} muted={hidden.data.muted} />
+      <FollowedApps apps={roundup.followedApps} mine={mine} />
+    </div>
+  );
 
   return (
     <div className={styles.page}>
@@ -34,8 +41,10 @@ export function RoundupPage() {
       </header>
       <SavedCopy savedAt={result.savedAt} />
       <div className={styles.columns}>
+        {/* While there are too few homelabs to count, the people you follow are the page. */}
+        {!counted && people}
         <div className={styles.column}>
-          {similarSetups.status === 'ok' && (
+          {counted && (
             <section className={styles.plate} aria-labelledby="similar">
               <h2 id="similar" className="visuallyHidden">
                 {messages.similar.title}
@@ -46,16 +55,11 @@ export function RoundupPage() {
               <p className={styles.how}>{messages.similar.how}</p>
             </section>
           )}
-          {similarSetups.status !== 'ok' && <NotCounted roundup={roundup} mine={mine} />}
           {added.status === 'ok' && <Trend words={messages.added} trend={added} mine={mine} />}
           {leaving.status === 'ok' && <Trend words={messages.leaving} trend={leaving} mine={mine} />}
-          {/* With figures to read, what is missing can wait until after them. */}
-          {similarSetups.status === 'ok' && <NotCounted roundup={roundup} mine={mine} />}
+          <NotCounted roundup={roundup} mine={mine} />
         </div>
-        <div className={styles.column}>
-          <People changed={roundup.people} followed={following.data.people} muted={hidden.data.muted} />
-          <FollowedApps apps={roundup.followedApps} mine={mine} />
-        </div>
+        {counted && people}
       </div>
       <p className={styles.end}>
         {messages.end} <Time iso={shift(roundup.weekEnd, week)} />.
@@ -74,16 +78,12 @@ function NotCounted({ roundup, mine }: { roundup: Roundup; mine: Set<string> }) 
   const minimum = similarSetups.status === 'ok' ? short[0]?.minimum : similarSetups.minimum;
   if (minimum === undefined) return null;
   const noneSimilar = similarSetups.status !== 'ok';
+  const empty = noneSimilar && mine.size === 0;
   return (
     <section className={styles.short}>
       <h2>{text.title}</h2>
-      <p>{text.rule(minimum)}</p>
-      {noneSimilar && (
-        <>
-          <p>{text.similar}</p>
-          <p>{mine.size === 0 ? text.emptyRack : text.fewApps}</p>
-        </>
-      )}
+      <p>{noneSimilar ? text.later(minimum) : text.rule(minimum)}</p>
+      {empty && <p>{text.emptyRack}</p>}
       {short.length > 0 && (
         <p>
           {text.apps(
@@ -92,8 +92,8 @@ function NotCounted({ roundup, mine }: { roundup: Roundup; mine: Set<string> }) 
           )}
         </p>
       )}
-      {noneSimilar && (
-        <ButtonLink to="/my-rack/add" icon="add">
+      {empty && (
+        <ButtonLink to="/my-homelab/add" icon="add">
           {text.add}
         </ButtonLink>
       )}

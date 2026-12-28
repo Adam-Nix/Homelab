@@ -30,13 +30,13 @@ it('says, before and after saving, what switching to public would show', async (
     return Promise.resolve({ status: 'saved' });
   });
   renderScreen(<VisibilitySection />);
-  expect(screen.queryByText(/Your rack is public/)).toBeNull();
+  expect(screen.queryByText(/Your homelab is public/)).toBeNull();
 
   await user.click(screen.getByRole('radio', { name: /^Public/ }));
   expect(screen.getByText('Tailscale:')).toBeVisible();
   expect(screen.getByText(/how you reach your server from outside/)).toBeVisible();
 
-  await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+  await user.click(screen.getByRole('button', { name: 'Make my homelab link-only' }));
   expect(edit).toHaveBeenCalledWith({ kind: 'rack', input: { visibility: 'link' } });
   expect(screen.getByRole('radio', { name: /^Only people with the link/ })).toBeChecked();
 });
@@ -80,7 +80,7 @@ it('asks for a choice, and does not say it will be sent, when another device cha
   expect(screen.getByRole('alert')).toHaveTextContent('Not sent');
   expect(screen.getByRole('link', { name: 'Choose which version to keep' })).toHaveAttribute(
     'href',
-    '/my-rack',
+    '/my-homelab',
   );
   expect(screen.queryByText(/others still see the old setting/)).toBeNull();
 });

@@ -57,10 +57,10 @@ describe('notifications', () => {
     ]);
     await screen.findByRole('list', { name: 'Notifications, newest first' });
     expect(sentences().map((line) => line?.trim())).toEqual([
-      'Tomek copied Immich from your rack',
-      'Tomek and Mara copied Immich from your rack',
-      'Tomek and 2 others copied Immich from your rack',
-      'Tomek and 6 others copied Immich from your rack',
+      'Tomek copied Immich from your homelab',
+      'Tomek and Mara copied Immich from your homelab',
+      'Tomek and 2 others copied Immich from your homelab',
+      'Tomek and 6 others copied Immich from your homelab',
     ]);
     expect(screen.getAllByRole('link', { name: 'Ada' })).toHaveLength(2);
   });

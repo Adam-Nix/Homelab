@@ -52,7 +52,7 @@ describe('signing up', () => {
     });
     localStorage.setItem('draft-rack', JSON.stringify({ items: [app('a'), app('b')], finish: 'charcoal' }));
     open();
-    expect(await screen.findByText('The 2 apps in your practice rack come with you.')).toBeVisible();
+    expect(await screen.findByText('The 2 apps in your practice homelab come with you.')).toBeVisible();
     localStorage.clear();
   });
 

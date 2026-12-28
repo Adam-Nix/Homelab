@@ -6,10 +6,10 @@
 const rack = ['/v1/me/rack'];
 
 export const signedIn: Partial<Record<string, readonly string[]>> = {
-  '/my-rack': rack,
-  '/my-rack/add': rack,
-  '/my-rack/import': rack,
-  '/my-rack/preview': rack,
+  '/my-homelab': rack,
+  '/my-homelab/add': rack,
+  '/my-homelab/import': rack,
+  '/my-homelab/preview': rack,
   '/want-to-try': ['/v1/me/wants'],
   '/roundup': ['/v1/me/roundup', '/v1/me/following', '/v1/me/rack', '/v1/me/hidden'],
   '/notifications': ['/v1/me/notifications'],

@@ -32,7 +32,7 @@ export function sameOriginPath(value: unknown, origin: string): string | null {
  * companies' servers, so it carries no names and nothing anyone wrote.
  */
 const notices: Record<NotificationKind, string> = {
-  copied: 'Someone copied an app from your rack.',
+  copied: 'Someone copied an app from your homelab.',
   followed: 'Someone followed you.',
   'invite-used': 'Someone joined with your invite.',
 };

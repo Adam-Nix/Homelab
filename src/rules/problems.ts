@@ -72,7 +72,7 @@ export const rackChanged = () =>
   new ServiceProblem(
     412,
     problemTypes.rackChanged,
-    'Your rack changed somewhere else. Here is a fresh start.',
+    'Your homelab changed somewhere else. Here is a fresh start.',
   );
 export const matchRequired = () =>
   new ServiceProblem(428, '/problems/match-required', 'We need to know which version you were editing.');

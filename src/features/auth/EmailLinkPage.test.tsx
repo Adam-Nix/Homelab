@@ -35,7 +35,10 @@ describe('finishing with an email link', () => {
     expect(
       await screen.findByRole('button', { name: 'Sign in, even if it deletes 2 unsent changes' }),
     ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Stay signed in as Mara' })).toHaveAttribute('href', '/my-rack');
+    expect(screen.getByRole('link', { name: 'Stay signed in as Mara' })).toHaveAttribute(
+      'href',
+      '/my-homelab',
+    );
   });
 
   it('says what would be deleted after a session has run out too', async () => {

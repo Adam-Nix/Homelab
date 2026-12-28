@@ -72,7 +72,7 @@ export const rackRoutes = [
     const suggest = (apps: typeof inA) =>
       [...apps].sort((x, y) => (popular.get(y.id) ?? 0) - (popular.get(x.id) ?? 0)).slice(0, 5);
     const [first, second] = await summaries(db, [a, b], me);
-    if (!first || !second) throw new Error('A rack that was just found is not there.');
+    if (!first || !second) throw new Error('A homelab that was just found is not there.');
     return {
       a: first,
       b: second,

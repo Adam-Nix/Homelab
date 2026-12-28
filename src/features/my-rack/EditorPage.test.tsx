@@ -49,7 +49,7 @@ function Offline({ state, register }: { state: MyRackState; register: (send: () 
 }
 
 describe('a rack that a moderator has hidden', () => {
-  const notice = /A moderator has hidden your rack. Only you can see it./;
+  const notice = /A moderator has hidden your homelab. Only you can see it./;
 
   it('says so to its owner', async () => {
     open({ start: { ...rack, hidden: true } });
@@ -207,7 +207,7 @@ describe('the rack editor', () => {
 
   it('offers adding and importing once on an empty rack, without a second picture of one', () => {
     open({ start: { ...rack, items: [] } });
-    expect(screen.getByRole('heading', { name: 'Nothing in your rack yet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nothing in your homelab yet' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Add an app' })).toHaveLength(1);
     expect(screen.getAllByRole('link', { name: 'Import from Compose' })).toHaveLength(1);
   });
@@ -241,7 +241,7 @@ describe('the rack editor', () => {
       { start },
     );
     await user.click(button('Put it back: Alpha'));
-    expect(await screen.findByText('Alpha is back in your rack.')).toBeInTheDocument();
+    expect(await screen.findByText('Alpha is back in your homelab.')).toBeInTheDocument();
   });
 
   it('follows the reason form and the forget question with focus, and back again', async () => {
@@ -268,9 +268,9 @@ describe('the rack editor', () => {
     const guarded = item('Vault');
     guarded.app.caution = 'password-manager';
     const { user } = open({ start: { ...rack, visibility: 'private', items: [guarded] } });
-    expect(screen.queryByRole('button', { name: 'Make my rack link-only' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make my homelab link-only' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /Public/ }));
-    expect(button('Make my rack link-only')).toBeInTheDocument();
+    expect(button('Make my homelab link-only')).toBeInTheDocument();
   });
 
   it('puts focus on the first field with a mistake', async () => {
@@ -299,10 +299,10 @@ describe('the rack editor', () => {
     await user.click(button('Bravo, media, 2 of 3'));
     await user.click(button('Take Bravo out'));
     await user.click(button('Undo'));
-    expect(await screen.findByText('Bravo is back in your rack.')).toBeInTheDocument();
+    expect(await screen.findByText('Bravo is back in your homelab.')).toBeInTheDocument();
     await user.click(button('Remove Proxmox'));
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
-    expect(await screen.findByText('Proxmox is back in your rack')).toBeInTheDocument();
+    expect(await screen.findByText('Proxmox is back in your homelab')).toBeInTheDocument();
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 });

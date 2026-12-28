@@ -16,7 +16,7 @@ async function signUp(page: Page) {
   await page.getByRole('button', { name: 'Email me a link' }).click();
   await openSentLink(page, `${handle}@example.test`);
   await page.getByRole('button', { name: 'Finish signing in' }).click();
-  await expect(heading(page, 'Set up your rack')).toBeVisible();
+  await expect(heading(page, 'Set up your homelab')).toBeVisible();
   return handle;
 }
 
@@ -54,7 +54,7 @@ test.describe('a slow connection', () => {
     await expect(apps.locator('[aria-busy]')).toHaveCount(0, { timeout: 20_000 });
     await page.reload();
     await expect(apps.locator('[aria-pressed="true"]')).toHaveText(chosen.map((name) => new RegExp(name)));
-    await expect(page.getByText('3 apps in your rack.')).toBeVisible();
+    await expect(page.getByText('3 apps in your homelab.')).toBeVisible();
   });
 });
 
@@ -94,7 +94,7 @@ test('a passkey sign-up from a rack is offered the way back too', async ({ page,
   await page.getByRole('textbox', { name: 'Display name' }).fill('New Person');
   await page.getByRole('textbox', { name: 'Handle' }).fill(handle);
   await page.getByRole('button', { name: 'Sign up with a passkey' }).click();
-  await expect(heading(page, 'Set up your rack')).toBeVisible();
+  await expect(heading(page, 'Set up your homelab')).toBeVisible();
   for (const step of [/^(Carry on|Skip this step)$/, /^Skip this step$/, /^Skip this step$/]) {
     await page.getByRole('button', { name: step }).click();
   }

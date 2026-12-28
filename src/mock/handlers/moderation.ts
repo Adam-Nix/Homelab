@@ -93,7 +93,7 @@ export const moderationRoutes = [
       const item = reportedItem(person, report.itemId);
       if (item) item.clear();
       else if (report.itemId === null) person.bio = '';
-      else throw taken('The app has left the rack, and its note went with it.');
+      else throw taken('The app has left the homelab, and its note went with it.');
       touch(person);
     }
     if (body.action === 'hide-rack') {

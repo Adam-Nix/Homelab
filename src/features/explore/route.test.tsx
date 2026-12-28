@@ -41,7 +41,7 @@ describe('pages without script', () => {
       </QueryClientProvider>,
     );
     expect(html).toContain('href="/explore?size=small&amp;cursor=abc"');
-    expect(html).toContain('Back to the first racks');
+    expect(html).toContain('Back to the first homelabs');
   });
 
   it('reads the cursor from the address, and asks search engines to skip those pages', () => {

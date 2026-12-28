@@ -96,14 +96,14 @@ describe('PublicCaution', () => {
     const { rerender } = render(<PublicCaution apps={apps} visibility="link" onLinkOnly={vi.fn()} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     rerender(<PublicCaution apps={apps} visibility="public" onLinkOnly={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Make my rack link-only' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make my homelab link-only' })).toBeInTheDocument();
   });
 
   it('moves focus to the confirmation once the rack is link-only', async () => {
     const user = userEvent.setup();
     const onLinkOnly = vi.fn();
     const { rerender } = render(<PublicCaution apps={apps} visibility="public" onLinkOnly={onLinkOnly} />);
-    await user.click(screen.getByRole('button', { name: 'Make my rack link-only' }));
+    await user.click(screen.getByRole('button', { name: 'Make my homelab link-only' }));
     expect(onLinkOnly).toHaveBeenCalled();
     rerender(<PublicCaution apps={apps} visibility="link" onLinkOnly={onLinkOnly} />);
     expect(screen.getByText(/now only for people with your private link/)).toHaveFocus();
@@ -117,7 +117,7 @@ describe('PublicCaution', () => {
     expect(region).toBeEmptyDOMElement();
     rerender(<PublicCaution apps={apps} visibility="public" onLinkOnly={vi.fn()} />);
     expect(container.querySelector('[aria-live="polite"]')).toBe(region);
-    expect(region).toHaveTextContent(/^Vaultwarden: Your rack is public/);
+    expect(region).toHaveTextContent(/^Vaultwarden: Your homelab is public/);
     expect(region).not.toHaveTextContent('Jellyfin');
   });
 });

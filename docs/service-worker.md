@@ -46,8 +46,9 @@ Never kept: errors, redirects, `no-store` answers, anything that is not a GET, `
 `/v1/me/export`, `/v1/mock`, `/v1/auth`, `/v1/push`, the pages `/auth/email`, `/join/…` and `/moderation`, and any
 address with a `token` or `key` parameter. `/og` and `/badge` are not touched.
 
-The worker also fetches on its own: your rack and `/my-rack` once you are signed in, and the data behind
-a rack page it has just saved. A successful change to your rack replaces the saved `/v1/me/rack`.
+The worker also fetches on its own: your rack and `/my-homelab` once you are signed in, and the data behind
+a rack page it has just saved. It sends the old address `/my-rack` on to `/my-homelab` itself, as an app installed
+before the move opens there, also with no connection. A successful change to your rack replaces the saved `/v1/me/rack`.
 
 A page opened at its address arrives as HTML only, and one reached by a link as data only. So two
 seconds after a page is shown, when the browser is idle, the page asks the worker to keep whichever
