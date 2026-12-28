@@ -1,4 +1,27 @@
 @layer components {
+  /* One machine of several. Here and not in a file of its own, which would arrive after the page. */
+  .machine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+
+  .machine + .machine {
+    margin-block-start: var(--s4);
+  }
+
+  .machine h2 {
+    font-size: var(--text-l);
+    overflow-wrap: anywhere;
+  }
+
+  .machine small {
+    color: var(--ink-quiet);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+  }
+
   .rack {
     --rail: 1.75rem;
     --gap: 3px;

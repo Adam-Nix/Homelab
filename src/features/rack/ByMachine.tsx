@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import { apps } from '~/messages/plural';
-import styles from './ByMachine.module.css';
+import styles from './Rack.module.css';
 import { Rack, type RackProps } from './Rack';
 import { type MachineGroup, byMachine } from './by-machine';
 
