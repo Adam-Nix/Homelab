@@ -1,6 +1,6 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem, MyRack, RackItem, StoppedItem } from '~/api/contract/racks';
-import { describeHardware } from './apply-edit';
+import { describeHardware, machineOf } from '~/rules/machines';
 import { appKey, fold } from './identity';
 import type { RackEdit } from './rack-edit';
 
@@ -9,11 +9,14 @@ const byId = <T extends { id: string }>(list: T[]) => new Map(list.map((one) => 
 const sameStopped = (a: StoppedItem, b: StoppedItem) =>
   a.reason === b.reason && a.note === b.note && a.movedTo?.id === b.movedTo?.id;
 
-function itemChanges(base: RackItem[], theirs: RackItem[], touched: Set<string>) {
+function itemChanges(baseRack: MyRack, theirRack: MyRack, touched: Set<string>) {
+  const [base, theirs] = [baseRack.items, theirRack.items];
   const before = byId(base);
   const after = byId(theirs);
   for (const item of [...base, ...theirs]) {
     const [was, is] = [before.get(item.id), after.get(item.id)];
+    if (!was || !is || machineOf(baseRack.hardware, was) !== machineOf(theirRack.hardware, is))
+      touched.add(`place:${item.id}`);
     if (was?.note === is?.note) continue;
     touched.add(`item:${item.id}`);
     if (!was || !is) touched.add(`app:${appKey(item.app)}`).add('members');
@@ -26,7 +29,7 @@ function itemChanges(base: RackItem[], theirs: RackItem[], touched: Set<string>)
 /** What is different between the copy the edits were made on and the service's copy now. */
 function changedSince(base: MyRack, theirs: MyRack): Set<string> {
   const touched = new Set<string>();
-  itemChanges(base.items, theirs.items, touched);
+  itemChanges(base, theirs, touched);
   const [before, after] = [byId(base.stopped), byId(theirs.stopped)];
   for (const one of [...base.stopped, ...theirs.stopped]) {
     const [was, is] = [before.get(one.id), after.get(one.id)];
@@ -35,6 +38,8 @@ function changedSince(base: MyRack, theirs: MyRack): Set<string> {
   if (base.visibility !== theirs.visibility) touched.add('visibility');
   if (base.finish !== theirs.finish) touched.add('finish');
   if (describeHardware(base.hardware) !== describeHardware(theirs.hardware)) touched.add('hardware');
+  const machines = byId(theirs.hardware);
+  for (const { id } of base.hardware) if (!machines.has(id)) touched.add(`host:${id}`);
   return touched;
 }
 
@@ -53,6 +58,8 @@ function touchedBy(edit: RackEdit): string[] {
       return [`stopped:${edit.stoppedId}`];
     case 'reorder':
       return ['order', 'members'];
+    case 'place':
+      return edit.places.flatMap(({ itemId, hostId }) => [`place:${itemId}`, `host:${hostId ?? ''}`]);
     case 'rack':
       return Object.keys(edit.input);
   }
@@ -68,7 +75,7 @@ export function alike(a: MyRack, b: MyRack): boolean {
       rack.visibility,
       rack.finish,
       describeHardware(rack.hardware),
-      rack.items.map((one) => [one.id, one.note]),
+      rack.items.map((one) => [one.id, one.note, machineOf(rack.hardware, one)]),
       rack.stopped.map((one) => [one.id, one.reason, one.note, one.movedTo?.id ?? null]).sort(),
     ]);
   return said(a) === said(b);
@@ -143,6 +150,10 @@ export function alreadyDone(rack: MyRack, edit: RackEdit, base: MyRack = rack): 
     }
     case 'reorder':
       return rack.items.map((item) => item.id).join() === edit.itemIds.join();
+    case 'place':
+      return edit.places.every(({ itemId, hostId }) =>
+        rack.items.some((item) => item.id === itemId && machineOf(rack.hardware, item) === hostId),
+      );
     case 'rack': {
       const { visibility, finish, hardware } = edit.input;
       return (

@@ -25,6 +25,13 @@ export const help: Page = {
       ],
     },
     {
+      title: 'More than one machine',
+      blocks: [
+        'On your homelab page, press Add another machine. Then tick the apps that run on it. Each machine gets a rack of its own.',
+        'To move one app, open it and change Runs on.',
+      ],
+    },
+    {
       title: 'Adding apps',
       blocks: [
         'Search the catalogue, or type in an app that isn’t listed. You can also paste a Docker Compose file. It is read in your browser and only the image names are used. You tick what to add.',
@@ -108,7 +115,7 @@ export const privacy: Page = {
             'Your handle, display name and bio.',
             'Your email address, if you sign in by email link.',
             'The public half of your passkeys, if you use them. The private half never leaves your device.',
-            'Your homelab, hardware summary, notes, the apps you stopped using and why.',
+            'Your homelab, hardware summary, what you call your machines, notes, the apps you stopped using and why.',
             'What you follow, your want-to-try list, who you have blocked or muted, and your notifications.',
             'Your invitation code and how many people joined with it.',
             'If you turn on push notifications, the address your browser gives us to send them to.',

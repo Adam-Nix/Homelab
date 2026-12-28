@@ -54,6 +54,7 @@ export function buildSeed(now: number): State {
         note: entry.note ?? '',
         addedAt: ago(entry.addedDaysAgo ?? between(8, Math.max(9, seed.joinedDaysAgo))),
         creditedTo: entry.creditedTo ?? null,
+        hostId: null,
       };
     });
     const stopped = seed.stopped
@@ -74,6 +75,7 @@ export function buildSeed(now: number): State {
               note: '',
               addedAt: ago(entry.daysAgo + 100),
               creditedTo: null,
+              hostId: null,
             },
           },
         };
@@ -112,6 +114,15 @@ export function buildSeed(now: number): State {
       invite: { code: code(random, 8), joined: 0 },
       invitedBy: null,
     });
+  }
+
+  for (const { handle, apps } of people) {
+    const rack = records.get(handle)?.rack;
+    for (const [index, item] of rack?.items.entries() ?? []) {
+      const written = apps[index];
+      if (typeof written !== 'object' || written.on === undefined) continue;
+      item.hostId = rack?.hardware[written.on]?.id ?? null;
+    }
   }
 
   // The finishes that need an invitation are explained by one from the moderator.

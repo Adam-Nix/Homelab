@@ -67,6 +67,7 @@ export async function loadSample(pool: Pool, now = Date.now()): Promise<void> {
           note: item.note,
           credited_to: item.creditedTo && idOf(item.creditedTo),
           added_at: item.addedAt,
+          host_id: item.hostId ?? null,
         })),
       ),
     );
@@ -86,6 +87,7 @@ export async function loadSample(pool: Pool, now = Date.now()): Promise<void> {
           old_index: stopped.was.index,
           old_note: stopped.was.item.note,
           old_added_at: stopped.was.item.addedAt,
+          old_host_id: stopped.was.item.hostId ?? null,
         })),
       ),
     );

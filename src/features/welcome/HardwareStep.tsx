@@ -1,5 +1,5 @@
 import { type SubmitEvent, useState } from 'react';
-import { type HardwareKind, type HostSystem, type MyRack } from '~/api/contract/racks';
+import { type HardwareInput, type HardwareKind, type HostSystem, type MyRack } from '~/api/contract/racks';
 import { SelectField, TextField } from '~/components/Field';
 import { useHydrated } from '~/components/hydration';
 import { hardwareNames, systemNames } from '~/messages/vocabulary';
@@ -12,14 +12,7 @@ const text = messages.hardware;
 interface HardwareStepProps {
   rack: MyRack;
   formId: string;
-  onSave: (
-    hardware: {
-      kind: HardwareKind;
-      system: HostSystem;
-      memoryGb: number | null;
-      storageTb: number | null;
-    }[],
-  ) => void;
+  onSave: (hardware: HardwareInput[]) => void;
 }
 
 interface Fields {
@@ -55,8 +48,7 @@ export function HardwareStep({ rack, formId, onSave }: HardwareStepProps) {
       if (field instanceof HTMLElement) field.focus();
     }
     if (memoryGb === undefined || storageTb === undefined) return;
-    const rest = others.map(({ id: _, ...one }) => one);
-    onSave([{ kind, system, memoryGb, storageTb }, ...rest]);
+    onSave([{ ...first, kind, system, memoryGb, storageTb }, ...others]);
   }
 
   return (

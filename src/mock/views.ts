@@ -47,6 +47,7 @@ const itemView = (item: ItemRecord, viewer: PersonRecord | null): RackItem => ({
   note: item.note,
   addedAt: item.addedAt,
   creditedTo: creditFor(item.creditedTo, viewer),
+  hostId: item.hostId,
 });
 
 const stoppedView = (stopped: StoppedRecord): StoppedItem => ({

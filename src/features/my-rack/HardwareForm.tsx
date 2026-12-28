@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { HardwareKind, HostSystem, type HardwareInput } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { SelectField, TextField } from '~/components/Field';
+import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
 import { focusError } from '~/features/privacy-check/focus';
+import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { hardwareNames, systemNames } from '~/messages/vocabulary';
 import { readAmount } from './hardware-input';
 import styles from './panels.module.css';
@@ -13,7 +15,7 @@ const text = messages.hardware;
 interface HardwareFormProps {
   initial?: HardwareInput;
   busy: boolean;
-  onSave: (hardware: HardwareInput) => void;
+  onSave: (hardware: HardwareInput, accept?: true) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -22,6 +24,7 @@ interface Fields {
   system: HostSystem;
   memory: string;
   storage: string;
+  name: string;
 }
 
 export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormProps) {
@@ -32,11 +35,19 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
     system = initial?.system ?? 'debian',
     memory = initial?.memoryGb?.toString() ?? '',
     storage = initial?.storageTb?.toString() ?? '',
+    name = initial?.name ?? '',
   } = picked;
   const set = (next: Partial<Fields>) => setPicked((now) => ({ ...now, ...next }));
   const [tried, setTried] = useState(false);
   const memoryGb = readAmount(memory, 4096, 1, true);
   const storageTb = readAmount(storage, 10000, 0, false);
+  const privacy = usePrivacyCheck(name);
+  const fine = memoryGb !== undefined && storageTb !== undefined;
+  const send = async (accept: true | undefined) => {
+    if (!fine) return;
+    const called = name.trim();
+    await onSave({ kind, system, memoryGb, storageTb, ...(called && { name: called }) }, accept);
+  };
 
   return (
     <form
@@ -45,9 +56,9 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (memoryGb !== undefined && storageTb !== undefined) {
-          onSave({ kind, system, memoryGb, storageTb });
-        } else focusError(event.currentTarget);
+        const { currentTarget } = event;
+        if (fine) void privacy.save(send).then((saved) => saved || focusError(currentTarget));
+        else focusError(currentTarget);
       }}
     >
       <SelectField
@@ -80,6 +91,15 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         ))}
       </SelectField>
       <TextField
+        label={text.name}
+        hint={privacy.hint ?? text.nameHint}
+        value={name}
+        maxLength={40}
+        autoComplete="off"
+        onChange={(event) => set({ name: event.target.value })}
+        error={privacy.error}
+      />
+      <TextField
         label={text.memory}
         value={memory}
         inputMode="numeric"
@@ -97,6 +117,7 @@ export function HardwareForm({ initial, busy, onSave, onCancel }: HardwareFormPr
         <Button type="submit" look="main" busy={busy}>
           {text.save}
         </Button>
+        <SaveAnyway privacy={privacy} send={send} busy={busy} />
         <Button onClick={onCancel}>{text.cancel}</Button>
       </div>
     </form>

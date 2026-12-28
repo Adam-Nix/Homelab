@@ -29,6 +29,8 @@ export type SyncEnd =
 function send(api: ApiClient, { edit, key }: QueuedEdit, server: ServerCopy) {
   const ifMatch = server.etag;
   const once = { idempotencyKey: key };
+  // An app whose adding was refused must not sink what was said about the others.
+  const known = (id: string) => !id.startsWith('local-') || server.rack.items.some((item) => item.id === id);
   switch (edit.kind) {
     case 'add':
       return api.addItem({ body: edit.input, ifMatch }, once);
@@ -46,13 +48,10 @@ function send(api: ApiClient, { edit, key }: QueuedEdit, server: ServerCopy) {
       return api.editStopped({ params: { id: edit.stoppedId }, body: edit.input, ifMatch });
     case 'forget':
       return api.deleteStopped({ params: { id: edit.stoppedId }, ifMatch });
-    case 'reorder': {
-      // An app whose adding was refused must not sink the whole new order.
-      const itemIds = edit.itemIds.filter(
-        (id) => !id.startsWith('local-') || server.rack.items.some((item) => item.id === id),
-      );
-      return api.reorderItems({ body: { itemIds }, ifMatch });
-    }
+    case 'reorder':
+      return api.reorderItems({ body: { itemIds: edit.itemIds.filter(known) }, ifMatch });
+    case 'place':
+      return api.placeItems({ body: { places: edit.places.filter((one) => known(one.itemId)) }, ifMatch });
     case 'rack':
       return api.editRack({ body: edit.input, ifMatch });
   }

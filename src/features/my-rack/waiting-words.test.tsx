@@ -59,7 +59,7 @@ describe('a change that only waits', () => {
     const { user } = show(
       (state) => (
         <ToastProvider>
-          <HardwarePanel state={{ ...state, edit: waits }} />
+          <HardwarePanel state={{ ...state, edit: waits }} open={null} onOpen={() => undefined} />
         </ToastProvider>
       ),
       { start: { ...rack, hardware: [host] } },

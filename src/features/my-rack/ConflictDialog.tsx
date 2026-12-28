@@ -8,6 +8,7 @@ import { Bone, Skeleton } from '~/components/Skeleton';
 import { categoryNames, finishNames, reasonNames, visibilityNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
 import styles from './ConflictDialog.module.css';
+import { machineLabels } from '~/messages/machines';
 import { describeHardware } from './describe-hardware';
 import { messages } from './messages';
 
@@ -100,6 +101,7 @@ const about = ({ slug, category, summary }: MyRack['items'][number]['app']) =>
 
 /** Everything a change can touch, so that two versions only look alike when they are. */
 function Version({ title, rack }: { title: string; rack: MyRack }) {
+  const labels = machineLabels(rack.hardware);
   return (
     <section className={styles.version}>
       <h3>{title}</h3>
@@ -113,6 +115,7 @@ function Version({ title, rack }: { title: string; rack: MyRack }) {
               <strong>{item.app.name}</strong>
               {about(item.app) && <span>{about(item.app)}</span>}
               {item.note && <span>{item.note}</span>}
+              {item.hostId && labels.has(item.hostId) && <span>{labels.get(item.hostId)}</span>}
             </li>
           ))}
         </ol>

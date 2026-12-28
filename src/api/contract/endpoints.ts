@@ -144,6 +144,13 @@ export const endpoints = {
     response: racks.MyRack,
     ifMatch: true,
   },
+  placeItems: {
+    method: 'PATCH',
+    path: '/me/rack/places',
+    body: racks.PlaceItems,
+    response: racks.MyRack,
+    ifMatch: true,
+  },
   editStopped: {
     method: 'PATCH',
     path: '/me/rack/stopped/:id',

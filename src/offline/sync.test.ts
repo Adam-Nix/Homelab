@@ -173,6 +173,41 @@ describe('sending edits', () => {
     expect((await server()).items[0]?.note).toBe('Later');
   });
 
+  it('puts an app on a machine when both were added offline', async () => {
+    const { store, loaded } = await open();
+    net.down = true;
+    const machine = { kind: 'raspberry-pi', system: 'debian', memoryGb: null, storageTb: null } as const;
+    const added = await store.submit(add('immich'), loaded);
+    const hardware = [{ ...machine, id: 'hw_pi', name: 'Attic Pi' }];
+    await store.submit({ kind: 'rack', input: { hardware } }, loaded);
+    const places = [{ itemId: idOf(added.rack, 'Immich'), hostId: 'hw_pi' }];
+    await store.submit({ kind: 'place', places }, loaded);
+    // Someone writing a note elsewhere meanwhile is no reason to ask.
+    await theyWrite('Jellyfin', 'Theirs');
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict).toBeNull();
+    expect((await record()).edits).toEqual([]);
+    const now = await server();
+    expect(now.hardware).toEqual(hardware);
+    expect(now.items.map((item) => item.hostId)).toEqual(['hw_pi', null, null]);
+  });
+
+  it('asks when an app was put on another machine elsewhere', async () => {
+    const machine = { kind: 'nas', system: 'debian', memoryGb: null, storageTb: null } as const;
+    const hardware = ['hw_a', 'hw_b'].map((id) => ({ ...machine, id }));
+    await me.api.editRack({ body: { hardware }, ifMatch: await me.etag() });
+    const { store, loaded } = await open();
+    const itemId = idOf(loaded.data, 'Jellyfin');
+    const on = (hostId: string) => [{ itemId, hostId }];
+    net.down = true;
+    await store.submit({ kind: 'place', places: on('hw_a') }, loaded);
+    await elsewhere.api.placeItems({ body: { places: on('hw_b') }, ifMatch: loaded.etag ?? '' });
+    net.down = false;
+    await store.sync();
+    expect(store.snapshot().conflict).not.toBeNull();
+  });
+
   it('does not add twice when the reply is lost', async () => {
     const { store, loaded } = await open();
     net.lose = 'addItem';

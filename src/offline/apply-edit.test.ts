@@ -167,7 +167,11 @@ describe('applyEdit and the service', () => {
   });
 
   const visible = (rack: MyRack) => ({
-    items: rack.items.map((item) => [item.app.name, item.note]),
+    items: rack.items.map((item) => [
+      item.app.name,
+      item.note,
+      rack.hardware.findIndex((one) => one.id === item.hostId),
+    ]),
     stopped: rack.stopped.map((one) => [one.app.name, one.reason, one.note, one.movedTo?.name]),
     changes: rack.changes.map((one) => [one.kind, one.app?.name]),
     hardware: rack.hardware.map(({ id: _, ...rest }) => rest),
@@ -213,7 +217,7 @@ describe('applyEdit and the service', () => {
       const item = roll(server.items.length || 1);
       const gone = roll(server.stopped.length || 1);
       /** The same choice, naming the ids of whichever copy is given. */
-      const kind = roll(9);
+      const kind = roll(10);
       const added = [anApp(), anApp(), anApp()];
       const movedTo = pick(catalogue) ?? null;
       const order = server.items.map((_, index) => index);
@@ -222,7 +226,18 @@ describe('applyEdit and the service', () => {
         { finish: 'beige' },
         { visibility: 'private' },
         { hardware: [{ kind: 'nas', system: 'debian', memoryGb: roll(3) + 1, storageTb: null }] },
+        {
+          hardware: ['one', 'two', 'three'].slice(roll(3)).map((id) => ({
+            id: `hw_${id}`,
+            kind: 'nas' as const,
+            system: 'debian' as const,
+            memoryGb: null,
+            storageTb: null,
+            name: pick([undefined, 'NAS', ' Attic ']),
+          })),
+        },
       ]);
+      const machine = roll(3);
       const note = pick(['', 'Runs well', '  spaced  ']) ?? '';
       const build = (rack: MyRack): RackEdit | null => {
         const itemId = rack.items[item]?.id;
@@ -251,6 +266,10 @@ describe('applyEdit and the service', () => {
             return stoppedId ? { kind: 'forget', stoppedId } : null;
           case 7:
             return { kind: 'reorder', itemIds: order.flatMap((index) => rack.items[index]?.id ?? []) };
+          case 8:
+            return itemId
+              ? { kind: 'place', places: [{ itemId, hostId: rack.hardware[machine]?.id ?? null }] }
+              : null;
           default:
             return settings ? { kind: 'rack', input: settings } : null;
         }
@@ -280,6 +299,8 @@ describe('applyEdit and the service', () => {
           real.kind === 'forget' && api.deleteStopped({ params: { id: real.stoppedId }, ifMatch: etag }),
         reorder: () =>
           real.kind === 'reorder' && api.reorderItems({ body: { itemIds: real.itemIds }, ifMatch: etag }),
+        place: () =>
+          real.kind === 'place' && api.placeItems({ body: { places: real.places }, ifMatch: etag }),
         rack: () => real.kind === 'rack' && api.editRack({ body: real.input, ifMatch: etag }),
       }[real.kind];
       try {

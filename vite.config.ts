@@ -12,9 +12,18 @@ const shell = [
   'root.',
   'app/',
   'design/',
-  ...['Button', 'Icon', 'Notice', 'SavedCopy', 'Skeleton', 'Time', 'Toasts', 'hydration', 'open-dialogs'].map(
-    (name) => `components/${name}.`,
-  ),
+  ...[
+    'Button',
+    'Icon',
+    'Notice',
+    'SavedCopy',
+    'Skeleton',
+    'Time',
+    'Toasts',
+    'hydration',
+    'lazy-part',
+    'open-dialogs',
+  ].map((name) => `components/${name}.`),
   ...['browser-client', 'errors', 'queries'].map((name) => `api/${name}.`),
   ...['channel', 'cleared', 'marks', 'reload', 'use-account-guard'].map((name) => `offline/${name}.`),
   ...[

@@ -12,8 +12,8 @@ export interface PersonSeed {
   visibility: Visibility;
   finish: Finish;
   hardware: HardwareInput[];
-  /** Top of the rack first. A string is a catalogue slug with no note. */
-  apps: (string | { app: string; note?: string; addedDaysAgo?: number; creditedTo?: string })[];
+  /** Top of the rack first. A string is a catalogue slug with no note. `on` counts the machines from 0. */
+  apps: (string | { app: string; note?: string; addedDaysAgo?: number; creditedTo?: string; on?: number })[];
   stopped: { app: string; reason: StopReason | null; note?: string; movedTo?: string; daysAgo: number }[];
   follows: string[];
   followsApps: string[];
@@ -26,6 +26,7 @@ export interface ItemRecord {
   note: string;
   addedAt: string;
   creditedTo: string | null;
+  hostId: string | null;
 }
 
 export interface StoppedRecord {

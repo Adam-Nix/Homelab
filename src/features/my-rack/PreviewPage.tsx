@@ -5,7 +5,7 @@ import { ButtonLink } from '~/components/Button';
 import { Dialog } from '~/components/Dialog';
 import { useMediaQuery } from '~/components/hydration';
 import { Hint } from '~/components/Notice';
-import { Rack } from '~/features/rack/Rack';
+import { Racks } from '~/features/rack/Racks';
 import { ChangeList, Panel, StoppedList } from '~/features/rack/RackLists';
 import page from '~/features/rack/RackPage.module.css';
 import { Drawer, UnitDetails } from '~/features/rack/UnitDetails';
@@ -53,7 +53,7 @@ export function PreviewPage({ state }: { state: MyRackState }) {
         </div>
       </header>
       <div className={page.rack}>
-        <Rack
+        <Racks
           label={text.rackLabel}
           items={items}
           hardware={rack.hardware}

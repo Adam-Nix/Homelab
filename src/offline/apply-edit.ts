@@ -1,6 +1,7 @@
 import { newId } from '~/rules/new-id';
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem, Change, MyRack, RackItem, StoppedItem } from '~/api/contract/racks';
+import { describeHardware, machineOf, machinesFrom } from '~/rules/machines';
 import { appKey, fold } from './identity';
 import type { RackEdit } from './rack-edit';
 
@@ -42,7 +43,14 @@ function putOnTop({ rack, at, newId }: Step, { input, app }: AddEntry): MyRack {
   const id = newId();
   const shown = input.custom ? { ...app, id: `own-${id}`, slug: null, name: input.custom.name.trim() } : app;
   // Whose rack it came from needs their name, which only the service can give.
-  const item = { id, app: shown, note: (input.note ?? '').trim(), addedAt: at, creditedTo: null };
+  const item = {
+    id,
+    app: shown,
+    note: (input.note ?? '').trim(),
+    addedAt: at,
+    creditedTo: null,
+    hostId: machineOf(rack.hardware, input),
+  };
   return {
     ...rack,
     items: [item, ...rack.items],
@@ -120,22 +128,26 @@ function reorder(rack: MyRack, itemIds: string[]): MyRack {
   return complete ? { ...rack, items } : rack;
 }
 
-/** What a hardware list says, leaving ids aside. */
-export const describeHardware = (hardware: Omit<MyRack['hardware'][number], 'id'>[]) =>
-  JSON.stringify(hardware.map((one) => [one.kind, one.system, one.memoryGb, one.storageTb]));
-
 function editRack(
   { rack, at, newId }: Step,
   { visibility, finish, hardware }: Extract<RackEdit, { kind: 'rack' }>['input'],
 ): MyRack {
   const next = { ...rack, visibility: visibility ?? rack.visibility, finish: finish ?? rack.finish };
-  if (!hardware || describeHardware(hardware) === describeHardware(rack.hardware)) return next;
+  if (!hardware) return next;
+  next.hardware = machinesFrom(hardware, rack.hardware, newId);
+  if (describeHardware(hardware) === describeHardware(rack.hardware)) return next;
   const change: Change = { id: `hardware-${newId()}`, kind: 'hardware', app: null, at };
-  return {
-    ...next,
-    hardware: hardware.map((one) => ({ ...one, id: newId() })),
-    changes: [change, ...rack.changes],
-  };
+  return { ...next, changes: [change, ...rack.changes] };
+}
+
+function place(rack: MyRack, places: Extract<RackEdit, { kind: 'place' }>['places']): MyRack {
+  const wanted = new Map(places.map((one) => [one.itemId, one.hostId]));
+  if (!rack.items.some((item) => wanted.has(item.id))) return rack;
+  const items = rack.items.map((item) => {
+    const hostId = wanted.get(item.id);
+    return hostId === undefined ? item : { ...item, hostId };
+  });
+  return { ...rack, items };
 }
 
 function change(step: Step, edit: RackEdit): MyRack {
@@ -166,6 +178,8 @@ function change(step: Step, edit: RackEdit): MyRack {
         : rack;
     case 'reorder':
       return reorder(rack, edit.itemIds);
+    case 'place':
+      return place(rack, edit.places);
     case 'rack':
       return editRack(step, edit.input);
     // A kind from some other version of the app changes nothing.

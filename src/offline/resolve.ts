@@ -21,8 +21,10 @@ export function thisVersion(shown: MyRack, account: MyRack, edits: QueuedEdit[])
 }
 
 /** Everything typed that the service has had to be asked about. */
-const words = (rack: MyRack) =>
-  [...rack.items, ...rack.stopped].flatMap((one) => [one.note, one.app.name, one.app.summary]);
+const words = (rack: MyRack) => [
+  ...[...rack.items, ...rack.stopped].flatMap((one) => [one.note, one.app.name, one.app.summary]),
+  ...rack.hardware.flatMap((one) => one.name ?? []),
+];
 
 /** Names the two versions a question is about: anything that changes either changes this. */
 export const questionId = (theirs: ServerCopy, edits: QueuedEdit[]) =>

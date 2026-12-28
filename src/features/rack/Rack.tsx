@@ -6,7 +6,7 @@ import styles from './Rack.module.css';
 import { messages } from './messages';
 import { faceFor, isNew, itemKey } from './rack-item';
 
-interface RackProps {
+export interface RackProps {
   /** Read out as the list's name. */
   label: string;
   items: RackItem[];
@@ -22,6 +22,8 @@ interface RackProps {
   linkKey?: string;
   /** Fills the first empty slot, for example with a button to add an app. */
   slot?: ReactNode;
+  /** How many units high it is at least. */
+  least?: number;
 }
 
 /** A rack this short would not look like one, so blank panels make up the height. */
@@ -42,8 +44,9 @@ export function Rack({
   now,
   linkKey,
   slot,
+  least = minimumUnits,
 }: RackProps) {
-  const blanks = Math.max(0, minimumUnits - items.length - (slot ? 1 : 0));
+  const blanks = Math.max(0, least - items.length - (slot ? 1 : 0));
   return (
     // A plain form, so a unit opens by reloading the page if the script has not arrived yet.
     // The fragment then lands on the details, which on a phone are far below the rack.
@@ -129,9 +132,10 @@ export function Hosts({ hardware }: { hardware: Hardware[] }) {
     <ul role="list" aria-label={messages.hardware} className={styles.hosts}>
       {hardware.map((host) => (
         <li key={host.id} className={styles.host}>
-          <strong>{systemNames[host.system]}</strong>
+          <strong>{host.name ?? systemNames[host.system]}</strong>
           <span className={styles.spec}>
             {[
+              host.name && systemNames[host.system],
               hardwareNames[host.kind],
               host.memoryGb === null ? null : messages.memory(host.memoryGb),
               host.storageTb === null ? null : messages.storage(host.storageTb),

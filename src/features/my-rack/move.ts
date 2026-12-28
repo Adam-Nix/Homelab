@@ -9,6 +9,13 @@ export function moveTo<T>(list: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
+/** The whole order, with the entries named in `part` in that order in the places they had. */
+export function reorderPart(all: readonly string[], part: readonly string[]): string[] {
+  const left = [...part];
+  const moving = new Set(part);
+  return all.map((id) => (moving.has(id) ? (left.shift() ?? id) : id));
+}
+
 export const destination = (move: Move, from: number) =>
   move === 'up' ? from - 1 : move === 'down' ? from + 1 : 0;
 

@@ -51,9 +51,17 @@ export const Hardware = z.object({
   system: HostSystem,
   memoryGb: z.nullable(z.int().check(z.minimum(1), z.maximum(4096))),
   storageTb: z.nullable(z.number().check(z.minimum(0), z.maximum(10000))),
+  /** What its owner calls it, if anything. */
+  name: z.optional(AppName),
 });
 export type Hardware = z.infer<typeof Hardware>;
-export const HardwareInput = z.omit(Hardware, { id: true });
+/**
+ * A machine keeps its id for as long as it is sent back with it, and the apps on it stay on it. A new
+ * one may bring an id of its own, so that apps can be put on it before the service has heard of it.
+ */
+export const HardwareInput = z.extend(Hardware, {
+  id: z.optional(z.string().check(z.regex(/^[\w-]{1,64}$/))),
+});
 export type HardwareInput = z.infer<typeof HardwareInput>;
 
 /** Small is 1 to 5 apps, medium 6 to 15, large 16 or more. */
@@ -75,6 +83,11 @@ export const RackItem = z.object({
   addedAt: Timestamp,
   /** Whose rack the idea came from. */
   creditedTo: z.nullable(PersonRef),
+  /**
+   * The machine it runs on, by its id in `hardware`. One that is not in there was taken off the list:
+   * read that as null. Optional, so that copies saved before there was such a field are still read.
+   */
+  hostId: z.optional(z.nullable(Id)),
 });
 export type RackItem = z.infer<typeof RackItem>;
 
@@ -185,6 +198,8 @@ export const AddItem = z.object({
   custom: z.optional(CustomApp),
   note: z.optional(Note),
   creditedTo: z.optional(Handle),
+  /** One of your machines. An id that is not one of them is left out. */
+  hostId: z.optional(Id),
   ...Accept,
 });
 export type AddItem = z.infer<typeof AddItem>;
@@ -193,10 +208,17 @@ export const ImportItems = z.object({
 });
 export const EditItem = z.object({ note: Note, ...Accept });
 export const ReorderItems = z.object({ itemIds: z.array(Id).check(z.maxLength(500)) });
+/** Which machine each of these apps runs on. The other apps stay where they are. */
+export const PlaceItems = z.object({
+  places: z.array(z.object({ itemId: Id, hostId: z.nullable(Id) })).check(z.minLength(1), z.maxLength(500)),
+});
+export type PlaceItems = z.infer<typeof PlaceItems>;
 export const EditRack = z.object({
   visibility: z.optional(Visibility),
   finish: z.optional(Finish),
   hardware: z.optional(z.array(HardwareInput).check(z.maxLength(12))),
+  /** About the names of machines. */
+  ...Accept,
 });
 export type EditRack = z.infer<typeof EditRack>;
 export const EditStopped = z.object({

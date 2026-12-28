@@ -49,6 +49,8 @@ export const badRequest = (field: string, message: string) =>
 export const invalid = (errors: FieldErrors) =>
   new ServiceProblem(422, problemTypes.validation, 'Please check what you entered.', { errors });
 export const invalidField = (field: string, message: string) => invalid([{ field, message }]);
+/** An app was put on a machine that is not on the person's list, or no longer. */
+export const unknownMachine = () => invalidField('hostId', 'That machine is not on your list.');
 export const looksSecret = (errors: FieldErrors) =>
   new ServiceProblem(
     422,

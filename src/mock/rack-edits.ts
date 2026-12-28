@@ -3,6 +3,7 @@ import type { AppRef } from '~/api/contract/catalogue';
 import { canSee } from './access';
 import { notify } from './notify';
 import { invalidField, taken } from '~/rules/problems';
+import { machineOf } from '~/rules/machines';
 import { token } from '~/rules/random';
 import type { ItemRecord, PersonRecord } from './records';
 import { screen } from '~/rules/screen';
@@ -66,13 +67,20 @@ export function creditable(me: PersonRecord, handle: string | null | undefined, 
 }
 
 /** Puts an app at the top of the rack. */
-export function putOnTop(me: PersonRecord, app: AppRef, note: string, from: PersonRecord | null): void {
+export function putOnTop(
+  me: PersonRecord,
+  app: AppRef,
+  note: string,
+  from: PersonRecord | null,
+  hostId?: string,
+): void {
   const item: ItemRecord = {
     id: `itm_${token(12)}`,
     app,
     note,
     addedAt: new Date().toISOString(),
     creditedTo: from?.handle ?? null,
+    hostId: machineOf(me.rack.hardware, { hostId }),
   };
   store().apps.set(app.id, app);
   if (app.slug === null) store().appOwners.set(app.id, me.handle);
@@ -87,7 +95,7 @@ export function addItem(me: PersonRecord, input: AddItem): void {
   screenItem(input);
   const { app, inRack } = resolveApp(me, input);
   if (inRack) throw taken('That app is already in your homelab.');
-  putOnTop(me, app, input.note ?? '', creditable(me, input.creditedTo, app.id));
+  putOnTop(me, app, input.note ?? '', creditable(me, input.creditedTo, app.id), input.hostId);
   touch(me);
 }
 
@@ -104,7 +112,7 @@ export function importItems(me: PersonRecord, inputs: AddItem[]): void {
   });
   // Added from the last to the first, so that the first given ends up on top.
   for (const { input, app } of fresh.reverse()) {
-    putOnTop(me, app, input.note ?? '', creditable(me, input.creditedTo, app.id));
+    putOnTop(me, app, input.note ?? '', creditable(me, input.creditedTo, app.id), input.hostId);
   }
   if (fresh.length > 0) touch(me);
 }

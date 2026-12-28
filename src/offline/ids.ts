@@ -19,6 +19,8 @@ export function renamed(edit: RackEdit, aliases: Record<string, string>): RackEd
       const input = movedToAppId ? { ...edit.input, movedToAppId: real(movedToAppId) } : edit.input;
       return { ...edit, stoppedId: real(edit.stoppedId), input };
     }
+    case 'place':
+      return { ...edit, places: edit.places.map((one) => ({ ...one, itemId: real(one.itemId) })) };
     case 'reorder':
       return { ...edit, itemIds: edit.itemIds.map(real) };
     default:
@@ -67,11 +69,12 @@ export const withRealIds = (rack: MyRack, aliases: Record<string, string>): MyRa
   stopped: rack.stopped.map((one) => ({ ...one, id: aliases[one.id] ?? one.id })),
 });
 
-/** The id an edit acts on, if it acts on one thing. */
-function target(edit: RackEdit): string | null {
-  if (edit.kind === 'note' || edit.kind === 'remove') return edit.itemId;
-  if (edit.kind === 'restore' || edit.kind === 'reason' || edit.kind === 'forget') return edit.stoppedId;
-  return null;
+/** The ids an edit acts on. Without any one of them it still makes sense; without all of them it does not. */
+function targets(edit: RackEdit): string[] {
+  if (edit.kind === 'place') return edit.places.map((one) => one.itemId);
+  if (edit.kind === 'note' || edit.kind === 'remove') return [edit.itemId];
+  if (edit.kind === 'restore' || edit.kind === 'reason' || edit.kind === 'forget') return [edit.stoppedId];
+  return [];
 }
 
 /**
@@ -84,9 +87,10 @@ export function dependents<T extends { key: string; edit: RackEdit }>(
 ): T[] {
   const lost = [head.key];
   return later.filter(({ key, edit }) => {
-    const id = target(edit);
-    const depends =
-      id !== null && lost.some((one) => id === `local-${one}` || id.startsWith(`local-${one}-`));
+    const ids = targets(edit);
+    const isLost = (id: string) =>
+      lost.some((one) => id === `local-${one}` || id.startsWith(`local-${one}-`));
+    const depends = ids.length > 0 && ids.every(isLost);
     if (depends) lost.push(key);
     return depends;
   });

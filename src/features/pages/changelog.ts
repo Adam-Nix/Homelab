@@ -9,6 +9,15 @@ export interface Release {
 export const releases: readonly Release[] = [
   {
     date: '2026-12-28',
+    title: 'More than one machine',
+    changes: [
+      'Say which apps run on which machine, and each machine gets a rack of its own.',
+      'Give your machines names.',
+      'Adding another machine now has a button right under your homelab.',
+    ],
+  },
+  {
+    date: '2026-12-28',
     title: 'Racks are now homelabs',
     changes: [
       'What was called a rack is now called a homelab. Old links still work.',

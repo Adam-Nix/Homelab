@@ -1,7 +1,8 @@
-import type { Finish, HardwareInput } from '~/api/contract/racks';
-import { invalidField, notAllowed, notFound, taken } from '~/rules/problems';
+import type { Finish } from '~/api/contract/racks';
+import { describeHardware, machinesFrom } from '~/rules/machines';
+import { invalidField, notAllowed, notFound, taken, unknownMachine } from '~/rules/problems';
 import { token } from '~/rules/random';
-import { screen } from '~/rules/screen';
+import { screen, screenMachines } from '~/rules/screen';
 import { MOST_STOPPED } from '~/rules/most';
 import { first } from '../db';
 import { finishesUnlocked } from '../people';
@@ -11,23 +12,23 @@ import { myRackView } from '../views';
 
 const needsUnlock = (finish: Finish) => finish === 'blueprint' || finish === 'oxide';
 
-const describe = (hardware: HardwareInput[]) =>
-  JSON.stringify(hardware.map((one) => [one.kind, one.system, one.memoryGb, one.storageTb]));
-
 export const myRackRoutes = [
   on('getMyRack', 'member', ({ db, me }) => myRackView(db, me)),
 
   on('editRack', 'member', async ({ db, me, body, now }) => {
     const { visibility, finish, hardware } = body;
     if (finish && finish !== me.finish && needsUnlock(finish) && !finishesUnlocked(me)) throw notAllowed();
+    if (hardware) screenMachines(hardware, me.hardware, body.acceptPrivacyWarning);
     await db.rows('update people set visibility = $2, finish = $3 where id = $1', [
       me.id,
       visibility ?? me.visibility,
       finish ?? me.finish,
     ]);
-    if (hardware && describe(hardware) !== describe(me.hardware)) {
-      const machines = hardware.map((one) => ({ ...one, id: `hw_${token(12)}` }));
+    if (hardware) {
+      const machines = machinesFrom(hardware, me.hardware, () => `hw_${token(12)}`);
       await db.rows('update people set hardware = $2 where id = $1', [me.id, JSON.stringify(machines)]);
+    }
+    if (hardware && describeHardware(hardware) !== describeHardware(me.hardware)) {
       await db.rows('insert into hardware_changes (id, person_id, at) values ($1, $2, $3)', [
         token(12),
         me.id,
@@ -78,8 +79,8 @@ export const myRackRoutes = [
     await db.rows(
       `with gone as (delete from rack_items where id = $1 and person_id = $2 returning *)
        insert into stopped_items (id, person_id, app_id, stopped_at, old_id, old_index, old_note,
-         old_added_at, old_credited_to)
-       select $3, person_id, app_id, $4, id, $5, note, added_at, credited_to from gone`,
+         old_added_at, old_credited_to, old_host_id)
+       select $3, person_id, app_id, $4, id, $5, note, added_at, credited_to, host_id from gone`,
       [params.id, me.id, `stp_${token(12)}`, now, index],
     );
     // Everyone who opens the rack is sent all of these, so the oldest make room.
@@ -99,6 +100,22 @@ export const myRackRoutes = [
       throw invalidField('itemIds', 'List every app in your homelab once.');
     }
     await setOrder(db, me, body.itemIds);
+    await touch(db, me.id, now);
+    return myRackView(db, me);
+  }),
+
+  on('placeItems', 'member', async ({ db, me, body, now }) => {
+    const items = new Set(await order(db, me));
+    if (body.places.some((one) => !items.has(one.itemId))) throw notFound();
+    const machines = new Set(me.hardware.map((one) => one.id));
+    if (body.places.some((one) => one.hostId !== null && !machines.has(one.hostId))) throw unknownMachine();
+    // Of two answers for one app the last one counts.
+    const places = [...new Map(body.places.map((one) => [one.itemId, one.hostId]))];
+    await db.rows(
+      `update rack_items i set host_id = given.host
+         from unnest($2::text[], $3::text[]) as given(id, host) where i.id = given.id and i.person_id = $1`,
+      [me.id, places.map(([id]) => id), places.map(([, host]) => host)],
+    );
     await touch(db, me.id, now);
     return myRackView(db, me);
   }),
@@ -139,10 +156,10 @@ export const myRackRoutes = [
     const ids = await order(db, me);
     await db.rows(
       `with back as (delete from stopped_items where id = $1 returning *)
-       insert into rack_items (id, person_id, app_id, position, note, credited_to, added_at)
+       insert into rack_items (id, person_id, app_id, position, note, credited_to, added_at, host_id)
        select old_id, person_id, app_id,
          coalesce((select max(position) from rack_items i where i.person_id = back.person_id), 0) + 1,
-         old_note, old_credited_to, old_added_at from back`,
+         old_note, old_credited_to, old_added_at, old_host_id from back`,
       [params.id],
     );
     await setOrder(db, me, ids.toSpliced(Math.min(stopped.index, ids.length), 0, stopped.id));

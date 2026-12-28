@@ -4,6 +4,7 @@ import type { AddItem, StoppedItem } from '~/api/contract/racks';
 import { ApiError } from '~/api/errors';
 import { Button, ButtonLink } from '~/components/Button';
 import { Icon } from '~/components/Icon';
+import { MachineField } from '~/features/my-rack/MachineField';
 import { NoteField } from '~/features/my-rack/NoteField';
 import { SyncStatus } from '~/features/my-rack/SyncStatus';
 import { useEdit } from '~/features/my-rack/use-edit';
@@ -14,6 +15,7 @@ import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { categoryNames } from '~/messages/vocabulary';
 import { appKey } from '~/offline/identity';
 import type { MyRackState } from '~/offline/rack-edit';
+import { machineOf } from '~/rules/machines';
 import AppPicker from './AppPicker';
 import styles from './AddApp.module.css';
 import { messages } from './messages';
@@ -40,6 +42,9 @@ interface Status {
 export function AddApp({ state }: { state: MyRackState }) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [status, setStatus] = useState<Status>({ said: '' });
+  // Kept from one app to the next: several in a row are likely to be on the same machine.
+  const [chosen, setHostId] = useState<string | null>(null);
+  const hostId = machineOf(state.rack.hardware, { hostId: chosen });
   const picker = useRef<HTMLDivElement>(null);
   const said = useRef<HTMLDivElement>(null);
   const { run } = useEdit(state);
@@ -106,6 +111,8 @@ export function AddApp({ state }: { state: MyRackState }) {
           <Confirm
             picked={picked}
             state={state}
+            hostId={hostId}
+            onHost={setHostId}
             onCancel={ready}
             onAdded={(waiting, earlier) => {
               const { app } = picked;
@@ -133,10 +140,13 @@ interface ConfirmProps {
   state: MyRackState;
   onAdded: (waiting: boolean, earlier?: StoppedItem) => void;
   onCancel: () => void;
+  hostId: string | null;
+  onHost: (hostId: string | null) => void;
 }
 
-function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
+function Confirm({ picked, state, onAdded, onCancel, hostId, onHost }: ConfirmProps) {
   const { input, app } = picked;
+  const { hardware } = state.rack;
   const [note, setNote] = useState('');
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
@@ -154,7 +164,12 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
       const outcome = await state.edit({
         kind: 'add',
         // A typed-in app may already have been accepted when it was described.
-        input: { ...input, note: note.trim(), acceptPrivacyWarning: accept ?? input.acceptPrivacyWarning },
+        input: {
+          ...input,
+          note: note.trim(),
+          ...(hostId !== null && { hostId }),
+          acceptPrivacyWarning: accept ?? input.acceptPrivacyWarning,
+        },
         app,
       });
       onAdded(outcome.status === 'waiting', earlier);
@@ -201,6 +216,7 @@ function Confirm({ picked, state, onAdded, onCancel }: ConfirmProps) {
         hint={privacy.hint}
         error={privacy.error}
       />
+      <MachineField hardware={hardware} value={hostId} onChange={onHost} />
       {failed && <p role="alert">{failed}</p>}
       <div className={styles.actions}>
         <Button type="submit" look="main" icon="add" busy={busy} data-first>

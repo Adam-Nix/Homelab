@@ -13,6 +13,8 @@ function ofEdit(edit: RackEdit | undefined) {
       return [edit.note];
     case 'reason':
       return [edit.input.note];
+    case 'rack':
+      return edit.input.hardware?.map((one) => one.name) ?? [];
     default:
       return [];
   }

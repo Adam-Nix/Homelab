@@ -4,9 +4,9 @@ import type { Rack, RackItem } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
-import { WantButton } from '~/features/wants/WantButton';
 import { categoryNames } from '~/messages/vocabulary';
 import styles from './UnitDetails.module.css';
+import { WantLater } from './WantLater';
 import { messages } from './messages';
 
 const text = messages.details;
@@ -46,7 +46,7 @@ export function UnitDetails({ item, rack }: { item: RackItem; rack: Rack }) {
       </dl>
       <div className={styles.actions}>
         {app.slug && !viewer.isOwner && !viewer.ownAppIds.includes(app.id) && (
-          <WantButton app={app} wanted={viewer.wantedAppIds.includes(app.id)} from={owner.handle} />
+          <WantLater app={app} wanted={viewer.wantedAppIds.includes(app.id)} from={owner.handle} />
         )}
         {!viewer.isOwner && viewer.ownAppIds.includes(app.id) && (
           <p className={styles.yours}>

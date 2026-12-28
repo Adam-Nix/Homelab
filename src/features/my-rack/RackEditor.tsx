@@ -32,7 +32,9 @@ interface RackEditorProps {
   /** Shown in the slot an app was just taken from. */
   gap?: { index: number; content: ReactNode } | null;
   /** Whether changes have reached the service, shown on the row above the rack. */
-  status: ReactNode;
+  status?: ReactNode;
+  /** The machine this is, where there is a rack for each. */
+  machine?: string;
 }
 
 /** Your own rack: the same drawing, with the means to change it on every unit. */
@@ -144,6 +146,7 @@ export function RackEditor(props: RackEditorProps) {
         {items.length > 1 && (
           <Button icon={ordering ? 'check' : 'grip'} onClick={() => setOrdering(!ordering)} data-needs-script>
             {ordering ? text.done : text.order}
+            {props.machine && <span className="visuallyHidden">{text.onMachine(props.machine)}</span>}
           </Button>
         )}
       </div>

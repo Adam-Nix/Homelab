@@ -1,6 +1,7 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import type { Hardware, MyRack } from '~/api/contract/racks';
 import { appKey } from '~/offline/identity';
+import { describeHardware, machineOf } from '~/rules/machines';
 
 export type Compared = Pick<MyRack, 'items' | 'stopped' | 'visibility' | 'finish' | 'hardware'>;
 
@@ -43,8 +44,7 @@ function inOrder(places: number[]) {
 /** Someone's own app is only what they said about it. */
 const said = ({ name, category, summary }: AppRef) => JSON.stringify([name, category, summary]);
 
-const specs = ({ kind, system, memoryGb, storageTb }: Hardware) =>
-  JSON.stringify([kind, system, memoryGb, storageTb]);
+const specs = (machine: Hardware) => describeHardware([machine]);
 
 /** The machines in `list` that `other` has no equal for, counting each one once. */
 function unequalled(list: Hardware[], other: Hardware[]) {
@@ -67,6 +67,7 @@ export function compare(mine: Compared, theirs: Compared) {
     onlyMine: apps.onlyMine,
     onlyTheirs: apps.onlyTheirs,
     notes: names(apps.both, (a, b) => a.note !== b.note),
+    machines: names(apps.both, (a, b) => machineOf(mine.hardware, a) !== machineOf(theirs.hardware, b)),
     descriptions: names(apps.both, (a, b) => a.app.slug === null && said(a.app) !== said(b.app)),
     moved: apps.both.filter((_, index) => !stay.has(places[index] ?? -1)).map(([entry]) => entry.app.name),
     stoppedOnlyMine: stopped.onlyMine,

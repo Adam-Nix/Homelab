@@ -4,16 +4,21 @@ import type { RackItem, Visibility } from '~/api/contract/racks';
 import { Button } from '~/components/Button';
 import { Icon } from '~/components/Icon';
 import { Time } from '~/components/Time';
+import { useToasts } from '~/components/Toasts';
 import { PublicCaution } from '~/features/privacy-check/PublicCaution';
 import { SaveAnyway } from '~/features/privacy-check/PrivacyNotice';
 import { focusError } from '~/features/privacy-check/focus';
 import { usePrivacyCheck } from '~/features/privacy-check/use-privacy-check';
 import { messages as rackMessages } from '~/features/rack/messages';
+import { machineLabels } from '~/messages/machines';
 import { categoryNames } from '~/messages/vocabulary';
 import type { MyRackState } from '~/offline/rack-edit';
+import { machineOf } from '~/rules/machines';
+import { MachineField } from './MachineField';
 import { NoteField } from './NoteField';
 import styles from './panels.module.css';
 import { messages } from './messages';
+import { saveWords } from './save-words';
 import { useEdit } from './use-edit';
 
 const text = messages.note;
@@ -38,6 +43,8 @@ interface UnitEditorProps {
 export function UnitEditor(props: UnitEditorProps) {
   const { item, state, visibility, onDraft } = props;
   const { app } = item;
+  const { hardware } = state.rack;
+  const { say } = useToasts();
   const [typed, setTyped] = useState(props.draft);
   const note = typed ?? item.note;
   const privacy = usePrivacyCheck(note);
@@ -101,6 +108,19 @@ export function UnitEditor(props: UnitEditorProps) {
           {status}
         </p>
       </form>
+      <MachineField
+        hardware={hardware}
+        value={machineOf(hardware, item)}
+        disabled={busy}
+        onChange={(hostId) =>
+          void run({ kind: 'place', places: [{ itemId: item.id, hostId }] }, messages.failed.setting).then(
+            (done) => {
+              const label = hostId === null ? undefined : machineLabels(hardware).get(hostId);
+              if (done) say(saveWords(done, messages.machine.moved(app.name, label)));
+            },
+          )
+        }
+      />
       <PublicCaution
         apps={[app]}
         visibility={visibility}

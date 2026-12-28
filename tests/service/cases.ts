@@ -4,6 +4,7 @@
  */
 import { ApiError } from '~/api/errors';
 import { ORIGIN, type ServiceUnderTest, browserFor } from '~/mock/test-browser';
+import type { HardwareInput } from '~/api/contract/racks';
 import { catalogue } from '~/rules/catalogue';
 
 /** Ways to look at or change what is stored, for what no request can do. */
@@ -534,6 +535,80 @@ export function serviceCases(service: TestedService): void {
         ifMatch: imported.etag ?? '',
       });
       expect(flipped.data.items.map((item) => item.id)).toEqual([...ids].reverse());
+    });
+
+    it('keeps apps on the machine they were put on', async () => {
+      const me = browser();
+      await me.join('two-machines');
+      const { api } = me;
+      const specs = { kind: 'raspberry-pi', system: 'debian', memoryGb: 4, storageTb: null } as const;
+      const nas = { ...specs, id: 'hw_nas', kind: 'nas', name: 'NAS' } as const;
+      const pi = { ...specs, id: 'hw_pi', name: 'Attic Pi' };
+      const places = (rack: { items: { app: { slug: string | null }; hostId?: string | null }[] }) =>
+        Object.fromEntries(rack.items.map((item) => [`${item.app.slug}`, item.hostId]));
+
+      const set = await api.editRack({ body: { hardware: [nas, pi] }, ifMatch: await me.etag() });
+      expect(set.data.hardware).toEqual([nas, pi]);
+      await api.addItem({ body: { appId: 'app_jellyfin', hostId: 'hw_nas' }, ifMatch: set.etag ?? '' });
+      // A machine nobody has heard of is left out, so that the app itself still goes in.
+      const items = [
+        { appId: 'app_immich', hostId: 'hw_pi' },
+        { appId: 'app_nextcloud', hostId: 'hw_no' },
+      ];
+      const added = await api.importItems({ body: { items }, ifMatch: await me.etag() });
+      expect(places(added.data)).toEqual({ jellyfin: 'hw_nas', immich: 'hw_pi', nextcloud: null });
+
+      const idOf = (slug: string) => added.data.items.find((item) => item.app.slug === slug)?.id ?? '';
+      const move = (itemId: string, hostId: string | null, ifMatch: string) =>
+        api.placeItems({ body: { places: [{ itemId, hostId }] }, ifMatch });
+      const moved = await move(idOf('nextcloud'), 'hw_pi', added.etag ?? '');
+      expect(places(moved.data)).toEqual({ jellyfin: 'hw_nas', immich: 'hw_pi', nextcloud: 'hw_pi' });
+      expect((await refusal(move(idOf('nextcloud'), 'hw_no', moved.etag ?? ''))).status).toBe(422);
+      expect((await refusal(move('itm_no', 'hw_pi', moved.etag ?? ''))).status).toBe(404);
+
+      // Taking an app out and undoing it, and the same for a machine.
+      const out = await api.removeItem({ params: { id: idOf('immich') }, ifMatch: moved.etag ?? '' });
+      const back = await api.restoreStopped({
+        params: { id: out.data.stopped[0]?.id ?? '' },
+        ifMatch: out.etag ?? '',
+      });
+      expect(places(back.data)).toEqual(places(moved.data));
+      const fewer = await api.editRack({ body: { hardware: [nas] }, ifMatch: back.etag ?? '' });
+      const again = await api.editRack({ body: { hardware: [nas, pi] }, ifMatch: fewer.etag ?? '' });
+      expect(places(again.data)).toEqual(places(moved.data));
+
+      // A tab from before machines had names sends no ids. It must not undo anything.
+      const old = await api.editRack({
+        body: { hardware: [{ ...specs, kind: 'nas' }, specs, { ...specs, kind: 'laptop' }] },
+        ifMatch: again.etag ?? '',
+      });
+      expect(old.data.hardware.slice(0, 2)).toEqual([nas, pi]);
+      expect((await browser().api.getRack({ params: { handle: 'two-machines' } })).data.items).toHaveLength(
+        3,
+      );
+    });
+
+    it('asks about the name of a machine once', async () => {
+      const me = browser();
+      await me.join('named-machine');
+      const machine = {
+        id: 'hw_1',
+        kind: 'nas',
+        system: 'debian',
+        memoryGb: null,
+        storageTb: null,
+        name: 'nas.local',
+      } as const;
+      const send = async (hardware: HardwareInput[], acceptPrivacyWarning?: true) =>
+        me.api.editRack({
+          body: { hardware, acceptPrivacyWarning },
+          ifMatch: await me.etag(),
+        });
+      const warned = await refusal(send([machine]));
+      expect(warned).toMatchObject({ status: 422, type: '/problems/looks-private' });
+      expect(warned.errors?.[0]?.field).toBe('hardware.0.name');
+      await send([machine], true);
+      expect((await send([{ ...machine, memoryGb: 8 }])).data.hardware[0]?.memoryGb).toBe(8);
     });
 
     it('runs the privacy guard without repeating what it found', async () => {

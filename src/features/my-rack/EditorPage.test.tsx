@@ -275,10 +275,71 @@ describe('the rack editor', () => {
 
   it('puts focus on the first field with a mistake', async () => {
     const { user } = open();
-    await user.click(button('Add hardware'));
+    await user.click(button('Add a machine'));
     await user.type(screen.getByRole('textbox', { name: /Memory/ }), 'lots');
-    await user.click(button('Save hardware'));
+    await user.click(button('Save machine'));
     await waitFor(() => expect(screen.getByRole('textbox', { name: /Memory/ })).toHaveFocus());
+  });
+
+  describe('with two machines', () => {
+    const machine = { kind: 'mini-pc', system: 'debian', memoryGb: null, storageTb: null } as const;
+    const nas = { ...machine, id: 'hw_nas', name: 'NAS' };
+    const pi = { ...machine, id: 'hw_pi', name: 'Attic Pi' };
+    const [alpha, bravo, charlie] = rack.items.map((one) => ({ ...one, hostId: null as string | null }));
+    if (!alpha || !bravo || !charlie) throw new Error('No apps.');
+
+    it('stays one rack until an app is put on a machine', async () => {
+      const { user } = open({ start: { ...rack, hardware: [nas, pi] } });
+      expect(screen.queryByRole('heading', { name: /Attic Pi/ })).not.toBeInTheDocument();
+      await user.click(button('Choose apps on Attic Pi'));
+      expect(screen.getByRole('checkbox', { name: 'Alpha' })).toHaveFocus();
+      await user.click(screen.getByRole('checkbox', { name: 'Bravo' }));
+      await user.click(button('Save apps'));
+      // With two machines, what is not on the one is on the other.
+      expect(edits).toHaveBeenLastCalledWith({
+        kind: 'place',
+        places: [
+          { itemId: alpha.id, hostId: 'hw_nas' },
+          { itemId: bravo.id, hostId: 'hw_pi' },
+          { itemId: charlie.id, hostId: 'hw_nas' },
+        ],
+      });
+      expect(await screen.findByRole('region', { name: 'NAS 2 apps' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Attic Pi 1 app' })).toBeInTheDocument();
+    });
+
+    it('moves one app from its drawer, and keeps apart what is on no machine', async () => {
+      const { user } = open({
+        start: { ...rack, hardware: [nas, pi], items: [{ ...alpha, hostId: 'hw_nas' }, bravo, charlie] },
+      });
+      expect(screen.getByRole('region', { name: 'No machine given 2 apps' })).toBeInTheDocument();
+      await user.click(button('Bravo, media, 1 of 2'));
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Runs on' }), 'Attic Pi');
+      expect(edits).toHaveBeenLastCalledWith({
+        kind: 'place',
+        places: [{ itemId: bravo.id, hostId: 'hw_pi' }],
+      });
+    });
+
+    it('asks nothing about machines while there is one', async () => {
+      const { user } = open({ start: { ...rack, hardware: [nas] } });
+      expect(screen.queryByRole('button', { name: /^Choose apps/ })).not.toBeInTheDocument();
+      await user.click(button('Bravo, media, 2 of 3'));
+      expect(screen.queryByRole('combobox', { name: 'Runs on' })).not.toBeInTheDocument();
+    });
+
+    it('adds one from the button under the rack, then asks what runs on it', async () => {
+      const { user } = open({ start: { ...rack, hardware: [nas] } });
+      await user.click(button('Add another machine'));
+      expect(screen.getByRole('combobox', { name: 'Kind of machine' })).toHaveFocus();
+      await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Attic Pi');
+      await user.click(button('Save machine'));
+      expect(await screen.findByRole('group', { name: 'Which apps run on Attic Pi?' })).toBeInTheDocument();
+      const sent = edits.mock.lastCall?.[0];
+      if (sent?.kind !== 'rack') throw new Error('No machine was sent.');
+      expect(sent.input.hardware).toMatchObject([nas, { name: 'Attic Pi' }]);
+      expect(sent.input.hardware?.[1]?.id).toMatch(/^[\w-]{1,64}$/);
+    });
   });
 
   it('says that an undo put the app, or the machine, back', async () => {

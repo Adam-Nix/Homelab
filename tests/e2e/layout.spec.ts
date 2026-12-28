@@ -19,6 +19,7 @@ const publicRoutes = [
   '/@ada?app=immich',
   '/@bo',
   '/@sanjay',
+  '/@priya',
   '/@bellamy',
   '/@nobody',
   '/explore',

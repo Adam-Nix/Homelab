@@ -1,5 +1,6 @@
 import type { AppRef } from '~/api/contract/catalogue';
 import type { AddItem } from '~/api/contract/racks';
+import { machineOf } from '~/rules/machines';
 import { MOST } from '~/rules/most';
 import { invalidField, taken } from '~/rules/problems';
 import { token } from '~/rules/random';
@@ -88,6 +89,7 @@ export async function putOnTop(
   app: AppRef,
   note: string,
   from: string | undefined,
+  hostId?: string,
 ): Promise<void> {
   const { db, me, now } = change;
   if (app.slug === null) {
@@ -109,9 +111,9 @@ export async function putOnTop(
   }
   const creditedTo = await creditable(db, me, from, app.id);
   await db.rows(
-    `insert into rack_items (id, person_id, app_id, position, note, credited_to, added_at)
-     values ($1, $2, $3, coalesce((select min(position) from rack_items where person_id = $2), 1) - 1, $4, $5, $6)`,
-    [`itm_${token(12)}`, me.id, app.id, note, creditedTo, now],
+    `insert into rack_items (id, person_id, app_id, position, note, credited_to, added_at, host_id)
+     values ($1, $2, $3, coalesce((select min(position) from rack_items where person_id = $2), 1) - 1, $4, $5, $6, $7)`,
+    [`itm_${token(12)}`, me.id, app.id, note, creditedTo, now, machineOf(me.hardware, { hostId })],
   );
   // An app that is running again is neither wanted nor stopped.
   await db.rows('delete from stopped_items where person_id = $1 and app_id = $2', [me.id, app.id]);
@@ -135,7 +137,7 @@ export async function addItem(change: RackChange, input: AddItem): Promise<void>
   const { app, inRack: already } = await resolveApp(change, input, inRack);
   if (already) throw taken('That app is already in your homelab.');
   refuseBeyond(inRack.ids.size + 1);
-  await putOnTop(change, app, input.note ?? '', input.creditedTo);
+  await putOnTop(change, app, input.note ?? '', input.creditedTo, input.hostId);
   await touch(db, me.id, now);
 }
 
@@ -156,7 +158,7 @@ export async function importItems(change: RackChange, inputs: AddItem[]): Promis
   refuseBeyond(inRack.ids.size + fresh.length);
   // Added from the last to the first, so that the first given ends up on top.
   for (const { input, app } of fresh.reverse())
-    await putOnTop(change, app, input.note ?? '', input.creditedTo);
+    await putOnTop(change, app, input.note ?? '', input.creditedTo, input.hostId);
   if (fresh.length > 0) await touch(db, me.id, now);
 }
 

@@ -14,12 +14,13 @@ import { useMediaQuery } from '~/components/hydration';
 import { State } from '~/components/Notice';
 import { SavedCopy } from '~/components/SavedCopy';
 import { Time } from '~/components/Time';
-import { Rack } from './Rack';
+import { Racks } from './Racks';
 import { RackActions } from './RackActions';
 import { ChangeList, Panel, StoppedList } from './RackLists';
 import styles from './RackPage.module.css';
 import { Drawer, UnitDetails } from './UnitDetails';
 import { HiddenNotice } from './HiddenNotice';
+import { fetchWantButton } from './WantLater';
 import { messages } from './messages';
 import { itemKey } from './rack-item';
 
@@ -66,6 +67,8 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
   const page = useRef<HTMLDivElement>(null);
   const opened = useRef(openKey);
 
+  useEffect(fetchWantButton, []);
+
   // Beside the rack, focus follows the drawer out and goes back to its unit when it closes.
   useEffect(() => {
     const previous = opened.current;
@@ -97,7 +100,7 @@ export function RackPage({ handle, linkKey }: { handle: string; linkKey?: string
           </p>
         )}
         {items.some((item) => item.note) && <p className={styles.key}>{messages.lampKey}</p>}
-        <Rack
+        <Racks
           label={messages.rackLabel(owner.displayName, items.length)}
           items={items}
           hardware={rack.hardware}

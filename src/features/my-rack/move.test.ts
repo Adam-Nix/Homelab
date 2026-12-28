@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readAmount } from './hardware-input';
-import { focusAfter, moveTo } from './move';
+import { focusAfter, moveTo, reorderPart } from './move';
 
 describe('moving', () => {
+  it('puts part of the order in the places that part had', () => {
+    expect(reorderPart(['a', 'b', 'c', 'd'], ['d', 'b'])).toEqual(['a', 'd', 'c', 'b']);
+  });
+
   it('moves one entry and keeps it inside the list', () => {
     expect(moveTo(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
     expect(moveTo(['a', 'b', 'c'], 0, 9)).toEqual(['b', 'c', 'a']);

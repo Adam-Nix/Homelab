@@ -1,10 +1,11 @@
-import type { Finish, HardwareInput } from '~/api/contract/racks';
-import { notFound, invalidField, notAllowed, taken } from '~/rules/problems';
+import type { Finish } from '~/api/contract/racks';
+import { describeHardware, machinesFrom } from '~/rules/machines';
+import { notFound, invalidField, notAllowed, taken, unknownMachine } from '~/rules/problems';
 import { token } from '~/rules/random';
 import type { PersonRecord } from '../records';
 import { addItem, importItems, touch, usableApp } from '../rack-edits';
 import { on } from '../router';
-import { screen } from '~/rules/screen';
+import { screen, screenMachines } from '~/rules/screen';
 import { MOST_STOPPED } from '~/rules/most';
 import { store } from '../store';
 import { myRackView } from '../views';
@@ -13,9 +14,6 @@ export const finishesUnlocked = (person: PersonRecord) =>
   person.invite.joined >= 1 || person.invitedBy !== null;
 
 const needsUnlock = (finish: Finish) => finish === 'blueprint' || finish === 'oxide';
-
-const describe = (hardware: HardwareInput[]) =>
-  JSON.stringify(hardware.map((one) => [one.kind, one.system, one.memoryGb, one.storageTb]));
 
 const found = <T extends { id: string }>(list: T[], id: string): T => {
   const one = list.find((entry) => entry.id === id);
@@ -33,10 +31,12 @@ export const myRackRoutes = [
     if (finish && finish !== me.rack.finish && needsUnlock(finish) && !finishesUnlocked(me)) {
       throw notAllowed();
     }
+    if (hardware) screenMachines(hardware, me.rack.hardware, body.acceptPrivacyWarning);
     if (visibility) me.rack.visibility = visibility;
     if (finish) me.rack.finish = finish;
-    if (hardware && describe(hardware) !== describe(me.rack.hardware)) {
-      me.rack.hardware = hardware.map((one) => ({ ...one, id: `hw_${token(12)}` }));
+    const before = me.rack.hardware;
+    if (hardware) me.rack.hardware = machinesFrom(hardware, before, () => `hw_${token(12)}`);
+    if (hardware && describeHardware(hardware) !== describeHardware(before)) {
       const changes = store().hardwareChanges.get(me.handle) ?? [];
       changes.unshift({ id: `hardware-${token(12)}`, at: new Date().toISOString() });
       store().hardwareChanges.set(me.handle, changes.slice(0, 12));
@@ -94,6 +94,15 @@ export const myRackRoutes = [
       throw invalidField('itemIds', 'List every app in your homelab once.');
     }
     me.rack.items = ordered;
+    touch(me);
+    return myRackView(me);
+  }),
+
+  on('placeItems', member, ({ me, body }) => {
+    const places = body.places.map(({ itemId, hostId }) => ({ item: found(me.rack.items, itemId), hostId }));
+    const machines = new Set(me.rack.hardware.map((one) => one.id));
+    if (places.some((one) => one.hostId !== null && !machines.has(one.hostId))) throw unknownMachine();
+    for (const { item, hostId } of places) item.hostId = hostId;
     touch(me);
     return myRackView(me);
   }),

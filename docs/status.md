@@ -1,11 +1,12 @@
 # Status
 
-Last updated 25 December 2026.
+Last updated 28 December 2026.
 
 ## Done
 
 - Every screen in section 5 of the brief, working against the mock, on phones and desktops, light and dark.
 - Changing a homelab offline and sending the changes later, with a choice when the same homelab was changed in two places.
+- More than one machine: names for them, which app runs on which, and a drawing for each.
 - Compose import that reads the file on the device and keeps none of it.
 - Installing as an app, saved copies, and updates that wait for you.
 - The contract, a practice service with made-up people, and the OpenAPI file.

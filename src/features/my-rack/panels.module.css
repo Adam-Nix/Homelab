@@ -25,6 +25,17 @@
     gap: var(--s3);
   }
 
+  .ticks {
+    display: grid;
+    gap: var(--s1);
+  }
+
+  .ticks legend {
+    margin-block-end: var(--s2);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

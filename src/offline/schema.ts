@@ -34,6 +34,10 @@ const Edit = z.discriminatedUnion('kind', [
   z.looseObject({ kind: z.literal('forget'), ...stoppedEdit }),
   z.looseObject({ kind: z.literal('reorder'), itemIds: z.array(text) }),
   z.looseObject({
+    kind: z.literal('place'),
+    places: z.array(z.object({ itemId: text, hostId: z.nullable(text) })),
+  }),
+  z.looseObject({
     kind: z.literal('rack'),
     input: z.looseObject({ hardware: z.optional(z.array(z.looseObject({ kind: text }))) }),
   }),

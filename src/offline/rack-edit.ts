@@ -13,6 +13,7 @@ export type RackEdit =
   | { kind: 'reason'; stoppedId: string; input: EditStopped; movedTo?: AppRef | null }
   | { kind: 'forget'; stoppedId: string }
   | { kind: 'reorder'; itemIds: string[] }
+  | { kind: 'place'; places: { itemId: string; hostId: string | null }[] }
   | { kind: 'rack'; input: EditRack };
 
 export interface EditOutcome {

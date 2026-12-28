@@ -46,7 +46,7 @@ export const messages = {
     draftWithoutNotes: 'Add them without their notes',
   },
   hardware: {
-    lead: 'What it all runs on. You can add more machines later.',
+    lead: 'What it all runs on. You can add more machines, such as a Raspberry Pi, from your homelab page.',
     kind: 'Kind of machine',
     system: 'System',
     memory: 'Memory in GB (optional)',

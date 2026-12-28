@@ -7,7 +7,8 @@
  * adding, and only while that person still runs the app and can be seen).
  */
 import type { MyRack, RackItem, StoppedItem, Visibility } from '~/api/contract/racks';
-import { type LocalStopped, describeHardware, applyEdit, idsFor } from './apply-edit';
+import { describeHardware, machineOf } from '~/rules/machines';
+import { type LocalStopped, applyEdit, idsFor } from './apply-edit';
 import { runningAs } from './compare';
 import { appKey } from './identity';
 import type { QueuedEdit } from './queue';
@@ -29,6 +30,10 @@ const accepted = (edits: QueuedEdit[], words: string) =>
   }) ||
   edits.some(({ edit }) => {
     if (edit.kind === 'note') return edit.note.trim() === words && Boolean(edit.acceptPrivacyWarning);
+    if (edit.kind === 'rack') {
+      const named = edit.input.hardware?.some((one) => one.name?.trim() === words);
+      return Boolean(named) && Boolean(edit.input.acceptPrivacyWarning);
+    }
     if (edit.kind !== 'reason') return false;
     return edit.input.note?.trim() === words && Boolean(edit.input.acceptPrivacyWarning);
   });
@@ -178,8 +183,17 @@ export function converge(
   // Each setting on its own, so that one the service refuses does not take the others with it.
   if (mine.visibility !== now.visibility) setRack({ visibility: mine.visibility });
   if (mine.finish !== now.finish) setRack({ finish: mine.finish });
-  if (describeHardware(mine.hardware) !== describeHardware(now.hardware)) {
-    setRack({ hardware: mine.hardware.map(({ id: _, ...rest }) => rest) });
+  const ids = (rack: MyRack) => rack.hardware.map((one) => one.id).join();
+  if (describeHardware(mine.hardware) !== describeHardware(now.hardware) || ids(mine) !== ids(now)) {
+    const names = mine.hardware.flatMap((one) => one.name ?? []);
+    setRack({ hardware: mine.hardware, ...(names.every(accept) && { acceptPrivacyWarning: true }) });
   }
+  // Last, once every machine is there.
+  const places = now.items.flatMap((item) => {
+    const wanted = mine.items.find((one) => appKey(one.app) === appKey(item.app));
+    const hostId = wanted ? machineOf(mine.hardware, wanted) : null;
+    return hostId === machineOf(now.hardware, item) ? [] : [{ itemId: item.id, hostId }];
+  });
+  if (places.length > 0) push({ kind: 'place', places });
   return queue;
 }

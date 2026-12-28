@@ -4,8 +4,9 @@ import { messages } from './messages';
 
 const text = messages.conflict;
 
-export const describeHardware = ({ kind, system, memoryGb, storageTb }: MyRack['hardware'][number]) =>
+export const describeHardware = ({ name, kind, system, memoryGb, storageTb }: MyRack['hardware'][number]) =>
   [
+    name,
     hardwareNames[kind],
     systemNames[system],
     memoryGb !== null && text.memory(memoryGb),

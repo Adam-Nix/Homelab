@@ -12,12 +12,14 @@ interface ItemRow {
   note: string;
   addedAt: Date;
   creditedTo: PersonRef | null;
+  hostId: string | null;
 }
 
 /** Top first. A credit is given only while the reader could open that person's rack. */
 async function itemsOf(db: Db, owner: Person, viewer: Person | null) {
   const rows = await db.rows<ItemRow>(
-    `select i.id, app_ref(a) as app, i.note, i.added_at as "addedAt", person_ref(c) as "creditedTo"
+    `select i.id, app_ref(a) as app, i.note, i.added_at as "addedAt", person_ref(c) as "creditedTo",
+       i.host_id as "hostId"
        from rack_items i join apps a on a.id = i.app_id
        left join people c on c.id = i.credited_to and may_see($2, c)
       where i.person_id = $1 order by i.position`,

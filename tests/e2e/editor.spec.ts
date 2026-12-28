@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { baseURL } from '../support/base-url';
-import { allow, allowStatus, expect, forceFailure, test } from '../support/fixtures';
+import { allow, allowStatus, expect, expectNoAxeViolations, forceFailure, test } from '../support/fixtures';
 import { hydrated } from '../support/hydrated';
 
 const headers = { origin: baseURL };
@@ -531,4 +531,51 @@ test('what is typed in the app search as the page wakes up is kept', async ({ pa
   release();
   await box.fill('Jellyfin');
   await expect(page.getByRole('option', { name: /^Jellyfin/ })).toBeVisible();
+});
+
+test('adds a second machine, puts an app on it and shows visitors both', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const handle = await signUp(context, 3);
+  await open(page);
+  const add = async (opener: string, kind: string, name: string) => {
+    await page.getByRole('button', { name: opener }).click();
+    await page.getByRole('combobox', { name: 'Kind of machine' }).selectOption(kind);
+    await page.getByRole('textbox', { name: /^Name/ }).fill(name);
+    await page.getByRole('button', { name: 'Save machine' }).click();
+  };
+  await add('Add the machine it runs on', 'NAS', 'Big box');
+  await add('Add another machine', 'Raspberry Pi', 'Attic Pi');
+
+  // It goes straight on to what runs there.
+  const ticks = page.getByRole('group', { name: 'Which apps run on Attic Pi?' });
+  await expect(ticks.getByRole('checkbox').first()).toBeFocused();
+  await ticks.getByRole('checkbox').first().check();
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Save apps' }).click();
+  await expect(page.getByRole('region', { name: 'Attic Pi 1 app' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Big box 2 apps' })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // One more from its own drawer, and it is still so after a reload.
+  await page
+    .getByRole('region', { name: /^Big box/ })
+    .locator('[data-unit]')
+    .first()
+    .click();
+  await page.getByRole('combobox', { name: 'Runs on' }).selectOption('Attic Pi');
+  await expect(page.getByRole('region', { name: 'Attic Pi 2 apps' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Attic Pi 2 apps' })).toBeVisible();
+
+  const visitor = await browser.newContext({ baseURL });
+  const theirs = await visitor.newPage();
+  await theirs.goto(`/@${handle}`);
+  await expect(theirs.getByRole('region', { name: 'Attic Pi 2 apps' })).toBeVisible();
+  await expect(theirs.getByRole('region', { name: 'Big box 1 app' })).toBeVisible();
+  await expectNoAxeViolations(theirs);
+  await visitor.close();
 });

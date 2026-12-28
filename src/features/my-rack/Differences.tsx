@@ -19,6 +19,7 @@ export default function Differences({ mine, theirs }: { mine: Compared; theirs: 
     named(found.onlyMine, text.onlyMine),
     named(found.onlyTheirs, text.onlyTheirs),
     named(found.notes, text.notes),
+    named(found.machines, text.machines),
     named(found.descriptions, text.descriptions),
     named(found.moved, text.moved),
     named(found.stoppedOnlyMine, text.stoppedOnlyMine),

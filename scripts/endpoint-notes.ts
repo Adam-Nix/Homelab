@@ -117,6 +117,12 @@ export const endpointNotes: Record<OperationId, EndpointNote> = {
     scope: `${own} The list must hold exactly the current items.`,
     problems: [412, 428],
   },
+  placeItems: {
+    summary: 'Say which machine apps run on',
+    who: 'member',
+    scope: `${own} Each \`hostId\` must be one of your machines, or null for none.`,
+    problems: [404, 412, 428],
+  },
   editStopped: {
     summary: 'Say why you stopped using an app',
     who: 'member',

@@ -54,7 +54,7 @@ function changes(seed: number, rack: MyRack, count: number, credit: Set<string>)
   const next = (now: MyRack): RackEdit => {
     const item = now.items.length ? pick(now.items) : null;
     const stopped = now.stopped.length ? pick(now.stopped) : null;
-    const roll = Math.floor(random() * 10);
+    const roll = Math.floor(random() * 11);
     if (roll === 1 && item) return { kind: 'note', itemId: item.id, note: words() };
     if (roll === 2 && item) return { kind: 'remove', itemId: item.id };
     if (roll === 3 && stopped && !now.items.some((one) => appKey(one.app) === appKey(stopped.app))) {
@@ -85,8 +85,22 @@ function changes(seed: number, rack: MyRack, count: number, credit: Set<string>)
       return { kind: 'rack', input: pick([{ visibility }, { finish }, { visibility, finish }]) };
     }
     if (roll === 8) {
-      const host = { kind: 'mini-pc', system: 'debian', memoryGb: pick([8, 16]), storageTb: null } as const;
-      return { kind: 'rack', input: { hardware: random() < 0.3 ? [] : [host] } };
+      // The app gives every machine its id itself.
+      const host = {
+        id: 'hw_host',
+        kind: 'mini-pc',
+        system: 'debian',
+        memoryGb: pick([8, 16]),
+        storageTb: null,
+      } as const;
+      const more = ['hw_a', 'hw_b', 'hw_c'].map((id) => ({ ...host, id, name: pick(['NAS', 'Attic']) }));
+      return { kind: 'rack', input: { hardware: pick([[], [host], more.slice(1), more]) } };
+    }
+    if (roll === 9 && item) {
+      const places = now.items
+        .filter((one) => one === item || random() < 0.4)
+        .map((one) => ({ itemId: one.id, hostId: pick([null, ...now.hardware.map((host) => host.id)]) }));
+      return { kind: 'place', places };
     }
     return adding();
   };
@@ -141,7 +155,8 @@ function shown(rack: MyRack, credits: QueuedEdit[] = []) {
       .flatMap(({ edit }) => (edit.kind === 'add' && appKey(edit.app) === key ? [edit] : []))[0]?.input
       .creditedTo;
   return {
-    items: rack.items.map(({ id, app, note, creditedTo }) => [
+    items: rack.items.map(({ id, app, note, creditedTo, hostId }) => [
+      rack.hardware.findIndex((one) => one.id === hostId),
       appKey(app),
       // A catalogue app is described by the service; only someone's own is as they said.
       app.slug === null ? [app.name, app.category, app.summary] : null,

@@ -6,6 +6,7 @@ import { createRoutesStub } from 'react-router';
 import { vi } from 'vitest';
 import type { MyRack, RackItem } from '~/api/contract/racks';
 import type { MyRackState, RackEdit } from '~/offline/rack-edit';
+import { machinesFrom } from '~/rules/machines';
 import { moveTo } from './move';
 
 /** A rack and a stand-in for `useMyRack`, for the tests of the screens that change a rack. */
@@ -61,7 +62,17 @@ export function apply(before: MyRack, edit: RackEdit): MyRack {
     };
   }
   if (edit.kind === 'rack') {
-    return { ...before, visibility: edit.input.visibility ?? before.visibility };
+    const { visibility = before.visibility, hardware } = edit.input;
+    return {
+      ...before,
+      visibility,
+      hardware: hardware ? machinesFrom(hardware, before.hardware, () => 'hw_new') : before.hardware,
+    };
+  }
+  if (edit.kind === 'place') {
+    const on = new Map(edit.places.map((one) => [one.itemId, one.hostId]));
+    const items = before.items.map((one) => ({ ...one, hostId: on.get(one.id) ?? one.hostId }));
+    return { ...before, items };
   }
   if (edit.kind === 'note') {
     const items = before.items.map((one) => (one.id === edit.itemId ? { ...one, note: edit.note } : one));

@@ -23,6 +23,8 @@ function what(edit: RackEdit, rack: MyRack): string {
       return `clearing ${appName(rack, edit.stoppedId)} from your stopped list`;
     case 'reorder':
       return 'the new order';
+    case 'place':
+      return 'which machine your apps run on';
     case 'rack':
       return 'your homelab settings';
   }
